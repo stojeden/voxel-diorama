@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { IS_SLONECZNE } from '../core/WorldVariant';
+import { SLONECZNE } from './sloneczne/layout';
+const slonecznePrepared = IS_SLONECZNE ? SLONECZNE.prepare(SLONECZNE) : null;
 
 /**
  * Single source of truth for the diorama geometry: world bounds, the train
@@ -7,7 +10,7 @@ import * as THREE from 'three';
  * be unit-tested without a renderer.
  */
 
-export const WORLD_HALF_SIZE = 80;
+export const WORLD_HALF_SIZE = IS_SLONECZNE ? SLONECZNE.worldHalfSize : 80;
 /** Top of the voxel ground layer (ground cubes are centred at y=-1). */
 export const GROUND_SURFACE_Y = -0.5;
 export const TUNNEL_LENGTH = 11; // tunnels occupy x ∈ [±(80-10), ±80]
@@ -26,7 +29,7 @@ export const DAY_SECONDS = 240;
 /** Lead car stops this many metres past a station marker (≈ half train length). */
 export const TRAIN_STOP_OFFSET_METERS = 14;
 
-export const LAKE = { x: -40, z: 62, radiusX: 15, radiusZ: 9 } as const;
+export const LAKE = IS_SLONECZNE ? SLONECZNE.lake : { x: -40, z: 62, radiusX: 15, radiusZ: 9 };
 
 export const COLORS = {
   concrete: 0x8a8a8a,
@@ -69,6 +72,11 @@ export const COLORS = {
 export type ColorHex = (typeof COLORS)[keyof typeof COLORS] | number;
 
 export interface BlockConfig {
+  id?: string;
+  groupId?: string;
+  entranceSide?: '+x' | '-x' | '+z' | '-z';
+  entranceAlong?: number;
+  entryLabel?: string;
   x: number;
   z: number;
   w: number;
@@ -87,7 +95,9 @@ export interface BlockConfig {
 // no kinks, no sudden direction reversals.
 // ─────────────────────────────────────────────────────────────────────────
 
-export const TRAIN_ROUTE_POINTS: THREE.Vector3[] = [
+export const TRAIN_ROUTE_POINTS: THREE.Vector3[] = IS_SLONECZNE
+  ? [159, 120, 60, 0, -60, -120, -159].map(x => new THREE.Vector3(x, 0, SLONECZNE.railZ))
+  : [
   new THREE.Vector3(-79, 0, 0),
   new THREE.Vector3(-71.5, 0, -0.2),
   new THREE.Vector3(-65, 0, -0.8),
@@ -178,7 +188,9 @@ function makeStation(x: number, z: number, label: string, dwellSeconds: number, 
   };
 }
 
-export const STATION_STOPS: StationStop[] = [
+export const STATION_STOPS: StationStop[] = IS_SLONECZNE
+  ? [makeStation(SLONECZNE.station.x, SLONECZNE.station.z, SLONECZNE.station.label, 5, 24)]
+  : [
   makeStation(-55, -2.5, 'Stacja Zachodnia', 5, 18),
   // Short elevated platform — only the flat stretch of the viaduct deck.
   makeStation(25, 3, 'Przystanek Wiadukt', 4, 18),
@@ -222,7 +234,7 @@ export interface RoadRect {
   maxZ: number;
 }
 
-export const ROAD_RECTS: RoadRect[] = [
+export const ROAD_RECTS: RoadRect[] = IS_SLONECZNE ? [...SLONECZNE.roads] : [
   { minX: -64, maxX: 64, minZ: 22, maxZ: 26 },   // Aleja Południowa (bus, eastbound z=25)
   { minX: -64, maxX: 64, minZ: 46, maxZ: 50 },   // Aleja Parkowa (bus, westbound z=47)
   { minX: -58, maxX: -54, minZ: 22, maxZ: 50 },  // connector west
@@ -261,6 +273,7 @@ export function isOnRoad(x: number, z: number): boolean {
  * pavement in the city.
  */
 export function isOnSidewalk(x: number, z: number): boolean {
+  if (slonecznePrepared) return slonecznePrepared.sidewalk(x, z);
   if (isOnRoad(x, z)) return false;
   if (BUILDING_ACCESS_CELL_KEYS.has(`${Math.round(x)},${Math.round(z)}`)) return true;
   // The Osiedle Centralne apron, inline rather than a table: one stop needs it.
@@ -277,7 +290,9 @@ export function isOnSidewalk(x: number, z: number): boolean {
 // south road west and the west cross street north over the level crossing.
 // ─────────────────────────────────────────────────────────────────────────
 
-export const BUS_ROUTE_POINTS: THREE.Vector3[] = [
+export const BUS_ROUTE_POINTS: THREE.Vector3[] = IS_SLONECZNE
+  ? SLONECZNE.localBus.map(([x, z]) => new THREE.Vector3(x, 0, z))
+  : [
   // Aleja Południowa, eastbound
   new THREE.Vector3(-49, 0, 24.5),
   new THREE.Vector3(-30, 0, 24),
@@ -327,10 +342,11 @@ export const BUS_ROUTE_CURVE = new THREE.CatmullRomCurve3(
  * 5.4 m south of it, which is why the bus yielded to a train it had already let pass
  * and why the occupancy probe's five-metre radius did not reach the rails at all.
  */
-export const LEVEL_CROSSING = { x: -35, z: -6.2 } as const;
+export const LEVEL_CROSSING = IS_SLONECZNE ? { x: -160, z: 125 } : { x: -35, z: -6.2 };
 
 
 export interface BusStop {
+  id?: string;
   atT: number;
   label: string;
   dwellSeconds: number;
@@ -343,7 +359,9 @@ export interface BusStop {
   benchSign: 1 | -1;
 }
 
-export const BUS_STOPS: BusStop[] = [
+export const BUS_STOPS: BusStop[] = IS_SLONECZNE
+  ? SLONECZNE.stops.map(stop => ({ ...stop, atT: nearestCurveT(BUS_ROUTE_CURVE, stop.x, stop.z), dwellSeconds: 4 }))
+  : [
   {
     atT: nearestCurveT(BUS_ROUTE_CURVE, -10, 24),
     label: 'Osiedle Centralne',
@@ -391,6 +409,15 @@ export const BUS_STOPS: BusStop[] = [
   },
 ];
 
+export const BUS_THROUGH_ROUTE_CURVE = IS_SLONECZNE
+  ? new THREE.CatmullRomCurve3(SLONECZNE.throughBus.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal', 0.5)
+  : BUS_ROUTE_CURVE;
+export const BUS_THROUGH_STOPS: BusStop[] = IS_SLONECZNE
+  ? [{ ...SLONECZNE.throughStop, atT: nearestCurveT(BUS_THROUGH_ROUTE_CURVE, SLONECZNE.throughStop.x, SLONECZNE.throughStop.z), dwellSeconds: 5 }]
+  : BUS_STOPS;
+/** Physical shelters across both lines; classic keeps its original five exactly once. */
+export const ALL_BUS_STOPS: BusStop[] = IS_SLONECZNE ? [...BUS_THROUGH_STOPS, ...BUS_STOPS] : BUS_STOPS;
+
 /** Shelter centre in world space (axis-aware — shelters are 5 voxels long). */
 export function busShelterCenter(stop: BusStop): { x: number; z: number } {
   return stop.axis === 'x'
@@ -403,7 +430,7 @@ export function busShelterCenter(stop: BusStop): { x: number; z: number } {
 // and the lake. Verified by unit tests.
 // ─────────────────────────────────────────────────────────────────────────
 
-export const BLOCK_CONFIGS: BlockConfig[] = [
+export const BLOCK_CONFIGS: BlockConfig[] = IS_SLONECZNE ? SLONECZNE.buildings : [
   // mid band — between the rail corridor and Aleja Południowa
   { x: -72, z: 6, w: 8, d: 5, h: 11, accent: COLORS.accent },
   { x: -58, z: 8, w: 9, d: 6, h: 13, accent: COLORS.accentPink },
@@ -468,7 +495,7 @@ function nearestRoadPoint(x: number, z: number): { x: number; z: number } {
   return best;
 }
 
-export const BUILDING_ENTRANCES: BuildingEntrance[] = BLOCK_CONFIGS.map((block) => {
+export const BUILDING_ENTRANCES: BuildingEntrance[] = slonecznePrepared?.entrances ?? BLOCK_CONFIGS.map((block) => {
   const centerX = block.x + Math.floor(block.w / 2);
   const centerZ = block.z + Math.floor(block.d / 2);
   const road = nearestRoadPoint(centerX, centerZ);
@@ -485,6 +512,7 @@ export const BUILDING_ENTRANCES: BuildingEntrance[] = BLOCK_CONFIGS.map((block) 
 });
 
 export const BUILDING_ACCESS_CELLS: Array<[number, number]> = (() => {
+  if (slonecznePrepared) return slonecznePrepared.accessCells;
   const cells = new Map<string, [number, number]>();
   for (const entrance of BUILDING_ENTRANCES) {
     const road = nearestRoadPoint(entrance.outsideX, entrance.outsideZ);
@@ -559,20 +587,22 @@ export interface PropFootprint {
   maxZ: number;
 }
 
-export const KIOSK_SPECS = [
+export const KIOSK_SPECS = IS_SLONECZNE ? SLONECZNE.services.filter(s => s.kind === 'grocery') : [
   { x: -30, z: 16 },
   { x: 20, z: 53 },
-] as const;
+];
 
-export const PLAYGROUND = { x: -12, z: 68 } as const;
+export const PLAYGROUND = IS_SLONECZNE ? SLONECZNE.playground : { x: -12, z: 68 };
 
-export const FENCE_SPECS: FenceSpec[] = [
+export const FENCE_SPECS: FenceSpec[] = IS_SLONECZNE
+  ? SLONECZNE.gardens.map(g => ({ x: g.minX, z: g.maxZ, length: g.maxX - g.minX + 1, alongX: true }))
+  : [
   { x: -62, z: 4, length: 14, alongX: true },
   { x: -50, z: -22, length: 12, alongX: true },
   { x: 40, z: 19, length: 8, alongX: true },
 ];
 
-export const BENCH_SPECS: BenchSpec[] = [
+export const BENCH_SPECS: BenchSpec[] = IS_SLONECZNE ? SLONECZNE.benches : [
   { x: -52, z: 72, rotate: false },
   { x: -28, z: 74, rotate: true },
   { x: 4, z: 53, rotate: false },
@@ -582,6 +612,7 @@ export const BENCH_SPECS: BenchSpec[] = [
 ];
 
 export const STATIC_PROP_FOOTPRINTS: PropFootprint[] = [
+  ...(slonecznePrepared?.footprints ?? []),
   ...KIOSK_SPECS.map((kiosk, index) => ({
     id: `kiosk-${index}`,
     minX: kiosk.x - 1,
@@ -705,6 +736,7 @@ export interface LampSpec {
 }
 
 const SAFE_LAMP_SPECS: LampSpec[] = (() => {
+  if (slonecznePrepared) return slonecznePrepared.lamps;
   const specs: LampSpec[] = [];
   for (let x = -56; x <= 60; x += 20) specs.push({ x, z: 20, dz: 1 });
   for (let x = -46; x <= 50; x += 20) specs.push({ x, z: 52, dz: -1 });
@@ -722,7 +754,9 @@ const SAFE_LAMP_SPECS: LampSpec[] = (() => {
 function isPlaceableProp(x: number, z: number, railClearance: number): boolean {
   if (Math.abs(x) > WORLD_HALF_SIZE - 3 || Math.abs(z) > WORLD_HALF_SIZE - 3) return false;
   // Tunnel approach corridor (incl. grassy embankment skirts)
-  if (Math.abs(z) < TUNNEL_WIDTH + 9 && Math.abs(x) > WORLD_HALF_SIZE - TUNNEL_LENGTH - 4) return false;
+  const railZ = IS_SLONECZNE ? SLONECZNE.railZ : 0;
+  if (Math.abs(z - railZ) < TUNNEL_WIDTH + 9 && Math.abs(x) > WORLD_HALF_SIZE - TUNNEL_LENGTH - 4) return false;
+  if (IS_SLONECZNE && z < SLONECZNE.meadow.maxZ) return false;
   if (nearRoad(x, z, 2)) return false;
   if (insideLake(x, z, 3)) return false;
   // Trees are tall — keep them clear of the ELEVATED track too.
@@ -730,7 +764,7 @@ function isPlaceableProp(x: number, z: number, railClearance: number): boolean {
   for (const block of BLOCK_CONFIGS) {
     if (distancePointToBlock(x, z, block) < 3) return false;
   }
-  for (const stop of BUS_STOPS) {
+  for (const stop of ALL_BUS_STOPS) {
     const c = busShelterCenter(stop);
     if (Math.hypot(x - c.x, z - c.z) < 8) return false;
   }
@@ -743,13 +777,13 @@ function isPlaceableProp(x: number, z: number, railClearance: number): boolean {
   return true;
 }
 
-export const WORLD_LAYOUT_SEED = 20260610;
+export const WORLD_LAYOUT_SEED = IS_SLONECZNE ? SLONECZNE.seed : 20260610;
 
 export const TREE_POSITIONS: Array<[number, number]> = (() => {
   const rng = mulberry32(WORLD_LAYOUT_SEED);
   const out: Array<[number, number]> = [];
   let attempts = 0;
-  while (out.length < 46 && attempts < 4000) {
+  while (out.length < (IS_SLONECZNE ? 110 : 46) && attempts < (IS_SLONECZNE ? 12000 : 4000)) {
     attempts++;
     const x = Math.round((rng() * 2 - 1) * (WORLD_HALF_SIZE - 6));
     const z = Math.round((rng() * 2 - 1) * (WORLD_HALF_SIZE - 6));
@@ -764,7 +798,9 @@ export const LAMP_SPECS: LampSpec[] = SAFE_LAMP_SPECS;
 
 export const LAMP_POSITIONS: Array<[number, number]> = LAMP_SPECS.map((s) => [s.x, s.z]);
 
-export const RAIL_SIGNAL_POSITIONS: Array<[number, number, boolean]> = [
+export const RAIL_SIGNAL_POSITIONS: Array<[number, number, boolean]> = IS_SLONECZNE ? [
+  [-60, 130, true], [65, 130, true],
+] : [
   [-56, 2, true],
   [-30, -19, false],
   [62, 12, true],
@@ -776,7 +812,7 @@ export const RAIL_SIGNAL_POSITIONS: Array<[number, number, boolean]> = [
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Cow meadow just east of the lake shore. */
-export const COW_MEADOW = { x: LAKE.x + LAKE.radiusX + 5, z: LAKE.z - 7, wanderRadius: 2.4 } as const;
+export const COW_MEADOW = IS_SLONECZNE ? SLONECZNE.cow : { x: LAKE.x + LAKE.radiusX + 5, z: LAKE.z - 7, wanderRadius: 2.4 };
 
 /**
  * Open, naturally humid parts of the diorama where a receding rain curtain
@@ -812,13 +848,13 @@ export const RAINBOW_MOISTURE_ZONES = [
 ] as const;
 
 /** Fisherman's stool — right at the water line on the west shore. */
-export const FISHERMAN_SPOT = { x: -55.6, z: 59.6, facingLake: true } as const;
+export const FISHERMAN_SPOT = IS_SLONECZNE ? SLONECZNE.fisherman : { x: -55.6, z: 59.6, facingLake: true };
 
 /** Fisherman's flat — door of the block just west of the lake. */
-export const FISHERMAN_HOME = { x: -62, z: 60 } as const;
+export const FISHERMAN_HOME = IS_SLONECZNE ? SLONECZNE.fishermanHome : { x: -62, z: 60 };
 
 /** The main kiosk — also the target of occasional alien "shopping" raids. */
-export const KIOSK_MAIN = { x: -30, z: 16 } as const;
+export const KIOSK_MAIN = IS_SLONECZNE ? { x: 70, z: 83 } : { x: -30, z: 16 };
 
 /**
  * Where the goods crate stands, and where the saucer hovers to lift it.
@@ -839,14 +875,16 @@ export const KIOSK_MAIN = { x: -30, z: 16 } as const;
 export const KIOSK_RAID = { x: KIOSK_MAIN.x + 4.6, z: KIOSK_MAIN.z - 3.4 } as const;
 
 /** Dog's yard — it chases the postman when he cycles past. */
-export const DOG_HOME = { x: 24, z: -43 } as const;
+export const DOG_HOME = IS_SLONECZNE ? SLONECZNE.dog : { x: 24, z: -43 };
 
 /**
  * Postman's morning loop — rides the outer edges of the south road (the
  * 4-voxel-wide asphalt gives the curve room to round the corners without
  * ever leaving the pavement). Parked cars occupy the middle lanes.
  */
-export const POSTMAN_ROUTE_POINTS: THREE.Vector3[] = [
+export const POSTMAN_ROUTE_POINTS: THREE.Vector3[] = IS_SLONECZNE
+  ? SLONECZNE.postmanRoute.map(([x, z]) => new THREE.Vector3(x, 0, z))
+  : [
   new THREE.Vector3(-58, 0, -46),
   new THREE.Vector3(-20, 0, -46),
   new THREE.Vector3(20, 0, -46),
@@ -867,7 +905,7 @@ export const POSTMAN_ROUTE_CURVE = new THREE.CatmullRomCurve3(
 );
 
 /** Mail stops along the postman loop (he pauses to deliver). */
-export const MAIL_STOPS: Array<[number, number]> = [
+export const MAIL_STOPS: Array<[number, number]> = IS_SLONECZNE ? SLONECZNE.mailStops.map(([x, z]) => [x, z]) : [
   [-18, -50],
   [6, -50],
   [30, -50],
@@ -891,18 +929,19 @@ export function sampleRoutePoints(points: THREE.Vector3[], sampleCount: number):
 }
 
 export function getTunnelBounds(): Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> {
+  const railZ = IS_SLONECZNE ? SLONECZNE.railZ : 0;
   return [
     {
       minX: -WORLD_HALF_SIZE,
       maxX: -WORLD_HALF_SIZE + TUNNEL_LENGTH - 1,
-      minZ: -TUNNEL_WIDTH,
-      maxZ: TUNNEL_WIDTH,
+      minZ: railZ - TUNNEL_WIDTH,
+      maxZ: railZ + TUNNEL_WIDTH,
     },
     {
       minX: WORLD_HALF_SIZE - TUNNEL_LENGTH + 1,
       maxX: WORLD_HALF_SIZE,
-      minZ: -TUNNEL_WIDTH,
-      maxZ: TUNNEL_WIDTH,
+      minZ: railZ - TUNNEL_WIDTH,
+      maxZ: railZ + TUNNEL_WIDTH,
     },
   ];
 }

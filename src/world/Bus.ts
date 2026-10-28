@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { WallClock01 } from '../units';
 import {
-  BUS_ROUTE_CURVE,
-  BUS_STOPS,
+  BUS_ROUTE_CURVE as DEFAULT_BUS_ROUTE_CURVE,
+  BUS_STOPS as DEFAULT_BUS_STOPS,
   COLORS,
   GROUND_SURFACE_Y,
   LEVEL_CROSSING,
@@ -40,6 +40,7 @@ import {
   samplePolyline,
   type CollisionRect,
 } from './BusStopNavigation';
+import { roadBoundaryVisible, type RoadBoundary } from '../effects/RoadBoundary';
 
 /**
  * City bus circling the avenue loop, with two stops where voxel passengers
@@ -68,10 +69,6 @@ const BRAKING_DISTANCE = 10;
 const STOP_SPEED_THRESHOLD = 0.2;
 const REARM_DISTANCE = 6;
 const WHEEL_RADIUS = 0.45;
-
-const ROUTE_LENGTH = BUS_ROUTE_CURVE.getLength();
-/** Route parameter of the railway level crossing — the bus yields to trains. */
-const CROSSING_T = nearestCurveT(BUS_ROUTE_CURVE, LEVEL_CROSSING.x, LEVEL_CROSSING.z);
 
 /**
  * Yielding at the level crossing, measured from the bumper rather than from a point.
@@ -126,7 +123,7 @@ function shortestDelta(from: number, to: number): number {
   return d - Math.round(d);
 }
 
-function buildBusMesh(): {
+function buildBusMesh(doorSide: 1 | -1 = 1): {
   group: THREE.Group;
   wheels: THREE.Mesh[];
   doors: THREE.Mesh[];
@@ -235,12 +232,13 @@ function buildBusMesh(): {
   windscreen.position.set(0, floorY + BUS_HEIGHT * 0.62, -BUS_LENGTH / 2 - 0.02);
   group.add(windscreen);
 
-  // Doors — two on the right side (local +x), slide toward the rear.
+  // The classic rig used local +X. New right-hand lanes use local -X because
+  // the vehicle's forward axis is -Z; keep the accepted legacy model unchanged.
   const doors: THREE.Mesh[] = [];
   const doorGeo = new THREE.BoxGeometry(0.08, BUS_HEIGHT * 0.8, 1.0);
   for (const zPos of [-1.6, 1.6]) {
     const door = new THREE.Mesh(doorGeo, darkMat);
-    door.position.set(BUS_WIDTH / 2 + 0.05, floorY + BUS_HEIGHT * 0.42, zPos);
+    door.position.set(doorSide * (BUS_WIDTH / 2 + 0.05), floorY + BUS_HEIGHT * 0.42, zPos);
     group.add(door);
     doors.push(door);
   }
@@ -363,14 +361,16 @@ interface StopCrowd {
   colliders: CollisionRect[];
 }
 
-function buildStopCrowd(scene: THREE.Scene, stop: BusStop, random: RandomSource): StopCrowd {
+function buildStopCrowd(
+  scene: THREE.Scene, stop: BusStop, random: RandomSource, route: THREE.Curve<THREE.Vector3>,
+): StopCrowd {
   const colliders = busShelterColliders(stop);
   const passengers: BusPassenger[] = [];
   // As many as there are waiting spots: the number is decided by what fits under the
   // shelter without the figures intersecting, not by a literal here. Where they stand
   // and which way they look comes from `busStopWaitingPlacements`, which is also what
   // `clearance.test.ts` measures -- one algorithm, not two that drift apart.
-  for (const { index: i, waitPos, doorPos, facing } of busStopWaitingPlacements(stop)) {
+  for (const { index: i, waitPos, doorPos, facing } of busStopWaitingPlacements(stop, route)) {
     const path = busStopWalkingPath(stop, waitPos, doorPos);
     const pathMetrics = polylineLengths(path);
 
@@ -415,6 +415,8 @@ export interface BusHandle {
   getPosition: (target?: THREE.Vector3) => THREE.Vector3;
   getDirection: (target?: THREE.Vector3) => THREE.Vector3;
   getRouteProgress: () => number;
+  getRouteState: () => { lineId: string; length: number; stops: string[]; crossingEnabled: boolean };
+  isVisible: () => boolean;
   seekRouteProgress: (progress: number) => void;
   getStopState: () => { dwelling: boolean; label: string };
   /** Level-crossing state, for the behaviour test and for showing the stop in the app. */
@@ -461,17 +463,47 @@ const BUS_GLASS_NORMAL = new THREE.Color(0x36414c);
 const BUS_INTERIOR_LIT = new THREE.Color(COLORS.windowLit);
 const BUS_GLASS_CYBER = new THREE.Color(0x35e6ff);
 
-export function createBus(scene: THREE.Scene, random = fallbackRandom('bus')): BusHandle {
+export interface BusOptions {
+  route?: THREE.Curve<THREE.Vector3>;
+  stops?: readonly BusStop[];
+  /** The Słoneczne buses do not cross the peripheral railway at grade. */
+  crossingEnabled?: boolean;
+  lineId?: string;
+  bodyColor?: number;
+  /** Side of the rig carrying the doors; -X is the right side with its -Z front. */
+  doorSide?: 1 | -1;
+  /** The off-scene return leg remains logical but is hidden behind the portal plane. */
+  boundary?: RoadBoundary;
+  /** Stable positions of ordinary traffic; omitted by the classic simulation. */
+  obstacles?: () => readonly THREE.Vector3[];
+}
+
+export function createBus(
+  scene: THREE.Scene,
+  random = fallbackRandom('bus'),
+  options: BusOptions = {},
+): BusHandle {
+  const BUS_ROUTE_CURVE = options.route ?? DEFAULT_BUS_ROUTE_CURVE;
+  const BUS_STOPS = options.stops ?? DEFAULT_BUS_STOPS;
+  const ROUTE_LENGTH = BUS_ROUTE_CURVE.getLength();
+  if (BUS_STOPS.length === 0 || !Number.isFinite(ROUTE_LENGTH) || ROUTE_LENGTH <= 0) {
+    throw new Error('A bus line needs a non-empty stop list and a finite route length');
+  }
+  const crossingEnabled = options.crossingEnabled ?? true;
+  const CROSSING_T = nearestCurveT(BUS_ROUTE_CURVE, LEVEL_CROSSING.x, LEVEL_CROSSING.z);
+  const bodyNormal = new THREE.Color(options.bodyColor ?? BUS_BODY_NORMAL);
   const {
     group, wheels, doors, materials, windowMaterial, headLights, beamMaterials,
     bodyMaterial, roofMaterial, cyberTrim, cyberTrimMaterial, underGlow,
-  } = buildBusMesh();
+  } = buildBusMesh(options.doorSide);
+  if (options.lineId) group.name = `bus/${options.lineId}`;
+  bodyMaterial.color.copy(bodyNormal);
   /** The two inputs the road mark needs beyond the night factor `update` already carries. */
   let cyberFactor = 0;
   let roadWetness = 0;
   scene.add(group);
 
-  const crowds = BUS_STOPS.map((stop) => buildStopCrowd(scene, stop, random));
+  const crowds = BUS_STOPS.map((stop) => buildStopCrowd(scene, stop, random, BUS_ROUTE_CURVE));
 
   let leadT = wrap01(BUS_STOPS[0].atT + 0.3);
   let currentSpeed = BASE_SPEED;
@@ -765,7 +797,7 @@ export function createBus(scene: THREE.Scene, random = fallbackRandom('bus')): B
        * crossing is worse than crossing it.
        */
       const room = toCrossing - CROSSING_HOLD_LINE;
-      if (!crossingBlocked) crossingHeld = false;
+      if (!crossingEnabled || !crossingBlocked) crossingHeld = false;
       else if (
         !crossingHeld &&
         toCrossing < CROSSING_WATCH &&
@@ -793,6 +825,18 @@ export function createBus(scene: THREE.Scene, random = fallbackRandom('bus')): B
         const fraction = Math.min(1, Math.max(0, room / brakingDistance));
         targetSpeed = Math.min(targetSpeed, cruiseSpeed * fraction * fraction);
         distanceToStop = Math.min(distanceToStop, Math.max(0, room));
+      }
+
+      // Both vehicle types yield only to what is in front, so a leading car does
+      // not freeze because the bus behind it is also waiting. The 8.5 m centre
+      // gap includes the bus half-length, a car half-length and braking clearance.
+      if (options.obstacles) for (const position of options.obstacles()) {
+        const dx = position.x - group.position.x, dz = position.z - group.position.z;
+        const aheadDistance = dx * forward.x + dz * forward.z;
+        const lateral = Math.abs(dx * forward.z - dz * forward.x);
+        if (aheadDistance > 0 && aheadDistance < 32 && lateral < 2.5) {
+          targetSpeed = Math.min(targetSpeed, Math.max(0, (aheadDistance - 8.5) * 0.85));
+        }
       }
 
       const k = 1 - Math.exp(-1.8 * Math.max(delta, 0.0001));
@@ -859,6 +903,7 @@ export function createBus(scene: THREE.Scene, random = fallbackRandom('bus')): B
       // with a detached shadow -- measured, not guessed: lowest bus vertex +0.011 m
       // against a road raycast of -0.500 m.
       group.position.y += GROUND_SURFACE_Y;
+      group.visible = !options.boundary || roadBoundaryVisible(group.position, options.boundary, BUS_HALF_LENGTH);
       forward.copy(frontPos).sub(rearPos).normalize();
       // lookAt points +Z at the target; the bus front (windscreen, lamps)
       // sits on -Z, so aim the look-target BEHIND the bus.
@@ -907,6 +952,11 @@ export function createBus(scene: THREE.Scene, random = fallbackRandom('bus')): B
     getRouteProgress() {
       return leadT;
     },
+    getRouteState() {
+      return { lineId: options.lineId ?? 'classic', length: ROUTE_LENGTH,
+        stops: BUS_STOPS.map(stop => stop.label), crossingEnabled };
+    },
+    isVisible: () => group.visible,
     seekRouteProgress(progress) {
       leadT = wrap01(progress);
       currentSpeed = BASE_SPEED;
@@ -917,12 +967,12 @@ export function createBus(scene: THREE.Scene, random = fallbackRandom('bus')): B
       const toCrossing = forwardDelta(leadT, CROSSING_T) * ROUTE_LENGTH;
       return {
         held: crossingHeld,
-        toCrossing,
+        toCrossing: crossingEnabled ? toCrossing : Number.POSITIVE_INFINITY,
         speed: currentSpeed,
         // Some part of the body is over the rails: measured from the bumpers, not the
         // centre, and true whether the crossing is just ahead or just behind.
-        onCrossing:
-          toCrossing < CROSSING_BODY_SPAN || toCrossing > ROUTE_LENGTH - CROSSING_BODY_SPAN,
+        onCrossing: crossingEnabled &&
+          (toCrossing < CROSSING_BODY_SPAN || toCrossing > ROUTE_LENGTH - CROSSING_BODY_SPAN),
       };
     },
 
@@ -969,7 +1019,7 @@ export function createBus(scene: THREE.Scene, random = fallbackRandom('bus')): B
       // Ramped with the morph rather than switched, so the strips come up with the city.
       cyberTrimMaterial.emissiveIntensity = 1.6 * factor;
       cyberFactor = factor;
-      bodyMaterial.color.lerpColors(BUS_BODY_NORMAL, BUS_BODY_CYBER, factor);
+      bodyMaterial.color.lerpColors(bodyNormal, BUS_BODY_CYBER, factor);
       roofMaterial.color.lerpColors(BUS_ROOF_NORMAL, BUS_ROOF_CYBER, factor);
       // Two different colours: the pane's own dark glass, and the warm interior that
       // lights up at night. Lerping the emissive from the glass colour made the night

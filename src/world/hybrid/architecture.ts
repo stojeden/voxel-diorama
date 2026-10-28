@@ -3,6 +3,7 @@ import { GROUND, layoutHash01, type BuildingSpec, type Side } from './CityModel'
 import { STYLE } from './HybridMaterial';
 import { P } from './palette';
 import { Emitter, gableRoofPositions, hipRoofPositions, type Cluster, type PrimOptions } from './surface';
+import { exposedFacadeSpans, facadeOpeningIsExposed } from './SegmentFacades';
 
 /**
  * Building families → surface primitives. Ported from the accepted hero-corner
@@ -71,8 +72,9 @@ function facadeGrid(F: Frame, s: Side, bay: number): Bay[] {
 
 /** Deterministic window "life": glass tint and night cohort per opening. */
 function windowLook(b: BuildingSpec, s: Side, bay: number, floor: number): { palette: number; cohort: number } {
-  const r = layoutHash01(b.index, SIDE_INDEX[s] * 100 + bay, floor);
-  const cohort = Math.floor(layoutHash01(b.index * 7 + 1, SIDE_INDEX[s], bay * 31 + floor) * 5) % 5;
+  const key = b.randomKey ?? b.index;
+  const r = layoutHash01(key, SIDE_INDEX[s] * 100 + bay, floor);
+  const cohort = Math.floor(layoutHash01(key * 7 + 1, SIDE_INDEX[s], bay * 31 + floor) * 5) % 5;
   const palette = r < 0.14 ? P.glassWarm : r < 0.26 ? P.curtain : P.glass;
   return { palette, cohort };
 }
@@ -122,19 +124,25 @@ function loggiaAt(E: Emitter, b: BuildingSpec, F: Frame, s: Side, bay: number, f
 
 function roofFlat(E: Emitter, b: BuildingSpec, H: number, towers: number, mast: boolean): void {
   const y = GROUND + H;
-  E.box(P.roofFlat, b.cx, y + 0.05, b.cz, b.w - 0.1, 0.1, b.d - 0.1, { layer: 0 });
-  E.box(P.trim, b.cx, y + 0.21, b.cz + b.d / 2, b.w + 0.24, 0.42, 0.24, { layer: 1 });
-  E.box(P.trim, b.cx, y + 0.21, b.cz - b.d / 2, b.w + 0.24, 0.42, 0.24, { layer: 1 });
-  E.box(P.trim, b.cx + b.w / 2, y + 0.21, b.cz, 0.24, 0.42, b.d + 0.24, { layer: 1 });
-  E.box(P.trim, b.cx - b.w / 2, y + 0.21, b.cz, 0.24, 0.42, b.d + 0.24, { layer: 1 });
+  if (b.joined) E.plane(P.roofFlat, b.cx, y + 0.011, b.cz, b.w, b.d, { layer: 0, rx: -Math.PI / 2 });
+  else E.box(P.roofFlat, b.cx, y + 0.05, b.cz, b.w - 0.1, 0.1, b.d - 0.1, { layer: 0 });
+  if (b.joined) {
+    exteriorBand(E, b, P.trim, y + 0.21, 0.42, 0.24, 1, H - 0.001);
+  } else {
+    E.box(P.trim, b.cx, y + 0.21, b.cz + b.d / 2, b.w + 0.24, 0.42, 0.24, { layer: 1 });
+    E.box(P.trim, b.cx, y + 0.21, b.cz - b.d / 2, b.w + 0.24, 0.42, 0.24, { layer: 1 });
+    E.box(P.trim, b.cx + b.w / 2, y + 0.21, b.cz, 0.24, 0.42, b.d + 0.24, { layer: 1 });
+    E.box(P.trim, b.cx - b.w / 2, y + 0.21, b.cz, 0.24, 0.42, b.d + 0.24, { layer: 1 });
+  }
+  const key = b.randomKey ?? b.index;
   for (let i = 0; i < towers; i++) {
     const tx = b.cx + (towers === 1 ? 0 : i === 0 ? -b.w / 4 : b.w / 4);
-    const tz = b.cz + (layoutHash01(b.index, 40 + i) - 0.5) * (b.d - 3);
+    const tz = b.cz + (layoutHash01(key, 40 + i) - 0.5) * (b.d - 3);
     E.box(b.tint, tx, y + 1.25, tz, 2.4, 2.5, 2.6, { layer: 1, ao: 0.97 });
     E.box(P.trim, tx, y + 2.56, tz, 2.8, 0.12, 3.0, { layer: 1 });
   }
   for (let i = 0; i < 3; i++) {
-    E.cylinder(P.steel, b.cx + (layoutHash01(b.index, 50 + i) - 0.5) * (b.w - 2), y + 0.35, b.cz + (layoutHash01(b.index, 60 + i) - 0.5) * (b.d - 2), 0.22, 0.22, 0.7, 10, { layer: 2 });
+    E.cylinder(P.steel, b.cx + (layoutHash01(key, 50 + i) - 0.5) * (b.w - 2), y + 0.35, b.cz + (layoutHash01(key, 60 + i) - 0.5) * (b.d - 2), 0.22, 0.22, 0.7, 10, { layer: 2 });
   }
   if (mast) {
     const mx = b.cx + b.w / 2 - 0.6;
@@ -144,13 +152,56 @@ function roofFlat(E: Emitter, b: BuildingSpec, H: number, towers: number, mast: 
   }
 }
 
+/** External horizontal trim is split at wing joins, so no parapet bisects a roof. */
+function exteriorBand(E: Emitter, b: BuildingSpec, palette: number, y: number, h: number, depth: number, layer: 0 | 1, height = 0): void {
+  const F = frame(b);
+  for (const s of ['+z', '-z', '+x', '-x'] as Side[]) {
+    for (const [lo, hi] of exposedFacadeSpans(b, s, height)) {
+      sideBox(E, palette, F, s, (lo + hi) / 2, y, 0, hi - lo, h, depth, { layer });
+    }
+  }
+}
+
+/** A wing emits its exposed shell, not the full boxes that meet inside its neighbours. */
+function segmentedShell(E: Emitter, b: BuildingSpec): void {
+  const positions: number[] = [];
+  const F = frame(b);
+  const quad = (points: Array<{ x: number; y: number; z: number }>) => {
+    for (const i of [0, 1, 2, 0, 2, 3]) positions.push(points[i].x, points[i].y, points[i].z);
+  };
+  for (const s of ['+z', '-z', '+x', '-x'] as Side[]) {
+    // Different-height neighbours expose only the portion above their roof.
+    const levels = [...new Set([0, b.bodyHeight, ...(b.joined?.[s] ?? []).map(j => Math.min(j.height, b.bodyHeight))])].sort((a, c) => a - c);
+    for (let k = 1; k < levels.length; k++) {
+      const y0 = GROUND + levels[k - 1], y1 = GROUND + levels[k];
+      if (y1 <= y0) continue;
+      for (const [lo, hi] of exposedFacadeSpans(b, s, levels[k - 1] + 0.001)) {
+        const corners = [F.pos(s, lo, y0, 0), F.pos(s, hi, y0, 0), F.pos(s, hi, y1, 0), F.pos(s, lo, y1, 0)];
+        // Along increases +X on z faces and +Z on x faces.
+        quad(s === '-z' || s === '+x' ? [...corners].reverse() : corners);
+      }
+    }
+  }
+  const x0 = b.cx - b.w / 2, x1 = b.cx + b.w / 2;
+  const z0 = b.cz - b.d / 2, z1 = b.cz + b.d / 2;
+  const top = GROUND + b.bodyHeight;
+  quad([{ x: x0, y: top, z: z0 }, { x: x0, y: top, z: z1 }, { x: x1, y: top, z: z1 }, { x: x1, y: top, z: z0 }]);
+  E.prism(b.tint, new Float32Array(positions), { layer: 0, style: STYLE.seams });
+}
+
 function slab(E: Emitter, b: BuildingSpec): void {
   const F = frame(b);
   const H = b.bodyHeight;
   const floorH = b.floorHeight;
   const accent = accentPalette(b.accent);
-  E.box(b.tint, b.cx, GROUND + H / 2, b.cz, b.w, H, b.d, { layer: 0, style: STYLE.seams });
-  E.box(P.plinth, b.cx, GROUND + 0.275, b.cz, b.w + 0.14, 0.55, b.d + 0.14, { layer: 0, ao: 0.85 });
+  if (b.joined) {
+    segmentedShell(E, b);
+    exteriorBand(E, b, P.plinth, GROUND + 0.275, 0.55, 0.14, 0);
+  } else {
+    E.box(b.tint, b.cx, GROUND + H / 2, b.cz, b.w, H, b.d, { layer: 0, style: STYLE.seams });
+    E.box(P.plinth, b.cx, GROUND + 0.275, b.cz, b.w + 0.14, 0.55, b.d + 0.14, { layer: 0, ao: 0.85 });
+  }
+  const entrances = b.entrances ?? (b.entrance ? [b.entrance] : []);
   const longSides: Side[] = b.w >= b.d ? ['+z', '-z'] : ['+x', '-x'];
   for (const s of ['+z', '-z', '+x', '-x'] as Side[]) {
     const bay = 3.0;
@@ -159,14 +210,16 @@ function slab(E: Emitter, b: BuildingSpec): void {
       const loggia = isLong && i % 3 === 1;
       for (let f = 0; f < b.floors; f++) {
         const y0 = GROUND + f * floorH;
-        if (b.entrance && s === b.entrance.side && f === 0 && Math.abs(along - b.entrance.along) < 1.6) continue;
+        if (b.joined && !facadeOpeningIsExposed(b, s, along, loggia ? bay : 1.9, f * floorH)) continue;
+        if (f === 0 && entrances.some(entry => s === entry.side && Math.abs(along - entry.along) < 1.6)) continue;
         if (loggia) loggiaAt(E, b, F, s, i, f, along, y0, floorH, bay, accent, f === b.floors - 1);
         else windowAt(E, b, F, s, i, f, along, y0 + 0.95 + 0.7, 1.5, 1.4, false);
       }
     }
   }
-  if (b.entrance) doorAt(E, F, b.entrance.side, b.entrance.along, GROUND, 1.3, 2.2, accent, true);
-  E.box(accent, b.cx, GROUND + H - 0.28, b.cz, b.w + 0.02, 0.5, b.d + 0.02, { layer: 1 });
+  for (const entry of entrances) doorAt(E, F, entry.side, entry.along, GROUND, 1.3, 2.2, accent, true);
+  if (b.joined) exteriorBand(E, b, accent, GROUND + H - 0.28, 0.5, 0.04, 1, H - 0.6);
+  else E.box(accent, b.cx, GROUND + H - 0.28, b.cz, b.w + 0.02, 0.5, b.d + 0.02, { layer: 1 });
   roofFlat(E, b, H, b.w >= 9 ? 2 : 1, true);
 }
 

@@ -1,3 +1,5 @@
+import { IS_SLONECZNE } from '../../core/WorldVariant';
+
 export type Family = 'slab' | 'tower' | 'tenement' | 'walkup';
 export type RoofKind = 'flat' | 'hip' | 'gable';
 
@@ -21,6 +23,7 @@ const WALKUPS = new Set([0, 2, 7, 8, 9, 16, 17, 21, 22, 28, 32, 33]);
 
 /** Composition layer: the family of a BLOCK_CONFIGS entry (deterministic, layout-only). */
 export function familyOf(index: number): Family {
+  if (IS_SLONECZNE) return 'slab';
   if (TOWERS.has(index)) return 'tower';
   if (TENEMENTS.has(index)) return 'tenement';
   if (WALKUPS.has(index)) return 'walkup';

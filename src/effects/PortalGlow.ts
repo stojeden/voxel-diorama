@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TUNNEL_LENGTH, WORLD_HALF_SIZE } from '../world/WorldLayout';
+import { TRAIN_ROUTE_POINTS, TUNNEL_LENGTH, WORLD_HALF_SIZE } from '../world/WorldLayout';
 import { fallbackRandom, type RandomSource } from '../core/Random';
 
 /**
@@ -76,7 +76,8 @@ export class PortalGlow {
 
     for (const side of [-1, 1] as const) {
       // Slightly on the city side of the mouth so the ring reads clearly.
-      const center = new THREE.Vector3(side * (MOUTH_X - 0.7), 2.6, 0);
+      const endpoint = side < 0 ? TRAIN_ROUTE_POINTS[0] : TRAIN_ROUTE_POINTS[TRAIN_ROUTE_POINTS.length - 1];
+      const center = new THREE.Vector3(side * (MOUTH_X - 0.7), 2.6 + endpoint.y, endpoint.z);
       const ringMaterial = buildRingMaterial();
       const ring = new THREE.Mesh(this.ringGeometry, ringMaterial);
       ring.position.copy(center);

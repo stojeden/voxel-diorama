@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { IS_SLONECZNE } from '../../core/WorldVariant';
+import { emitSloneczneServices } from '../sloneczne/Services';
 import { WINDOW_COHORT_COUNT, residentialWindowActivityAt } from '../../environment/CityRhythm';
 import type { QualityProfile } from '../../performance/QualityManager';
 import { BUS_STOPS, GROUND_SURFACE_Y } from '../WorldLayout';
@@ -413,6 +415,7 @@ export function attachHybridSpike(options: HybridSpikeOptions): HybridHandle {
       ...model.buildings.map(emitBuilding),
       emitStreetscape(model),
       emitGroceries(low),
+      ...(IS_SLONECZNE ? emitSloneczneServices() : []),
       ...model.dominants.map((dominant) => emitDominant(dominant, low)),
     ];
     cohortWindows.fill(0);
@@ -521,6 +524,10 @@ export function attachHybridSpike(options: HybridSpikeOptions): HybridHandle {
       // The grocery keeps its own hours -- six in the morning to eleven at night -- and
       // the light inside is on while it is open, brighter once it is dark out.
       uniforms.uEmissive.value[P.shopGlow] = groceryGlow(clockT, night, shopRobbed);
+      // Separate shop and separate clock contract: the nocny remains open at 03:00.
+      const hour = clockT * 24;
+      uniforms.uEmissive.value[P.nightGlow] = IS_SLONECZNE && (hour >= 18 || hour < 6)
+        ? 0.35 + night * 0.5 : 0;
       // One call for every awning in the city, on the hour and the frame's own delta.
       awnings.update(clockT, dt);
       // One plume, one clock, one wind: the same elapsed seconds the beacons use and the

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { IS_SLONECZNE } from '../core/WorldVariant';
 import {
   WINDOW_COHORT_COUNT,
   type ScheduledWindowMaterial,
@@ -15,7 +16,7 @@ import {
   BUS_SHELTER_SIGN_SIZE,
   BENCH_SPECS,
   BUILDING_ENTRANCES,
-  BUS_STOPS,
+  ALL_BUS_STOPS as BUS_STOPS,
   COLORS,
   FENCE_SPECS,
   GROUND_SURFACE_Y,
@@ -128,6 +129,10 @@ function generateBlockBuilding(block: BlockConfig): VoxelData[] {
 // ─────────────────────────────────────────────────────────────────────────
 
 function isRoadMarking(x: number, z: number): boolean {
+  if (IS_SLONECZNE) {
+    return z === 103 && ((x % 8) + 8) % 8 < 4
+      || x === 0 && z < 95 && z > -70 && ((z % 8) + 8) % 8 < 4;
+  }
   // Dashed centre lines on the avenues + south road.
   const dash = ((x % 6) + 6) % 6 < 3;
   if ((z === 24 || z === 48 || z === -48) && dash) return true;
@@ -148,7 +153,9 @@ function generateGround(size: number, exclude?: (x: number, z: number) => boolea
       } else if (isOnSidewalk(x, z)) {
         color = COLORS.sidewalk;
       } else {
-        color = (x + z) % 5 === 0 ? COLORS.grassDark : COLORS.grass;
+        color = IS_SLONECZNE
+          ? (Math.sin(x * 0.13) * Math.cos(z * 0.11) > 0.75 ? COLORS.grassDark : COLORS.grass)
+          : ((x + z) % 5 === 0 ? COLORS.grassDark : COLORS.grass);
       }
       voxels.push({
         position: new THREE.Vector3(x, GROUND_SURFACE_Y, z),
@@ -499,6 +506,10 @@ function generateTunnel(side: -1 | 1): VoxelData[] {
     }
   }
 
+  if (IS_SLONECZNE) {
+    const railZ = TRAIN_ROUTE_CURVE.getPointAt(side < 0 ? 0 : 1).z;
+    for (const voxel of voxels) voxel.position.z += railZ;
+  }
   return voxels;
 }
 

@@ -278,6 +278,19 @@ Test kontrastu roweru używa jawnie `taa=0`, ponieważ historia obrazu zanieczys
 porównanie pikseli z obiektem i bez niego. Zwykły widok nadal ma TAA. Testy przejścia
 stylu czekają na zakończenie palety i morfu przy działającym czasie prezentacji.
 
+## Plan Osiedla Słonecznego
+
+Zaakceptowany kierunek przebudowy obecnego Miasta według geografii z książki:
+[specyfikacja](docs/superpowers/specs/2026-10-28-osiedle-sloneczne-design.md),
+[plan etapów](docs/superpowers/plans/2026-10-28-osiedle-sloneczne.md)
+i [szkic B3](docs/superpowers/specs/assets/2026-10-28-osiedle-sloneczne-b3.png).
+Pierwszy podgląd implementacji działa na gałęzi `codex/osiedle-sloneczne`:
+po uruchomieniu serwera dodaj `?layout=sloneczne` do adresu (lokalnie
+http://127.0.0.1:4190/?layout=sloneczne). Bez parametru pozostaje dotychczasowy układ.
+To wersja do oceny autora, nie publikacja na mainie ani produkcji. AR zamrożone.
+Dalsze dzielnice nie są częścią tego etapu. Wjazdy/wyjazdy i kolejka zachowują
+motyw portali kwantowych. Aktualne dowody i braki odbioru są w planie etapów.
+
 ## 🛠️ Stack
 
 [Three.js](https://threejs.org/) · TypeScript · Vite · Vitest · Playwright · [pmndrs/postprocessing](https://github.com/pmndrs/postprocessing) · [camera-controls](https://github.com/yomotsu/camera-controls) · [stats-gl](https://github.com/RenaudRohlinger/stats-gl) · [SunCalc](https://github.com/mourner/suncalc) · [Open-Meteo](https://open-meteo.com/) (pogoda na żywo, bez klucza API)

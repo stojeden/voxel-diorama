@@ -136,9 +136,12 @@ const DOOR_QUEUE_OFFSET = 1.6;
  * same way -- which is exactly what a clearance test has to know, because facing decides
  * how deep a turned body is. Runtime and test now call this.
  */
-export function busStopWaitingPlacements(stop: BusStop): WaitingPlacement[] {
-  const lanePoint = BUS_ROUTE_CURVE.getPointAt(stop.atT);
-  const tangent = BUS_ROUTE_CURVE.getTangentAt(stop.atT).normalize();
+export function busStopWaitingPlacements(
+  stop: BusStop,
+  route: THREE.Curve<THREE.Vector3> = BUS_ROUTE_CURVE,
+): WaitingPlacement[] {
+  const lanePoint = route.getPointAt(stop.atT);
+  const tangent = route.getTangentAt(stop.atT).normalize();
   const centre = busShelterCenter(stop);
   const towardShelter = new THREE.Vector3(centre.x, GROUND_SURFACE_Y, centre.z)
     .sub(lanePoint)

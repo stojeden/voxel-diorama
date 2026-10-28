@@ -110,6 +110,7 @@ export const PALETTE: readonly PaletteEntry[] = [
   // The grocery's display glass. Its own entry, not `glassWarm`, because its emissive is
   // driven by the shop's opening hours and every door in the city uses `glassWarm`.
   M('shopGlow', 0xffe6b4, { roughness: 0.12, metalness: 0.35, emissive: 0 }),
+  M('nightGlow', 0xffdb97, { roughness: 0.12, metalness: 0.35, emissive: 0 }),
 ];
 
 /** Palette key → uniform index. */

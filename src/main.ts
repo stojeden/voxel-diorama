@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { IS_SLONECZNE, WORLD_VARIANT } from './core/WorldVariant';
+import type { RoadPortals } from './effects/RoadPortals';
+import type { SloneczneTrafficHandle } from './world/sloneczne/Traffic';
 
 import { bootstrap } from './bootstrap';
 import { mountUi } from './ui';
@@ -29,7 +32,7 @@ import { EclipseSchedule } from './experience/EclipseSchedule';
 import { eclipseWorldReactionAt } from './experience/EclipseWorldReaction';
 import { EclipseCrowdProps } from './effects/EclipseCrowdProps';
 import { themeById, type DioramaTheme } from './experience/Themes';
-import { DAY_SECONDS, LEVEL_CROSSING } from './world/WorldLayout';
+import { DAY_SECONDS, LEVEL_CROSSING, BUS_THROUGH_ROUTE_CURVE, BUS_THROUGH_STOPS } from './world/WorldLayout';
 import { createWorldRandom } from './core/Random';
 import { createFrameContext } from './experience/FrameContext';
 import { ActorLocality } from './performance/ActorLocality';
@@ -80,7 +83,7 @@ import type { HybridFrame, HybridHandle } from './world/hybrid/HybridSpike';
 import type { Clock01, Degrees, Radians, SolarPhase01, WallClock01 } from './units';
 
 const query = new URLSearchParams(window.location.search);
-const scalabilityPreview = query.get('districts') === '4';
+const scalabilityPreview = !IS_SLONECZNE && query.get('districts') === '4';
 const actorLocality = new ActorLocality();
 const requestedCheckpoint = getCheckpoint(query.get('checkpoint'));
 // Reversible hybrid spike: `?world=hybrid-direct` swaps one fragment.
@@ -139,6 +142,7 @@ const world = createWorld(
 let hybrid: HybridHandle | null = null;
 let hybridBloomDirty = false;
 let disposeExpansionGround: (() => void) | null = null;
+let disposeSloneczneSigns: (() => void) | null = null;
 /** One mutable frame object for the hybrid, like `FrameContext`: no per-frame allocation. */
 const hybridFrame: HybridFrame = {
   camera: env.camera,
@@ -155,7 +159,21 @@ const hybridFrame: HybridFrame = {
 };
 ui.setLoadingProgress(10, 'MIASTO I KRAJOBRAZ');
 const train = createTrain(env.scene);
-const bus = createBus(env.scene, worldRandom.stream('bus'));
+let sloneczneTraffic: SloneczneTrafficHandle | null = null;
+const noRoadObstacles: readonly THREE.Vector3[] = [];
+const bus = createBus(env.scene, worldRandom.stream('bus'), IS_SLONECZNE
+  ? { crossingEnabled: false, doorSide: -1, lineId: 'sloneczne/local', bodyColor: 0x3e779a,
+      obstacles: () => sloneczneTraffic?.getPositions() ?? noRoadObstacles,
+      boundary: { axis: 'x', min: -160, max: 160 } } : undefined);
+const throughBus = IS_SLONECZNE ? createBus(env.scene, worldRandom.stream('sloneczne/through-bus'), {
+  route: BUS_THROUGH_ROUTE_CURVE, stops: BUS_THROUGH_STOPS, crossingEnabled: false,
+  lineId: 'sloneczne/through', doorSide: -1, bodyColor: 0xda8332,
+  obstacles: () => sloneczneTraffic?.getPositions() ?? noRoadObstacles,
+  boundary: { axis: 'x', min: -160, max: 160 },
+}) : null;
+const throughBusPosition = new THREE.Vector3();
+const roadVehiclePositions = [new THREE.Vector3(), throughBusPosition];
+let roadPortals: RoadPortals | null = null;
 const birds = new Birds(env.scene, worldRandom.stream('birds'));
 const passengerCrowd = new PassengerCrowd(env.scene, worldRandom.stream('station-crowd'));
 const lakeLife = new LakeLife(env.scene, 4, worldRandom.stream('lake-life'));
@@ -555,6 +573,7 @@ function setCyberFactorImmediate(factor: number): void {
   // simply both present, which is what put ordinary balconies through the megablocks.
   hybrid?.setCyberRise(cyberFactor);
   bus.setCyberLook(cyberFactor);
+  throughBus?.setCyberLook(cyberFactor);
   train.setCyberLook(cyberFactor);
   for (const swap of CYBER_ACTOR_SWAPS) {
     const on = cyberFactor > swap.at;
@@ -1061,6 +1080,7 @@ function stepWorld(frame: FrameContext, carrier: WorldFrame): void {
   eclipseReaction = eclipseWorldReactionAt(eclipseState.coverage, eclipseState.totality);
   passengerCrowd.setEclipseReaction(eclipseReaction);
   bus.setEclipseReaction(eclipseReaction);
+  throughBus?.setEclipseReaction(eclipseReaction);
   postman.setEclipseReaction(eclipseReaction);
   const eclipseActive = eclipseState.running || eclipseState.phase !== 'complete' && eclipseState.progress > 0;
   if (eclipseDebugStrength === null) {
@@ -1110,6 +1130,7 @@ function stepWorld(frame: FrameContext, carrier: WorldFrame): void {
   const sunGaze = eclipseActive ? sunGazeFrom(eclipseReflectionSun) : null;
   passengerCrowd.setSunGaze(sunGaze);
   bus.setSunGaze(sunGaze);
+  throughBus?.setSunGaze(sunGaze);
   sunColorAt(t01, declination, rainbowSunColor);
   env.renderer.toneMappingExposure = sceneExposure(
     light.night,
@@ -1140,6 +1161,15 @@ function stepWorld(frame: FrameContext, carrier: WorldFrame): void {
     train.isGroundPointOccupied(LEVEL_CROSSING.x, LEVEL_CROSSING.z, 5),
     clockT
   );
+  throughBus?.update(delta, light.night, false, clockT);
+  if (roadPortals) {
+    bus.getPosition(roadVehiclePositions[0]);
+    throughBus?.getPosition(throughBusPosition);
+    if (!bus.isVisible()) roadVehiclePositions[0].set(1e8, 0, 1e8);
+    if (!throughBus?.isVisible()) throughBusPosition.set(1e8, 0, 1e8);
+    sloneczneTraffic?.update(delta, light.night, roadVehiclePositions, cyberFactor);
+    roadPortals.update(frame.elapsedSimulation, presentationDelta, roadVehiclePositions);
+  }
   const activeCameraRig = experienceState.tour?.chapter.cameraRig;
   const cameraAutomation = cameraDirector.getAutomation();
   if (cameraAutomation === 'train' || cameraAutomation === 'tour' && activeCameraRig === 'train') {
@@ -1153,9 +1183,11 @@ function stepWorld(frame: FrameContext, carrier: WorldFrame): void {
   // in a chase camera. The followed vehicle keeps its physical headlights.
   train.setHeadlightsEnabled(diagnosticLocalLights && cameraMode !== 'bus');
   bus.setHeadlightsEnabled(diagnosticLocalLights && cameraMode !== 'train');
+  throughBus?.setHeadlightsEnabled(diagnosticLocalLights && cameraMode !== 'train' && cameraMode !== 'bus');
   world.setSnowCover(weather.getSnowCover());
   world.setWetness(weather.getWetness());
   bus.setRoadWetness(weather.getWetness());
+  throughBus?.setRoadWetness(weather.getWetness());
   if (hybrid) {
     hybrid.setSnowCover(weather.getSnowCover());
     hybrid.setWetness(weather.getWetness());
@@ -1421,6 +1453,7 @@ const debugHandle: DioramaDebugHandle = {
     simulationSeed: worldRandom.seed,
     layoutSeed: WORLD_LAYOUT_SEED,
     world: worldMode,
+    layout: WORLD_VARIANT,
     checkpoint: activeCheckpoint
       ? { id: activeCheckpoint.id, revision: activeCheckpoint.revision }
       : null,
@@ -1459,6 +1492,9 @@ const debugHandle: DioramaDebugHandle = {
       simulationSeed: worldRandom.seed,
       layoutSeed: WORLD_LAYOUT_SEED,
       world: worldMode,
+      layout: WORLD_VARIANT,
+      buses: throughBus ? [bus.getRouteState(), throughBus.getRouteState()] : [bus.getRouteState()],
+      traffic: sloneczneTraffic?.getDebugState() ?? [],
       hybrid: hybrid?.getMetrics() ?? null,
       checkpoint: activeCheckpoint
         ? { id: activeCheckpoint.id, revision: activeCheckpoint.revision }
@@ -1711,6 +1747,21 @@ const wantsSpikeFrame = !requestedCheckpoint && (query.get('checkpoint') ?? '').
 const hybridReady: Promise<void> = hybridStrategy || wantsSpikeFrame
   ? import('./world/hybrid/HybridSpike').then(async (spike) => {
       if (hybridStrategy) {
+        if (IS_SLONECZNE) {
+          const services = await import('./world/sloneczne/Services');
+          disposeSloneczneSigns = services.addSloneczneSigns(env.scene);
+          const traffic = await import('./world/sloneczne/Traffic');
+          sloneczneTraffic = traffic.createSloneczneTraffic(env.scene);
+          const portals = await import('./effects/RoadPortals');
+          roadPortals = new portals.RoadPortals(env.scene, [
+            { id: 'sloneczne/road-west', x: -160, z: 103, axis: 'x' },
+            { id: 'sloneczne/road-east', x: 160, z: 103, axis: 'x' },
+          ]);
+          env.scene.getObjectByName('sloneczne/road-portals')?.traverse(object => {
+            if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshBasicMaterial
+              && object.material.transparent) bloomTargets.push(object);
+          });
+        }
         const expansion = scalabilityPreview ? await import('./world/hybrid/CityExpansion') : null;
         if (expansion) {
           disposeExpansionGround = expansion.addExpansionGround(env.scene);
@@ -1736,6 +1787,9 @@ const hybridReady: Promise<void> = hybridStrategy || wantsSpikeFrame
       if (scalabilityPreview && !query.get('checkpoint')) {
         experience.setTime(clockFromSolarPhase(0.5 as SolarPhase01, sunDeclination()));
         void env.controls.setLookAt(270, 180, 290, 80, 0, 80, false);
+      }
+      if (IS_SLONECZNE && !query.get('checkpoint')) {
+        experience.setTime(clockFromSolarPhase(0.5 as SolarPhase01, sunDeclination()));
       }
     })
   : Promise.resolve();
@@ -1773,6 +1827,10 @@ if (import.meta.hot) {
     unsubscribeQuality();
     cameraDirector.dispose();
     disposeExpansionGround?.();
+    disposeSloneczneSigns?.();
+    roadPortals?.dispose();
+    throughBus?.dispose();
+    sloneczneTraffic?.dispose();
     timer.dispose();
     devStats?.dispose();
     train.dispose();

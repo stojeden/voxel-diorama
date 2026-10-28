@@ -1,9 +1,12 @@
 import * as THREE from 'three';
+import { IS_SLONECZNE } from '../../core/WorldVariant';
 import { GROUND, type BuildingSpec } from './CityModel';
 import { attachAttributes } from './strategies/strategy';
 
-export const FAR_DISTRICT_ENTER = 260;
-export const FAR_DISTRICT_EXIT = 220;
+// Larger B3 slabs remain clearly readable across the estate overview. Only discard
+// their real roofs/windows beyond that whole-estate view, not halfway through a wing.
+export const FAR_DISTRICT_ENTER = IS_SLONECZNE ? 440 : 260;
+export const FAR_DISTRICT_EXIT = IS_SLONECZNE ? 380 : 220;
 export interface FarDistrict {
   id: string;
   buildings: Set<string>;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { IS_SLONECZNE } from '../core/WorldVariant';
 import type { TourCameraRig } from '../CinematicTour';
 import { JUNE_DECLINATION_DEG } from '../environment/sky';
 import type { Radians } from '../units';
@@ -19,12 +20,18 @@ export interface CameraShot {
  * this shot and that test tells you the wind needs re-authoring; leave it as a loose literal
  * and it would not.
  */
-export const OPENING_SHOT: CameraShot = {
+export const OPENING_SHOT: CameraShot = IS_SLONECZNE ? {
+  position: [-150, 165, 235],
+  target: [0, 5, 5],
+} : {
   position: [55, 42, 70],
   target: [0, 5, 0],
 };
 
-export const OVERVIEW_SHOT: CameraShot = {
+export const OVERVIEW_SHOT: CameraShot = IS_SLONECZNE ? {
+  position: [-170, 190, 255],
+  target: [0, 5, 5],
+} : {
   position: [70, 48, 80],
   target: [0, 6, 0],
 };
@@ -46,9 +53,9 @@ const TOTALITY_SHOT: CameraShot = (() => {
 })();
 
 export const FIXED_TOUR_SHOTS: Record<Exclude<TourCameraRig, 'train' | 'bus'>, CameraShot> = {
-  lake: { position: [-12, 30, 96], target: [-40, 0, 62] },
-  residents: { position: [39, 13, 19], target: [25, 6, 3] },
-  'golden-hour': { position: [82, 52, 88], target: [0, 7, 0] },
+  lake: IS_SLONECZNE ? { position: [72, 32, -35], target: [110, 0, 10] } : { position: [-12, 30, 96], target: [-40, 0, 62] },
+  residents: IS_SLONECZNE ? { position: [-48, 12, -50], target: [-25, 2, -25] } : { position: [39, 13, 19], target: [25, 6, 3] },
+  'golden-hour': IS_SLONECZNE ? OVERVIEW_SHOT : { position: [82, 52, 88], target: [0, 7, 0] },
   totality: TOTALITY_SHOT,
-  cyberpunk: { position: [-74, 31, -82], target: [-4, 15, -2] },
+  cyberpunk: IS_SLONECZNE ? { position: [-130, 65, -150], target: [0, 15, 0] } : { position: [-74, 31, -82], target: [-4, 15, -2] },
 };

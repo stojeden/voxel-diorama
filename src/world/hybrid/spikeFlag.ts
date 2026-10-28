@@ -1,4 +1,6 @@
 import { BLOCK_CONFIGS, WORLD_HALF_SIZE, isOnSidewalk } from '../WorldLayout';
+import { IS_SLONECZNE } from '../../core/WorldVariant';
+import { SLONECZNE } from '../sloneczne/layout';
 
 /**
  * Which city the diorama builds.
@@ -37,7 +39,7 @@ export const SPIKE_FRAGMENT = {
   blocks: BLOCK_CONFIGS.map((_, index) => index),
   ground: { minX: -WORLD_HALF_SIZE, maxX: WORLD_HALF_SIZE, minZ: -WORLD_HALF_SIZE, maxZ: WORLD_HALF_SIZE },
   /** Paved forecourt in front of the corner tenement (block 25). */
-  forecourt: { minX: -4, maxX: 5, minZ: 28, maxZ: 31 },
+  forecourt: IS_SLONECZNE ? SLONECZNE.forecourt : { minX: -4, maxX: 5, minZ: 28, maxZ: 31 },
 } as const;
 
 export const SPIKE_BLOCK_SET: ReadonlySet<number> = new Set(SPIKE_FRAGMENT.blocks);

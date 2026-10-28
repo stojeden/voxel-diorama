@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { IS_SLONECZNE } from '../core/WorldVariant';
 import type { WindUniforms } from '../world/WorldGenerator';
 import type { QualityProfile } from '../performance/QualityManager';
 import type { RandomSource } from '../core/Random';
@@ -816,7 +817,7 @@ export class Weather {
 
     // ── Fog density (colour is owned by DayNightCycle) ──
     const fog = this.scene.fog as THREE.FogExp2 | null;
-    if (fog) fog.density = this.values.fogDensity;
+    if (fog) fog.density = this.values.fogDensity * (IS_SLONECZNE ? 0.6 : 1);
 
     // ── Gusty wind uniform for trees / particles ──
     // The slowest term's rate comes from `wind.ts` because the bearing's gust veer rides that

@@ -10,6 +10,9 @@ import {
 import { P } from './palette';
 import { SPIKE_FRAGMENT, SPIKE_POINT_TOWERS, isSpikeGroundCell } from './spikeFlag';
 import { familyOf, floorPlan, type Family, type FloorPlan } from './families';
+import { IS_SLONECZNE } from '../../core/WorldVariant';
+import { SLONECZNE } from '../sloneczne/layout';
+import { buildingIdHash, joinedFacadesOf, facadeOpeningIsExposed, type JoinedFacades } from './SegmentFacades';
 
 /**
  * Semantic model of the Osiedle Centralne fragment. Pure data derived from the
@@ -21,6 +24,12 @@ export const KERB_HEIGHT = 0.12;
 export type Side = '+x' | '-x' | '+z' | '-z';
 
 export interface BuildingSpec extends FloorPlan {
+  /** Stable logical identity, independent of the position in BLOCK_CONFIGS. */
+  id?: string;
+  groupId?: string;
+  randomKey?: number;
+  joined?: JoinedFacades;
+  entrances?: Array<{ id: string; side: Side; along: number; label?: string }>;
   index: number;
   family: Family;
   pointTower: boolean;
@@ -104,16 +113,16 @@ const TINTS: Record<Family, string[]> = {
 };
 
 /** Paved forecourt in front of the corner tenement (block 25); excluded from the voxel ground too. */
-export const FORECOURT: Rect = SPIKE_FRAGMENT.forecourt;
+export const FORECOURT: Rect = IS_SLONECZNE ? SLONECZNE.forecourt : SPIKE_FRAGMENT.forecourt;
 /** East of the shelter, clear of the dwelling bus (lead at x ≈ −10, body 8 m behind it). */
 /** 3 m wide, so five bars and four gaps of equal width actually fit across it. */
 // Placed in a gap of the product's centre line, which paints x mod 6 < 3 at z = 24
 // (WorldGenerator isRoadMarking): the dash run ends at x = -3.5 and the next starts
 // at x = -0.5, so the crossing sits between them instead of under one.
-export const CROSSWALK: CrosswalkSpec = { minX: -3.4, maxX: -0.6, minZ: 22, maxZ: 26, stripes: 5 };
-export const CHIMNEY_SITE = { x: -58, z: -40 } as const;
+export const CROSSWALK: CrosswalkSpec = IS_SLONECZNE ? SLONECZNE.crosswalk : { minX: -3.4, maxX: -0.6, minZ: 22, maxZ: 26, stripes: 5 };
+export const CHIMNEY_SITE = IS_SLONECZNE ? SLONECZNE.chimney : { x: -58, z: -40 };
 export const RTV_SITES = {
-  recommended: { x: 16, z: -66 },
+  recommended: IS_SLONECZNE ? SLONECZNE.rtv : { x: 16, z: -66 },
   alternative: { x: -70, z: 22 },
 } as const;
 
@@ -121,7 +130,7 @@ export function buildCityModel(): CityModel {
   const buildings: BuildingSpec[] = SPIKE_FRAGMENT.blocks.map((index) => {
     const block = BLOCK_CONFIGS[index];
     const family = familyOf(index);
-    const pointTower = SPIKE_POINT_TOWERS.has(index);
+    const pointTower = !IS_SLONECZNE && SPIKE_POINT_TOWERS.has(index);
     const plan = floorPlan(family, block.h, pointTower);
     const cx = block.x + block.w / 2 - 0.5;
     const cz = block.z + block.d / 2 - 0.5;
@@ -135,9 +144,12 @@ export function buildCityModel(): CityModel {
         : { side: dx > 0 ? '+x' : '-x', along: entry.doorZ - cz };
     }
     const tints = TINTS[family];
-    const tintKey = tints[Math.floor(layoutHash01(index, 3) * tints.length) % tints.length];
+    const randomKey = block.id ? buildingIdHash(block.id) : index;
+    const tintKey = IS_SLONECZNE ? (layoutHash01(randomKey, 3) < 0.7 ? 'plasterWarm' : 'plasterSand')
+      : tints[Math.floor(layoutHash01(index, 3) * tints.length) % tints.length];
     return {
       ...plan,
+      ...(block.id ? { id: block.id, groupId: block.groupId, randomKey } : {}),
       index,
       family,
       pointTower,
@@ -150,11 +162,29 @@ export function buildCityModel(): CityModel {
       heightMetres: block.h,
       accent: block.accent,
       tint: P[tintKey],
-      seed: layoutHash01(index, 17),
+      seed: layoutHash01(randomKey, 17),
       entrance,
       avenueSide: cz > 24 ? '-z' : '+z',
     };
   });
+
+  if (IS_SLONECZNE) for (const b of buildings) {
+    b.joined = joinedFacadesOf(b, buildings);
+    const block = BLOCK_CONFIGS[b.index];
+    if (!b.entrance) continue;
+    const { side, along } = b.entrance;
+    const entries = [{ id: `${b.id}/entrance`, side, along, label: block.entryLabel }];
+    // Long wings have repeated staircases, while one precise address remains 21F.
+    const length = side === '+x' || side === '-x' ? b.d : b.w;
+    const count = Math.max(1, Math.floor(length / 12));
+    for (let i = 0; i < count; i++) {
+      const at = -length / 2 + length * (i + 0.5) / count;
+      if (Math.abs(at - along) < 3) continue;
+      if (facadeOpeningIsExposed(b, side, at, 3)) entries.push({ id: `${b.id}/stair-${i}`, side, along: at, label: undefined });
+    }
+    b.entrances = entries.filter(e => facadeOpeningIsExposed(b, e.side, e.along, 3));
+    if (!b.entrances.length) b.entrance = null;
+  }
 
   const ground = SPIKE_FRAGMENT.ground;
   const pavement: CityModel['pavement'] = [];
@@ -191,6 +221,17 @@ export function buildCityModel(): CityModel {
     prop('board', 'noticeBoard', 3.4, 29.3, 0, [{ x: 3.4, y: GROUND, z: 29.3 }], 0.5, 0.1),
   ];
 
+  if (IS_SLONECZNE) {
+    const dx = -29 - (-2.2), dz = -32 - 29.3;
+    for (const prop of props) {
+      prop.id = `sloneczne/shop-inner/${prop.id}`;
+      prop.x += dx; prop.z += dz;
+      prop.footprint.minX += dx; prop.footprint.maxX += dx;
+      prop.footprint.minZ += dz; prop.footprint.maxZ += dz;
+      for (const probe of prop.probes) { probe.x += dx; probe.z += dz; }
+    }
+  }
+
   return {
     buildings,
     pavement,
@@ -199,8 +240,8 @@ export function buildCityModel(): CityModel {
     crosswalk: CROSSWALK,
     props,
     dominants: [
-      { kind: 'chimney', x: CHIMNEY_SITE.x, z: CHIMNEY_SITE.z, height: 46 },
-      { kind: 'rtvTower', x: RTV_SITES.recommended.x, z: RTV_SITES.recommended.z, height: 56 },
+      { kind: 'chimney', x: CHIMNEY_SITE.x, z: CHIMNEY_SITE.z, height: IS_SLONECZNE ? SLONECZNE.chimney.height : 46 },
+      { kind: 'rtvTower', x: RTV_SITES.recommended.x, z: RTV_SITES.recommended.z, height: IS_SLONECZNE ? SLONECZNE.rtv.height : 56 },
     ],
   };
 }

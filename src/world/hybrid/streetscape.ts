@@ -2,6 +2,9 @@ import { GROUND, KERB_HEIGHT, type CityModel, type PropSpec } from './CityModel'
 import { STYLE } from './HybridMaterial';
 import { P } from './palette';
 import { Emitter, type Cluster } from './surface';
+import { IS_SLONECZNE } from '../../core/WorldVariant';
+import { WORLD_HALF_SIZE } from '../WorldLayout';
+import { SLONECZNE } from '../sloneczne/layout';
 
 /** Pavement, kerbs, crosswalk and the props that make the corner read as used. */
 export function emitStreetscape(model: CityModel): Cluster {
@@ -20,21 +23,36 @@ export function emitStreetscape(model: CityModel): Cluster {
   // An earlier round turned them the other way on my own faulty reasoning; the
   // original orientation was right, only the bar length overhung the crossing.
   // Each bar is now exactly as long as the crossing is wide.
-  const cw = model.crosswalk;
+  const crossings = IS_SLONECZNE ? [model.crosswalk, SLONECZNE.northCrosswalk] : [model.crosswalk];
+  for (const cw of crossings) {
   const cx = (cw.minX + cw.maxX) / 2;
   const barLength = cw.maxX - cw.minX;
   const span = cw.maxZ - cw.minZ - 0.3;
   const bar = span / (cw.stripes * 2 - 1);
   for (let k = 0; k < cw.stripes; k++) {
     const z = cw.minZ + 0.15 + bar * (2 * k + 0.5);
-    E.box(P.marking, cx, GROUND + 0.006, z, barLength, 0.012, bar, { layer: 0 });
+    if (IS_SLONECZNE && cw === model.crosswalk) {
+      const across = (cw.maxX - cw.minX - 0.3) / (cw.stripes * 2 - 1);
+      E.box(P.marking, cw.minX + 0.15 + across * (2 * k + 0.5), GROUND + 0.006,
+        (cw.minZ + cw.maxZ) / 2, across, 0.012, cw.maxZ - cw.minZ, { layer: 0 });
+    } else E.box(P.marking, cx, GROUND + 0.006, z, barLength, 0.012, bar, { layer: 0 });
+  }
   }
   for (const prop of model.props) emitProp(E, prop);
   // clipped hedge along the forecourt edge (planted, so it sits on the ground by construction)
-  for (let z = 28.2; z <= 31; z += 0.6) {
+  if (IS_SLONECZNE) {
+    for (const garden of SLONECZNE.gardens) {
+      for (let x = garden.minX; x <= garden.maxX; x += 1) {
+        E.box(P.goodsB, x, GROUND + 0.32, garden.minZ, 1, 0.55, 0.55, { layer: 1 });
+        E.box(P.goodsB, x, GROUND + 0.32, garden.maxZ, 1, 0.55, 0.55, { layer: 1 });
+      }
+    }
+  } else for (let z = 28.2; z <= 31; z += 0.6) {
     E.box(P.goodsB, 6.2, GROUND + 0.32, z, 0.6, 0.55, 0.6, { layer: 1 });
   }
-  return E.cluster('streetscape', [-9, GROUND, 28], 32);
+  return IS_SLONECZNE
+    ? E.cluster('streetscape', [0, GROUND, 0], Math.SQRT2 * WORLD_HALF_SIZE)
+    : E.cluster('streetscape', [-9, GROUND, 28], 32);
 }
 
 /**

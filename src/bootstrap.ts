@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import CameraControls from 'camera-controls';
 import { GROUND_SURFACE_Y } from './world/WorldLayout';
 import { OPENING_SHOT } from './experience/ShotDefinitions';
+import { IS_SLONECZNE } from './core/WorldVariant';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import {
   DepthOfFieldEffect,
@@ -125,7 +126,7 @@ export function bootstrap(
     viewport = windowViewport,
   } = options;
   const scene = new THREE.Scene();
-  if (fog) scene.fog = new THREE.FogExp2(0x87ceeb, 0.003);
+  if (fog) scene.fog = new THREE.FogExp2(0x87ceeb, IS_SLONECZNE ? 0.0015 : 0.003);
 
   const size = viewport();
   const camera = new THREE.PerspectiveCamera(50, size.width / size.height, 0.1, 3000);
@@ -157,7 +158,7 @@ export function bootstrap(
   controls.smoothTime = 0.18;
   controls.draggingSmoothTime = 0.08;
   controls.minDistance = 6;
-  controls.maxDistance = 240;
+  controls.maxDistance = IS_SLONECZNE ? 560 : 240;
   controls.maxPolarAngle = Math.PI / 2.02;
   controls.dollyToCursor = true;
   controls.infinityDolly = false;
