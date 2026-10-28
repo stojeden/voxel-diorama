@@ -19,6 +19,14 @@ Bez tego parametru pozostaje dotychczasowe miasto. Bez merge'a, pushu i deployu.
 - [x] 755 testów w 85 plikach, typecheck i build przechodzą. Limity bez zmian.
 - [x] Kontrola przeglądarkowa: jeden canvas, ruch pojazdów, przeciąganie kamery,
   dzień, noc z deszczem, Cyberpunk, Low/High oraz viewport 390 × 844; zero błędów.
+- [x] `browserSmoke` dla dotychczasowego, domyślnego miasta: exit 0 na `22bb7b8`,
+  podpisany build `index-DA8GbH74.js` 245 169 B; `browserErrors: 0`.
+  Pomiar nocnego przystanku 56,52 FPS to odczyt tej próby, nie obietnica 60 FPS.
+
+Po tym odbiorze poprawiono wyłącznie rozdziały tekstowe trasy nowego layoutu
+(„Stacja Słoneczne” zamiast starych nazw); 3 testy tego modułu, typecheck i build
+przechodzą. Pełny `browserSmoke` dotyczy wskazanego wyżej commita, nie późniejszej
+korekty podpisów. Nowy entry ma 245 364 B, nadal poniżej 245 500 B.
 
 Przykładowe odczyty High (nie benchmark zapasu): panorama 729 draw calls /
 658 949 trójkątów / 363 geometrie; Cyberpunk 537 / 684 851 / 363.

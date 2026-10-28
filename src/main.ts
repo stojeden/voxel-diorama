@@ -1367,7 +1367,7 @@ function presentWorld(frame: FrameContext, carrier: WorldFrame): void {
       ui.setWeatherLabel(`POGODA: ${weather.getLabel()}`);
     }
     if (!experience.isTourActive() && !activeCheckpoint) {
-      ui.setChapter(chapterForProgress(train.getRouteProgress()));
+      ui.setChapter(chapterForProgress(train.getRouteProgress(), IS_SLONECZNE));
     }
     ui.setStation(stationState);
     updateEclipseHud(ui, eclipseState, eclipseActive);
