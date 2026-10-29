@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+dist-art-lab/
 .vite/
 
 # Editor / OS noise

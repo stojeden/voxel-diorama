@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Miasto · Fragment B3</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; overflow: hidden; background: #e9e4d7; color: #33423b; font-family: 'Avenir Next', 'Segoe UI', sans-serif; }
+      canvas { display: block; touch-action: none; }
+      header { position: fixed; top: 28px; left: 32px; pointer-events: none; }
+      h1 { font-family: Georgia, serif; font-size: 30px; font-weight: 500; letter-spacing: -.8px; margin: 0 0 5px; }
+      header p { margin: 0; font-size: 12px; letter-spacing: .5px; color: #627064; }
+      nav { position: fixed; right: 28px; top: 28px; display: flex; gap: 5px; padding: 5px; border-radius: 9px; background: #faf8f0c9; backdrop-filter: blur(12px); }
+      button { border: 0; background: transparent; border-radius: 5px; padding: 9px 12px; cursor: pointer; color: #4c5b50; font: 500 12px 'Avenir Next', 'Segoe UI', sans-serif; }
+      button:hover { background: #e1e4d5; } button[aria-pressed=true] { background: #485e4b; color: #fffef5; }
+      button:focus-visible { outline: 2px solid #476954; outline-offset: 2px; }
+      footer { position: fixed; bottom: 22px; left: 32px; right: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #627064; font-size: 11px; pointer-events: none; }
+      footer button { pointer-events: auto; background: #faf8f0c9; }
+      dialog { border: 0; padding: 15px; width: min(1100px,94vw); background: #f7f1df; border-radius: 8px; }
+      dialog::backdrop { background: #233c34ab; backdrop-filter: blur(6px); }
+      dialog img { width: 100%; display: block; } dialog button { display: block; margin-left: auto; }
+      #loading { position: fixed; inset: 45% 0 auto; text-align: center; font-size: 14px; }
+      @media(max-width: 600px) { header { top: 20px; left: 20px; } h1 { font-size: 25px; } nav { top: auto; bottom: 65px; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; } footer { bottom: 16px; left: 20px; right: 20px; } footer span { max-width: 160px; line-height: 1.6; } }
+    </style>
+  </head>
+  <body>
+    <header><h1>Osiedle Słoneczne</h1><p>Fragment B3 · 16 × 16 m · studium 3D</p></header>
+    <nav aria-label="Widok makiety">
+      <button id="view-garden" aria-pressed="true">Dziedziniec</button>
+      <button id="view-street" aria-pressed="false">Z ulicy</button>
+      <button id="view-plan" aria-pressed="false">Z góry</button>
+    </nav>
+    <div id="loading">Przygotowuję fragment makiety…</div>
+    <footer><span>Przeciągnij, żeby obrócić · przybliż kółkiem</span><button id="reference-open">Zatwierdzony szkic B3 ↗</button></footer>
+    <dialog id="reference"><button id="reference-close">Zamknij</button><img src="/docs/superpowers/specs/assets/2026-10-28-osiedle-sloneczne-b3.png" alt="Zatwierdzony szkic B3 Osiedla Słonecznego" /></dialog>
+    <script type="module" src="/src/art-lab/main.ts"></script>
+  </body>
+</html>
