@@ -66,6 +66,21 @@ Bez integracji z miastem, działającego handlu, animacji drzwi/ruchu i pogody.
 Autor odbiera wygląd przed wyznaczeniem miejsca na mapie; sama płynność tego
 modelu nie zamyka bramki wydajności całej dioramy.
 
+Komunikacja autobusowa:
+http://127.0.0.1:4190/art-lab.html?study=transit — wiata z oczekującymi
+pasażerami oraz osobny wariant pętli. `createBusShelter()` eksportuje konstrukcję
+bez kafla. `createTransitStudy()` składa pokazy 32 × 22 m i 60 × 44 m; przełącznik
+zmienia aktywny wariant w jednym rendererze. Z chodnika można obejrzeć ludzi pod
+dachem, ławkę, rozkład i wolne miejsce na wózek. Autobus 8 m jest statycznym
+wzorcem skali, a nie zamiennikiem produkcyjnego pojazdu. Pasażerowie również są
+statyczni: późniejsze wsiadanie i synchronizacja z ruchem to osobny zakres.
+Kotwice, części konstrukcji, miejsca oczekiwania i przykładowe dojścia są wspólne
+dla geometrii i kontroli przestrzennych. Pętla sprawdzana jest z obwiednią autobusu,
+nie tylko jego środkiem; nie oznacza to jeszcze działającej trasy w mieście.
+Odbiór techniczny tej porcji: 72/72 testy art-lab, typecheck i build produktu.
+Oba warianty obejrzane przy 1100 × 853 i 390 × 844, bez przepełnienia poziomego
+i błędów konsoli; jeden canvas. Fizyczny telefon i odbiór autora pozostają otwarte.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.

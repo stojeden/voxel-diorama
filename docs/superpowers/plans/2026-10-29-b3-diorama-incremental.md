@@ -2,7 +2,8 @@
 
 Status: podwórko i estetyka zaakceptowane przez Piotra; próba skali działa lokalnie,
 bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej mapy
-przygotowujemy bibliotekę miejsc charakterystycznych; pierwszy zestaw — pawilony.**
+przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket są
+w podglądzie, wiata i pętla autobusowa czekają na odbiór autora.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -265,6 +266,42 @@ lub ostrzeżeń konsoli. Lokalny serwer podglądu wymagał ponownego uruchomieni
 odbiór wykonano po przywróceniu połączenia w świeżej karcie. Nie testowano
 fizycznego telefonu ani działania sklepu jako elementu pełnego miasta.
 
+### 5c. Przystanek, wiata i pętla autobusowa — kolejny zestaw biblioteki
+
+Autor szczególnie zgłasza uwagi do produkcyjnych wiat. Nowy zestaw powstaje
+oddzielnie, bez zmiany przystanków i zachowania pasażerów w działającym mieście.
+Najpierw odbieramy konstrukcję i przestrzeń użytkową, nie sam kadr pustego dachu.
+
+- Wiata w stylistyce B3: czytelny dach, osłona od wiatru, ławka, słupek i rozkład.
+- Dorośli 175 cm czekają pod rzeczywistym obrysem dachu, a nie poza nim.
+- Sylwetka siedząca dopasowana do ławki, wolne miejsce na wózek oraz ciąg pieszy.
+- Dojścia do obu drzwi autobusu nie prowadzą przez słupki, szybę ani ławkę.
+- Autobus odniesienia zachowuje obecną skalę: 8 m długości, 2,3 m szerokości,
+  około 2,95 m rzeczywistej wysokości. Nie powiększamy wiaty pod błędną skalę auta.
+- Osobny wariant pętli: podłączenie do drogi i sprawdzenie obwiedni całego autobusu
+  na zakręcie, nie tylko przejazdu punktu środka.
+
+Podgląd docelowy: http://127.0.0.1:4190/art-lab.html?study=transit.
+Przystanek i pętla są dwiema prezentacjami tego samego zestawu; jeden renderer.
+Samą wiatę można będzie osadzić bez przenoszenia gruntu sceny poglądowej.
+Na tym etapie pasażerowie i autobus są statycznymi odniesieniami. Animowane
+czekanie, przyjazd, wymiana pasażerów, rozkłady i włączenie tras do miasta będą
+osobną integracją po odbiorze geometrii. Nie deklarujemy zgodności budowlanej.
+
+Wykonano lokalnie: dach 6,8 × 3,2 m, prześwit 2,60 m nad peronem,
+cztery stojące osoby i jedna siedząca; siedzisko 45 cm nad peronem.
+Wolna zatoka 1,4 × 1,2 m i obejście szerokości 1,6 m. Testy sprawdzają
+rzeczywiste obwiednie sylwetek, kontakt z ławką, dojścia do drzwi i obrys autobusu
+na 160 pozycjach łuku względem tej samej geometrii drogi, którą rysuje podgląd.
+Usunięto również współpłaszczyznowe pasy nadwozia autobusu odniesienia.
+
+Kontrola: 72/72 testy art-lab, typecheck i build produktu przechodzą.
+Oględziny 1100 × 853 oraz 390 × 844: oba warianty i kadry działają,
+brak poziomego przepełnienia, jeden canvas, brak błędów/ostrzeżeń konsoli
+i nakładki błędu. To kontrola rozmiaru ekranu, nie test fizycznego telefonu.
+Entry produktu nadal `index-vUnzvOvy.js`; produkcyjne wiaty i ruch nietknięte.
+Ocena estetyczna autora oraz integracja z mapą pozostają otwarte.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -275,7 +312,8 @@ fizycznego telefonu ani działania sklepu jako elementu pełnego miasta.
 
 ## Bieżący następny krok
 
-Odebrać modele usług i supermarketu (5a–5b), potem następne miejsce
+Odebrać modele usług, supermarketu oraz komunikacji autobusowej (5a–5c),
+następnie przygotować przystanek kolejki miejskiej jako kolejne miejsce
 z biblioteki. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.

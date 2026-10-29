@@ -20,8 +20,8 @@
       button:hover { background: #e1e4d5; } button[aria-pressed=true] { background: #485e4b; color: #fffef5; }
       button:focus-visible { outline: 2px solid #476954; outline-offset: 2px; }
       button[hidden] { display:none; }
-      #family-variants { position: fixed; top: 84px; right: 28px; padding: 5px; border-radius: 9px; background: #faf8f0c9; backdrop-filter: blur(12px); }
-      #family-variants[hidden] { display: none; }
+      #family-variants, #transit-variants { position: fixed; top: 84px; right: 28px; padding: 5px; border-radius: 9px; background: #faf8f0c9; backdrop-filter: blur(12px); }
+      #family-variants[hidden], #transit-variants[hidden] { display: none; }
       #scale-tools { position:fixed; top:86px; right:28px; max-width:320px; padding:10px; border-radius:9px; background:#faf8f0e8; font-size:11px; }
       #scale-tools[hidden] { display:none; }
       #scale-stats { display:block; margin:8px 3px 0; line-height:1.6; font-variant-numeric:tabular-nums; }
@@ -33,7 +33,7 @@
       dialog img { width: 100%; display: block; } dialog button { display: block; margin-left: auto; }
       #loading { position: fixed; inset: 45% 0 auto; text-align: center; font-size: 14px; }
       @media(max-width: 600px) { header { top: 20px; left: 20px; } h1 { font-size: 25px; } nav { top: auto; bottom: 65px; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; } footer { bottom: 16px; left: 20px; right: 20px; } footer span { max-width: 160px; line-height: 1.6; } }
-      @media(max-width:600px){#family-variants{top:auto;bottom:118px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;}}
+      @media(max-width:600px){#family-variants,#transit-variants{top:auto;bottom:118px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;}}
     </style>
   </head>
   <body>
@@ -50,6 +50,10 @@
       <button id="family-short" aria-pressed="false">Krótki</button>
       <button id="family-long" aria-pressed="false">Długi</button>
       <button id="family-corner" aria-pressed="false">Narożny</button>
+    </div>
+    <div id="transit-variants" role="group" aria-label="Wariant przystanku" hidden>
+      <button id="transit-stop" aria-pressed="true">Przystanek</button>
+      <button id="transit-loop" aria-pressed="false">Pętla</button>
     </div>
     <div id="loading">Przygotowuję fragment makiety…</div>
     <aside id="scale-tools" aria-label="Próba większej skali" hidden>

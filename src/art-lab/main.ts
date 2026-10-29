@@ -14,9 +14,17 @@ import { createScaleStudy } from './ScaleStudy';
 import { FrameSamples } from './FrameSamples';
 import { createServicePlace } from './ServicePlace';
 import { createSupermarketStudy } from './Supermarket';
+import { createTransitStudy } from './TransitStudy';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit;
+if(isTransit){
+  document.title='Miasto · Wiata i pętla B3';
+  document.getElementById('study-description')!.textContent='B3 · wiata, pasażerowie i pętla · biblioteka miejsc';
+  document.getElementById('view-garden')!.textContent='Całość';
+  document.getElementById('view-street')!.textContent='Z chodnika';
+  document.getElementById('transit-variants')!.hidden=false;
+}
 if(isServices){
   document.title='Miasto · Pawilony usługowe B3';
   document.getElementById('study-description')!.textContent='B3 · pawilony i mały plac · biblioteka miejsc';
@@ -30,6 +38,8 @@ if(isSupermarket){
   document.getElementById('study-description')!.textContent='B3 · supermarket i parking · biblioteka miejsc';
   document.getElementById('view-garden')!.textContent='Parking';
   document.getElementById('view-rear')!.textContent='Dostawy';
+  document.getElementById('places-link')!.textContent='Wiata i pętla →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=transit';
 }
 if(isScale){
   document.title='Miasto · Próba skali B3';
@@ -65,13 +75,14 @@ let courtyard:ReturnType<typeof createCourtyardStudy>|null=null;
 let scaleStudy:ReturnType<typeof createScaleStudy>|null=null;
 let services:ReturnType<typeof createServicePlace>|null=null;
 let supermarket:ReturnType<typeof createSupermarketStudy>|null=null;
+let transit:ReturnType<typeof createTransitStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
-  if(((isCourtyard||isScale||isServices||isSupermarket)&&currentView==='street')||(isScale&&currentView==='medium'))return p.clone();
-  const bounded=family??courtyard??scaleStudy??services??supermarket;
+  if(((isCourtyard||isScale||isServices||isSupermarket||isTransit)&&currentView==='street')||(isScale&&currentView==='medium'))return p.clone();
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -119,6 +130,10 @@ if(isSupermarket){
   sun.position.set(-28,45,28);
   Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,far:150});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isTransit){
+  sun.position.set(-20,35,20);
+  Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:150});sun.shadow.camera.updateProjectionMatrix();
+}
 const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(isScale?500:200,isScale?500:200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
 backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.64;backdrop.receiveShadow=true;scene.add(backdrop);
 const world=new THREE.Group();scene.add(world);
@@ -127,12 +142,14 @@ courtyard=isCourtyard?createCourtyardStudy():null;
 scaleStudy=isScale?createScaleStudy():null;
 services=isServices?createServicePlace():null;
 supermarket=isSupermarket?createSupermarketStudy():null;
+transit=isTransit?createTransitStudy():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
 else if(scaleStudy)world.add(scaleStudy.group);
 else if(services)world.add(services.group);
 else if(supermarket)world.add(supermarket.group);
+else if(transit)world.add(transit.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -150,17 +167,17 @@ const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=(isCourtyard||isScale||isServices||isSupermarket)&&id==='street'?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=(isCourtyard||isScale||isServices||isSupermarket||isTransit)&&id==='street'?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy??services??supermarket;
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-  center.y=services||supermarket?1.7:4;
+  center.y=services||supermarket||transit?1.7:4;
   const span=Math.max(size.x,size.z,15);
   poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.62,span*1.13)),t:center.clone()};
   if(courtyard||scaleStudy)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
@@ -168,10 +185,29 @@ function frameFamily(){
   if(courtyard||scaleStudy)poses.street={p:new THREE.Vector3(-15,1.8,6),t:new THREE.Vector3(-8.4,1.6,.41)};
   if(services)poses.street={p:new THREE.Vector3(0,1.8,9),t:new THREE.Vector3(0,1.7,-1)};
   if(supermarket)poses.street={p:new THREE.Vector3(0,1.8,4.8),t:new THREE.Vector3(0,1.7,-4)};
+  if(transit){
+    const view=transit.getStreetView();
+    poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
+    const approach=new THREE.Vector3(view.p[0]-view.t[0],6,view.p[2]-view.t[2]).normalize().multiplyScalar(span*1.5);
+    poses.garden={p:center.clone().add(approach),t:center.clone()};
+  }
   poses.rear={p:center.clone().add(new THREE.Vector3(-span*.85,span*.62,-span*1.13)),t:center.clone()};
+  if(transit){
+    const approach=poses.garden.p.clone().sub(center);
+    poses.rear={p:center.clone().add(new THREE.Vector3(-approach.x,approach.y,-approach.z)),t:center.clone()};
+  }
   poses.plan={p:center.clone().add(new THREE.Vector3(.1,span*1.65,span*.45)),t:center.clone()};
   destination=poses[debug.view as keyof typeof poses];
 }
+for(const mode of ['stop','loop'] as const)document.getElementById(`transit-${mode}`)!.addEventListener('click',()=>{
+  if(!transit)return;
+  transit.select(mode);currentView=debug.view='garden';controls.maxPolarAngle=Math.PI*.48;
+  for(const id of ids)document.getElementById(`view-${id}`)!.setAttribute('aria-pressed',String(id==='garden'));
+  for(const id of ['stop','loop'])document.getElementById(`transit-${id}`)!.setAttribute('aria-pressed',String(id===mode));
+  frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();destination=null;samples.reset();
+  const extent=mode==='stop'?24:44;
+  Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent});sun.shadow.camera.updateProjectionMatrix();
+});
 for(const [id,count] of [['one',1],['three',3]] as const){
   document.getElementById(`scale-${id}`)!.addEventListener('click',()=>{
     scaleStudy?.setCount(count);samples.reset();frameFamily();
@@ -202,7 +238,7 @@ const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);
+  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();
