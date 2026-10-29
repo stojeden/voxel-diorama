@@ -36,6 +36,19 @@ CPU nie jest pomiarem GPU. Odczyty i ograniczenia zapisano w planie.
 43 testy próbki i typecheck przechodzą. Fizyczny telefon i zapas GPU nadal otwarte;
 nie należy uznawać tego za zgodę na budowę całej mapy ani migrację produktu.
 
+Biblioteka miejsc, pierwszy zestaw:
+http://127.0.0.1:4190/art-lab.html?study=services — spożywczy, piekarnia i serwis
+rowerowy z małym placem. To osobny podgląd do odbioru autora, jeszcze bez osadzenia
+w geografii B3. `createServicePavilions()` eksportuje budynki bez gruntu;
+`createServicePlace()` dodaje pokazowy plac 34 × 26 m. Wspólne kotwice i części
+geometrii: `SERVICE_PLACE`, `serviceEntrances()`, `serviceParts()`.
+Sześć wejść, witryny z otworami w ścianach, zaplecze i pas dostaw, ławki i drzewa.
+Prześwit markiz 2,65 m, drzwi 1,1 × 2,35 m, sylwetki 175 cm. Rowery i wnętrza
+pokazują funkcję, nie działające sklepy. Markizy, drzwi i ludzie są statyczni;
+bez godzin otwarcia, pogody i scenek. Istniejący sklep z UFO nie został zmieniony.
+51 testów całego laboratorium (w tym 8 zestawu usług), typecheck i oba buildy
+przechodzą. Nie jest to odbiór wydajności mapy ani projekt budowlany.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.

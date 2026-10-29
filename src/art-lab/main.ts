@@ -12,9 +12,18 @@ import { createScalePeople } from './ScalePeople';
 import { createCourtyardStudy } from './CourtyardStudy';
 import { createScaleStudy } from './ScaleStudy';
 import { FrameSamples } from './FrameSamples';
+import { createServicePlace } from './ServicePlace';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isExpanded=isFamily||isCourtyard||isScale;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isExpanded=isFamily||isCourtyard||isScale||isServices;
+if(isServices){
+  document.title='Miasto · Pawilony usługowe B3';
+  document.getElementById('study-description')!.textContent='B3 · pawilony i mały plac · biblioteka miejsc';
+  document.getElementById('view-garden')!.textContent='Plac';
+  document.getElementById('view-rear')!.textContent='Dostawy';
+  document.getElementById('places-link')!.textContent='Wzorcowy wycinek';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='art-lab.html';
+}
 if(isScale){
   document.title='Miasto · Próba skali B3';
   document.getElementById('study-description')!.textContent='B3 · próba skali · nie plan osiedla';
@@ -47,13 +56,14 @@ const start=new THREE.Vector3(23,19,28), target=new THREE.Vector3(0,3.4,0);
 let family:ReturnType<typeof createFamilyStudy>|null=null;
 let courtyard:ReturnType<typeof createCourtyardStudy>|null=null;
 let scaleStudy:ReturnType<typeof createScaleStudy>|null=null;
+let services:ReturnType<typeof createServicePlace>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
-  if(((isCourtyard||isScale)&&currentView==='street')||(isScale&&currentView==='medium'))return p.clone();
-  const bounded=family??courtyard??scaleStudy;
+  if(((isCourtyard||isScale||isServices)&&currentView==='street')||(isScale&&currentView==='medium'))return p.clone();
+  const bounded=family??courtyard??scaleStudy??services;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -93,16 +103,22 @@ if(isScale){
   sun.position.set(-45,130,80);sun.target.position.set(35,0,35);scene.add(sun.target);
   Object.assign(sun.shadow.camera,{left:-125,right:125,top:125,bottom:-125,far:400});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isServices){
+  sun.position.set(-18,30,18);
+  Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:100});sun.shadow.camera.updateProjectionMatrix();
+}
 const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(isScale?500:200,isScale?500:200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
 backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.64;backdrop.receiveShadow=true;scene.add(backdrop);
 const world=new THREE.Group();scene.add(world);
 family=isFamily?createFamilyStudy():null;
 courtyard=isCourtyard?createCourtyardStudy():null;
 scaleStudy=isScale?createScaleStudy():null;
+services=isServices?createServicePlace():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
 else if(scaleStudy)world.add(scaleStudy.group);
+else if(services)world.add(services.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -120,22 +136,23 @@ const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=(isCourtyard||isScale)&&id==='street'?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=(isCourtyard||isScale||isServices)&&id==='street'?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy;
+  const bounded=family??courtyard??scaleStudy??services;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-  center.y=4;
+  center.y=services?1.7:4;
   const span=Math.max(size.x,size.z,15);
   poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.62,span*1.13)),t:center.clone()};
   if(courtyard||scaleStudy)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
   poses.street={p:center.clone().add(new THREE.Vector3(span*.6,span*.23,span*.92)),t:center.clone()};
   if(courtyard||scaleStudy)poses.street={p:new THREE.Vector3(-15,1.8,6),t:new THREE.Vector3(-8.4,1.6,.41)};
+  if(services)poses.street={p:new THREE.Vector3(0,1.8,9),t:new THREE.Vector3(0,1.7,-1)};
   poses.rear={p:center.clone().add(new THREE.Vector3(-span*.85,span*.62,-span*1.13)),t:center.clone()};
   poses.plan={p:center.clone().add(new THREE.Vector3(.1,span*1.65,span*.45)),t:center.clone()};
   destination=poses[debug.view as keyof typeof poses];
@@ -170,7 +187,7 @@ const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);
+  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();

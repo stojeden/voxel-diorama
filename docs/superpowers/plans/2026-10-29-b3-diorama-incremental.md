@@ -1,6 +1,8 @@
 # B3 — stopniowa budowa nowej dioramy
 
-Status: podwórko i estetyka zaakceptowane przez Piotra; **etap 3 — próba skali działa lokalnie, bramka urządzeń pozostaje otwarta**.
+Status: podwórko i estetyka zaakceptowane przez Piotra; próba skali działa lokalnie,
+bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej mapy
+przygotowujemy bibliotekę miejsc charakterystycznych; pierwszy zestaw — pawilony.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -162,6 +164,13 @@ tym dowodem. Etap 4 nie został rozpoczęty.
 
 ## 5. Miejsca charakterystyczne — osobne porcje
 
+Zmiana kolejności zaakceptowana 2026-10-29: najpierw opracowujemy i odbieramy
+samodzielne miejsca, tak jak rodzinę bloków. Dopiero potem osadzamy je w geografii
+B3. To nie znosi bramki wydajności przed całym osiedlem i nie rozpoczyna etapu 4.
+Kolejność biblioteki: pawilony/plac → przystanek i pętla → przystanek kolejki →
+szkoła/boisko → ciepłownia i RTV → jezioro/park. Pozostałe miejsca są planem,
+nie zgodą na ich równoczesną implementację.
+
 - [ ] Szkoła i boisko.
 - [ ] Pas usługowy i osiedlowe sklepy.
 - [ ] Jezioro i park.
@@ -169,6 +178,42 @@ tym dowodem. Etap 4 nie został rozpoczęty.
 - [ ] RTV i ciepłownia.
 
 Każde miejsce najpierw osobno, potem w relacji z otoczeniem; bez zmiany stylu B3.
+
+### 5a. Pawilony i mały plac — pierwsza porcja biblioteki
+
+Podgląd: http://127.0.0.1:4190/art-lab.html?study=services.
+
+- Spożywczy o charakterze zaakceptowanego zielonego sklepiku, bez marki sieci.
+- Piekarnia i serwis rowerowy: własne witryny i wyposażenie, nie trzy kopie budki.
+- Wspólna skala metrów i człowiek 175 cm; wejścia 2,35 m, użyteczna przestrzeń lokali.
+- Wolne piesze przedpole witryn, mały plac z ławkami i zielenią, zaplecze dostaw.
+- Model budynków oddzielony od poglądowego otoczenia; kotwice wejść/dojazdu,
+  obrysy i strefy wolne do ponownego wykorzystania przy układaniu mapy.
+- Odbiór autora z góry, ze średniego dystansu i z poziomu człowieka przed osadzeniem.
+
+Realizacja 2026-10-29: zestaw do podglądu, **czeka na odbiór autora**. Trzy
+samodzielne pawilony: spożywczy 5,5 × 4,5 m, piekarnia 5,8 × 5,3 m i serwis
+6 × 5,5 m; pokazowe otoczenie 34 × 26 m, cztery drzewa, dwie ławki, trzy sylwetki
+skali. Sześć kotwic drzwi, przedpole piesze i 4-metrowy pas dostaw od tyłu.
+Funkcja `createServicePavilions()` nie zawiera gruntu ani zieleni, więc zestaw
+można osadzić bez kopiowania kafla. Półki/stanowisko nie zwężają podejść do drzwi;
+rośliny wykluczone również z ramp. Piekarnia ma zaokrąglone bochenki, serwis rower
+o średnicy kół 75 cm ze spodem opon na poziomie podłogi.
+
+Kontrole: 51 testów laboratorium, w tym 8 usług, typecheck i oba buildy przechodzą.
+Testy obejmują faktyczne części ścian, otwory witryn, wolne podejścia do obu rodzajów
+wejść, obrócone markizy oraz 27 promieni widoczności dolnej krawędzi szyldów.
+Oryginalny pakiet miasta pozostaje poza importami tego laboratorium.
+Oględziny: plac, poziom człowieka, zaplecze dostaw i rzut z góry, desktop
+1507 × 954 oraz viewport 390 × 844. Jeden canvas, brak nakładki błędów,
+poziomego przepełnienia i nowych błędów/ostrzeżeń po końcowym przeładowaniu.
+Wcześniejszy brak importu podczas równoległego tworzenia pliku został usunięty.
+Odbiór fizycznego telefonu i wydajności całego miasta pozostaje otwarty.
+
+Poza zakresem: działające zakupy, harmonogram markiz, dostawcy/ruch pojazdów,
+pogoda, noc, scenka UFO i zmiana istniejącego sklepu w działającym mieście.
+Zielony sklep i jego dotychczasowe scenki pozostają nietknięte; nowy zestaw jest
+prototypem do późniejszej integracji, nie automatycznym zamiennikiem zdarzeń.
 
 ## 6. Życie miasta i końcowy odbiór
 
@@ -180,5 +225,7 @@ Każde miejsce najpierw osobno, potem w relacji z otoczeniem; bez zmiany stylu B
 
 ## Bieżący następny krok
 
-Obejrzeć próbkę skali, sprawdzić fizyczny telefon i ustalić strategię grupowania
-obiektów dla większej mapy. Nie budować całego B3 przed zamknięciem tej bramki.
+Przygotować i odebrać pawilony z małym placem (5a), potem następne miejsce
+z biblioteki. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
+samych statycznych miejsc ani pojedynczego pomiaru panoramy.
