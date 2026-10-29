@@ -10,9 +10,21 @@ import { createGreenery } from './Greenery';
 import { createFamilyStudy, type FamilySelection } from './FamilyStudy';
 import { createScalePeople } from './ScalePeople';
 import { createCourtyardStudy } from './CourtyardStudy';
+import { createScaleStudy } from './ScaleStudy';
+import { FrameSamples } from './FrameSamples';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isExpanded=isFamily||isCourtyard;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isExpanded=isFamily||isCourtyard||isScale;
+if(isScale){
+  document.title='Miasto · Próba skali B3';
+  document.getElementById('study-description')!.textContent='B3 · próba skali · nie plan osiedla';
+  document.getElementById('scale-tools')!.hidden=false;
+  document.getElementById('view-medium')!.hidden=false;
+}
+if(isCourtyard){
+  const link=document.getElementById('study-switch') as HTMLAnchorElement;
+  link.textContent='Próba większej skali →';link.href='?study=scale';
+}
 if(isFamily){
   document.title='Miasto · Rodzina bloków B3';
   document.getElementById('study-description')!.textContent='B3 · rodzina bloków · etap 1';
@@ -30,17 +42,21 @@ if(isCourtyard){
 // This entry is deliberately not imported by the city: no production renderer changes.
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xe9e4d7);
-const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.5,isExpanded?500:140);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.5,isScale?1400:isExpanded?500:140);
 const start=new THREE.Vector3(23,19,28), target=new THREE.Vector3(0,3.4,0);
 let family:ReturnType<typeof createFamilyStudy>|null=null;
 let courtyard:ReturnType<typeof createCourtyardStudy>|null=null;
+let scaleStudy:ReturnType<typeof createScaleStudy>|null=null;
+let cachedBounds:THREE.Box3|null=null;
+const samples=new FrameSamples();
+let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
-  if(isCourtyard&&currentView==='street')return p.clone();
-  const bounded=family??courtyard;
+  if(((isCourtyard||isScale)&&currentView==='street')||(isScale&&currentView==='medium'))return p.clone();
+  const bounded=family??courtyard??scaleStudy;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
-  const bounds=bounded.getBounds(),direction=p.clone().sub(t).normalize();
+  const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
   const right=new THREE.Vector3(0,1,0).cross(direction).normalize(),up=direction.clone().cross(right);
   const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   let distance=7;
@@ -61,7 +77,7 @@ renderer.domElement.setAttribute('aria-label','Obracana makieta fragmentu Osiedl
 document.body.prepend(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=.08;
-controls.minDistance=7;controls.maxDistance=isExpanded?330:110;controls.maxPolarAngle=Math.PI*.48;
+controls.minDistance=7;controls.maxDistance=isScale?1100:isExpanded?330:110;controls.maxPolarAngle=Math.PI*.48;
 controls.enablePan=true;controls.update();
 scene.add(new THREE.HemisphereLight(0xe9f2fa,0xb6b28f,2.0));
 const sun=new THREE.DirectionalLight(0xffedc9,3.1);
@@ -73,14 +89,20 @@ if(isExpanded){
   Object.assign(sun.shadow.camera,{left:-48,right:48,top:isCourtyard?48:35,bottom:isCourtyard?-48:-35,far:180});
   sun.shadow.camera.updateProjectionMatrix();
 }
-const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
+if(isScale){
+  sun.position.set(-45,130,80);sun.target.position.set(35,0,35);scene.add(sun.target);
+  Object.assign(sun.shadow.camera,{left:-125,right:125,top:125,bottom:-125,far:400});sun.shadow.camera.updateProjectionMatrix();
+}
+const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(isScale?500:200,isScale?500:200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
 backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.64;backdrop.receiveShadow=true;scene.add(backdrop);
 const world=new THREE.Group();scene.add(world);
 family=isFamily?createFamilyStudy():null;
 courtyard=isCourtyard?createCourtyardStudy():null;
+scaleStudy=isScale?createScaleStudy():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
+else if(scaleStudy)world.add(scaleStudy.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -89,32 +111,48 @@ const composer=new EffectComposer(renderer,renderTarget);composer.addPass(new Re
 const ao=new SSAOPass(scene,camera,innerWidth,innerHeight);
 ao.kernelRadius=.65;ao.minDistance=.0008;ao.maxDistance=.055;
 composer.addPass(ao);composer.addPass(new OutputPass());
-const debug={ready:true,frames:0,view:'garden',getMetrics:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,camera:camera.position.toArray(),target:controls.target.toArray(),canvases:document.querySelectorAll('canvas').length})};
+const debug={ready:true,frames:0,view:'garden',getMetrics:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,camera:camera.position.toArray(),target:controls.target.toArray(),canvases:document.querySelectorAll('canvas').length,quality,quarters:scaleStudy?.count??1,pixelRatio:renderer.getPixelRatio(),viewport:[innerWidth,innerHeight],visibility:document.visibilityState,...samples.summary()})};
 Object.assign(window,{__ART_LAB__:debug});
 document.getElementById('loading')!.remove();
-const poses={garden:{p:start,t:target},street:{p:new THREE.Vector3(15,7.8,19),t:new THREE.Vector3(-.5,4,-1.5)},rear:{p:new THREE.Vector3(-23,20,-28),t:new THREE.Vector3(-2,4,-3)},plan:{p:new THREE.Vector3(.1,45,20),t:new THREE.Vector3(0,3.4,0)}};
+const poses={garden:{p:start,t:target},street:{p:new THREE.Vector3(15,7.8,19),t:new THREE.Vector3(-.5,4,-1.5)},medium:{p:new THREE.Vector3(-45,28,50),t:new THREE.Vector3(-3,4,0)},rear:{p:new THREE.Vector3(-23,20,-28),t:new THREE.Vector3(-2,4,-3)},plan:{p:new THREE.Vector3(.1,45,20),t:new THREE.Vector3(0,3.4,0)}};
 let destination:typeof poses.garden|null=null;
-const ids=['garden','street','rear','plan'] as const;
+const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
-  controls.maxPolarAngle=isCourtyard&&id==='street'?Math.PI*.499:Math.PI*.48;
+  samples.reset();
+  controls.maxPolarAngle=(isCourtyard||isScale)&&id==='street'?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
-controls.addEventListener('start',()=>{destination=null;});
+controls.addEventListener('start',()=>{destination=null;samples.reset();});
+controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard;
+  const bounded=family??courtyard??scaleStudy;
   if(!bounded)return;
-  const bounds=bounded.getBounds(),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+  cachedBounds=bounded.getBounds();
+  const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   center.y=4;
   const span=Math.max(size.x,size.z,15);
   poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.62,span*1.13)),t:center.clone()};
-  if(courtyard)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
+  if(courtyard||scaleStudy)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
   poses.street={p:center.clone().add(new THREE.Vector3(span*.6,span*.23,span*.92)),t:center.clone()};
-  if(courtyard)poses.street={p:new THREE.Vector3(-15,1.8,6),t:new THREE.Vector3(-8.4,1.6,.41)};
+  if(courtyard||scaleStudy)poses.street={p:new THREE.Vector3(-15,1.8,6),t:new THREE.Vector3(-8.4,1.6,.41)};
   poses.rear={p:center.clone().add(new THREE.Vector3(-span*.85,span*.62,-span*1.13)),t:center.clone()};
   poses.plan={p:center.clone().add(new THREE.Vector3(.1,span*1.65,span*.45)),t:center.clone()};
   destination=poses[debug.view as keyof typeof poses];
 }
+for(const [id,count] of [['one',1],['three',3]] as const){
+  document.getElementById(`scale-${id}`)!.addEventListener('click',()=>{
+    scaleStudy?.setCount(count);samples.reset();frameFamily();
+    for(const key of ['one','three'])document.getElementById(`scale-${key}`)!.setAttribute('aria-pressed',String(key===id));
+  });
+}
+for(const value of ['high','low'])document.getElementById(`quality-${value}`)!.addEventListener('click',()=>{
+  quality=value;ao.enabled=value==='high';renderer.setPixelRatio(value==='high'?Math.min(devicePixelRatio,1.75):1);
+  renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+  sun.shadow.mapSize.setScalar(value==='high'?2048:1024);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;
+  samples.reset();
+  for(const key of ['high','low'])document.getElementById(`quality-${key}`)!.setAttribute('aria-pressed',String(key===value));
+});
 for(const value of ['all','short','long','corner'] as FamilySelection[]){
   document.getElementById(`family-${value}`)!.addEventListener('click',()=>{
     family?.select(value);frameFamily();
@@ -125,15 +163,23 @@ if(isExpanded){frameFamily();camera.position.copy(fitPosition(poses.garden.p,pos
 const dialog=document.getElementById('reference') as HTMLDialogElement;
 document.getElementById('reference-open')!.addEventListener('click',()=>dialog.showModal());
 document.getElementById('reference-close')!.addEventListener('click',()=>dialog.close());
-const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);destination=poses[debug.view as keyof typeof poses];};
+const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);destination=poses[debug.view as keyof typeof poses];samples.reset();};
 addEventListener('resize',resize);
 let previous=performance.now();let elapsed=0;let frame=0;
 const render=()=>{
   frame=requestAnimationFrame(render);
-  const now=performance.now(),dt=Math.min((now-previous)/1000,.05);previous=now;elapsed+=dt;
+  const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);
+  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
+  if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
+  else samples.reset();
+  if(isScale&&debug.frames%20===0){
+    const m=debug.getMetrics(),fmt=(n:number|null)=>n===null?'…':n.toFixed(1);
+    const output=document.getElementById('scale-stats')!;
+    output.dataset.metrics=JSON.stringify({...m,view:debug.view});
+    output.textContent=`${m.calls} wywołań · ${Math.round(m.triangles/1000)} tys. trójkątów · ${m.geometries} geometrii\nKlatka p95 ${fmt(m.frameP95)} ms · CPU p95 ${fmt(m.cpuP95)} ms · n=${m.samples}. Vsync; nie pomiar GPU.`;
+  }
 };
 render();
 if(import.meta.hot)import.meta.hot.dispose(()=>{

@@ -1,6 +1,6 @@
 # B3 — stopniowa budowa nowej dioramy
 
-Status: kolejność i rodzina bloków zaakceptowane przez Piotra; **etap 2 — podgląd gotowy do odbioru autora**.
+Status: podwórko i estetyka zaakceptowane przez Piotra; **etap 3 — próba skali działa lokalnie, bramka urządzeń pozostaje otwarta**.
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -72,7 +72,7 @@ nie tylko ładny kadr z góry. Korekta nie oznacza realizacji całego etapu 2.
 - [x] Dwa–trzy zatwierdzone bloki, wejścia, dojazd i parking, sklepik i zieleń.
 - [x] Ciągłe dojścia do drzwi; rośliny nie blokują jezdni, chodników i mebli.
 - [x] Kompozycja przygotowana i obejrzana z poziomu mieszkańca i w panoramie; ocena estetyki pozostaje po stronie autora.
-- [ ] Odbiór autora przed powielaniem zasad.
+- [x] Odbiór autora przed powielaniem zasad (akceptacja stylizacji i zlecenie etapu 3).
 
 Podgląd: http://127.0.0.1:4190/art-lab.html?study=courtyard.
 Trzy bloki, siedem wejść z dojściami, pawilon, 26 drzew, cztery ławki,
@@ -96,12 +96,63 @@ Bez pomiarów wydajności większej mapy, fizycznych telefonów i odbioru autora
 
 ## 3. Próba większej skali — bramka przed budową całości
 
-- [ ] Kilka budynków/podwórek; pomiar kosztu w ustalonych porównywalnych kadrach.
-- [ ] Uproszczenia zachowują rytm balkonów i charakter fasad z daleka.
-- [ ] Obrót, zbliżenie i powrót nie powodują migotania ani gwałtownego ubożenia.
+- [x] Trzy podwórka jako lokalna próbka obciążenia; pomiar kosztu w nazwanych kadrach.
+- [x] Rytm balkonów i charakter fasad zachowane z daleka — bez upraszczania geometrii w tej próbie.
+- [x] Lokalnie obejrzano panoramę, średni dystans, ulicę i ręczny obrót; nie zaobserwowano gwałtownego ubożenia ani migotania.
 - [ ] Kontrola telefonu; ograniczenia i brak dowodów zapisane jawnie.
 
 Nie budujemy całej mapy przed rozstrzygnięciem tej bramki.
+
+Podgląd: http://127.0.0.1:4190/art-lab.html?study=scale.
+To **próbka obciążeniowa**, trzy obrócone kopie zaakceptowanego podwórka,
+nie trzy docelowe projekty urbanistyczne ani zmiana geografii B3. Obrys 156 × 144 m,
+9 bloków, 3 sklepy, 78 drzew, 12 ławek, 51 miejsc i 24 statyczne auta.
+Szczeliny między kaflami są celowe; drogi między kwartałami nie są jeszcze siecią.
+Docelowe wnętrza kwartałów będą zróżnicowane w etapie 4, nie powielane w ten sposób.
+
+Geometrie i materiały kopii są współdzielone, szczegóły pozostają pełne.
+Brak LOD i nagłego znikania balkonów; nie twierdzimy, że pełny detal jest już
+właściwą strategią całego osiedla. Wiatr kopiuje wyłącznie bujanie koron.
+Obwiednia do kadrowania jest buforowana, zamiast przeliczać całe drzewo sceny
+w każdej klatce automatycznego przejazdu kamery.
+
+Przełączniki 1/3 i pełny/lżejszy obraz działają w jednym rendererze. Jeden
+kwartał oznacza ukrycie dwóch pozostałych, **nie zwolnienie pamięci**. Porównanie
+dotyczy pracy renderowania, nie zimnego startu czy rezydentnej pamięci.
+Pełny obraz: SSAO, cienie 2048, DPR do 1,75. Lżejszy: bez SSAO, cienie 1024,
+DPR 1; ta sama geometria i materiały. To ustawienia próbki, nie profile produktu.
+
+Odczyty diagnostyczne 2026-10-29, lokalny Vite, jedna karta wbudowanej przeglądarki,
+1507 × 954, DPR 1, dokument widoczny. Po 45 klatkach rozgrzewki, okno 180 klatek.
+Kolejność panoramy: 3 pełny → 1 pełny → 3 lżejszy → 1 lżejszy. Każda panorama
+mieści aktualny zestaw; nie są to identyczne piksele/kamery między 1 i 3.
+
+| Panorama | Wywołania / klatkę | Trójkąty / klatkę | Klatka p95 | CPU p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 3, pełny | 2355 | 2 992 100 | 17,5 ms | 5,4 ms |
+| 1, pełny | 789 | 997 372 | 17,5 ms | 4,3 ms |
+| 3, lżejszy | 1178 | 1 496 121 | 17,6 ms | 3,1 ms |
+| 1, lżejszy | 394 | 498 709 | 19,2 ms | 4,7 ms |
+
+Pełny obraz, 3 kwartały: średni kadr 1711 wywołań, p95 17,5 ms / CPU 4,3 ms;
+ulica 1451 wywołań, p95 19,3 ms / CPU 4,1 ms. 95 geometrii i 11 tekstur
+rezydentnych w każdym wariancie. Liczniki obejmują wszystkie przebiegi renderera,
+w tym SSAO i cienie; to nie liczba unikalnych trójkątów świata. Dlatego wyłączenie
+SSAO zmniejsza licznik, choć żadnego detalu sceny nie usuwamy.
+
+To krótkie odczyty, nie kontrolowany benchmark ani gwarancja 60 FPS. Vsync ogranicza
+wnioskowanie o zapasie GPU; CPU mierzy aktualizację/wysłanie renderowania, nie czas
+GPU. Gorszy odczyt jednego lżejszego kwartału pokazuje szum środowiska — nie dowód
+regresji. Koszt wywołań rośnie niemal liniowo z liczbą kwartałów: przed znacznie
+większą mapą potrzebne będzie grupowanie powtarzalnych obiektów między kwartałami
+i sprawdzenie na urządzeniu docelowym, nie samo klonowanie.
+
+Kontrole: 43 testy próbki, typecheck, osobny build; brak błędów/ostrzeżeń konsoli,
+nakładki błędów i poziomego przepełnienia; jeden canvas. Obejrzano również
+390 × 844 (emulacja rozmiaru, **nie fizyczny telefon**). Niezależny przegląd
+integracji nie znalazł blokera. Fizyczny telefon, dłuższy profil GPU, pamięć/start,
+docelowe zróżnicowanie kwartałów i powrót wszystkich efektów miasta pozostają poza
+tym dowodem. Etap 4 nie został rozpoczęty.
 
 ## 4. Zabudowa całego B3
 
@@ -129,5 +180,5 @@ Każde miejsce najpierw osobno, potem w relacji z otoczeniem; bez zmiany stylu B
 
 ## Bieżący następny krok
 
-Odebrać jedno podwórko (etap 2). Zebrać zamkniętą listę uwag;
-nie przechodzić do próby większej skali ani pełnej mapy bez odbioru autora.
+Obejrzeć próbkę skali, sprawdzić fizyczny telefon i ustalić strategię grupowania
+obiektów dla większej mapy. Nie budować całego B3 przed zamknięciem tej bramki.

@@ -25,6 +25,17 @@ To podgląd do odbioru autora, nie całe osiedle. Bez ruchu aut, pogody i scenek
 górę i viewport 390 × 844. Nie jest to test fizycznego telefonu ani dowód
 wydajności większej mapy — temu służy osobny etap 3 po akceptacji podwórka.
 
+Etap 3: http://127.0.0.1:4190/art-lab.html?study=scale — próbka obciążeniowa
+trzech obróconych kopii podwórka, nie docelowy plan osiedla. Przełącznik 1/3,
+pełny/lżejszy obraz, panorama, średni kadr i ulica. Kopie współdzielą geometrie
+i materiały, ale nie łączą wywołań rysowania między kwartałami. Przełącznik jednego
+podwórka nie zwalnia pamięci klonów. Geometria identyczna w obu jakościach;
+lżejszy obraz wyłącza SSAO, zmniejsza cienie 2048→1024 i DPR do 1.
+Diagnostyka ma 45 klatek rozgrzewki i okno 180 próbek; p95 klatki obejmuje vsync,
+CPU nie jest pomiarem GPU. Odczyty i ograniczenia zapisano w planie.
+43 testy próbki i typecheck przechodzą. Fizyczny telefon i zapas GPU nadal otwarte;
+nie należy uznawać tego za zgodę na budowę całej mapy ani migrację produktu.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.
