@@ -6,7 +6,9 @@ export interface GroceryPart {
   finish:ArtFinish;
   role:'wall'|'frame'|'glazing'|'furniture'|'goods'|'floor'|'awning'|'trim';
   x:number;y:number;z:number;w:number;h:number;d:number;
+  rx?:number;
 }
+export const GROCERY_SIGN={x:SHOP.center.x,y:3.18,z:SHOP.center.z+SHOP.depth/2+.215,width:SHOP.width-.2,height:.255};
 
 /** Actual pieces consumed by the renderer, including genuine apertures in the shell. */
 export function groceryParts():GroceryPart[]{
@@ -68,12 +70,13 @@ export function groceryParts():GroceryPart[]{
   add('wood','furniture',5.82,1.065,-2.65,1.98,.09,.72);
   add('steel','goods',5.55,1.2,-2.65,.34,.18,.26);
   // Fascia lettering stays wholly above the canvas and its valance.
-  add('green','trim',c.x,3.065,z1+.075,s.width+.08,.37,.15);
+  add('green','trim',c.x,3.11,z1+.13,s.width+.08,.43,.15);
   add('ochre','trim',c.x,s.wallHeight+.035,c.z,s.width+.32,.12,s.depth+.32);
   const stripes=12,stripeWidth=s.awning.width/stripes;
   for(let i=0;i<stripes;i++){
     const x=c.x-s.awning.width/2+(i+.5)*stripeWidth;
-    add(i%3?'awning':'pale','awning',x,s.awning.underside+.21,z1+s.awning.depth/2,stripeWidth+.003,.06,s.awning.depth);
+    add(i%3?'awning':'pale','awning',x,s.awning.underside+.18,z1+s.awning.depth/2,stripeWidth+.003,.06,s.awning.depth);
+    parts[parts.length-1].rx=.1;
     add(i%3?'awning':'pale','awning',x,s.awning.underside+.09,z1+s.awning.depth,stripeWidth+.003,.18,.05);
   }
   return parts;
@@ -93,7 +96,7 @@ export function createGrocery():THREE.Group{
   const unit=new THREE.BoxGeometry(1,1,1),transform=new THREE.Object3D();
   for(const [key,batch]of batches){
     const mesh=new THREE.InstancedMesh(unit,batch.material,batch.parts.length);mesh.name=`shop / ${key}`;
-    batch.parts.forEach((p,i)=>{transform.position.set(p.x,p.y,p.z);transform.scale.set(p.w,p.h,p.d);transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);});
+    batch.parts.forEach((p,i)=>{transform.position.set(p.x,p.y,p.z);transform.rotation.set(p.rx??0,0,0);transform.scale.set(p.w,p.h,p.d);transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);});
     mesh.castShadow=key!=='clearGlass';mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
   }
   const c=SHOP.center,w=SHOP.width/2+.18,d=SHOP.depth/2+.18,y=SHOP.wallHeight+.1;
@@ -110,7 +113,7 @@ export function createGrocery():THREE.Group{
   ctx.strokeStyle='#c0c798';ctx.lineWidth=6;ctx.strokeRect(4,4,1528,152);
   ctx.fillStyle='#fff1ca';ctx.font='600 88px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SKLEP SPOŻYWCZY',768,83,1450);
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(SHOP.width-.2,.255),new THREE.MeshStandardMaterial({map,roughness:.85}));
-  sign.name='shop / sign';sign.position.set(c.x,3.12,c.z+SHOP.depth/2+.16);group.add(sign);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(GROCERY_SIGN.width,GROCERY_SIGN.height),new THREE.MeshStandardMaterial({map,roughness:.85}));
+  sign.name='shop / sign';sign.position.set(GROCERY_SIGN.x,GROCERY_SIGN.y,GROCERY_SIGN.z);group.add(sign);
   return group;
 }

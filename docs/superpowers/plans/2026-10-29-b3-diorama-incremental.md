@@ -1,7 +1,6 @@
 # B3 — stopniowa budowa nowej dioramy
 
-Status: kolejność zaakceptowana przez Piotra 2026-10-29; **etap 1 w podglądzie,
-czeka na odbiór autora**.
+Status: kolejność i rodzina bloków zaakceptowane przez Piotra; **etap 2 — podgląd gotowy do odbioru autora**.
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -36,7 +35,7 @@ Nie tworzymy alternatywnego stylu ani kolejnych obrazków koncepcyjnych.
   przecinających się balkonów oraz nakładających się pokryć przy łączeniu.
 - [x] Testy rzeczywistej geometrii/układu, typecheck i osobny build próbki.
 - [x] Oględziny przód/tył/góra, narożnik z bliska i całość z oddalenia.
-- [ ] Odbiór autora trzech wariantów.
+- [x] Odbiór autora trzech wariantów; po korekcie skali sklepiku autor zlecił etap 2.
 
 Poza zakresem: nowe dekoracje, całe podwórko, transport, pogoda, migracja silnika.
 Wzorcowy wycinek 16 × 16 m pozostaje dostępny do porównania.
@@ -56,6 +55,13 @@ oraz współpłaszczyznowy cokół; testy obejmują osie wejść i rzeczywiste t
 
 ## 2. Jedno kompletne podwórko
 
+Bieżąca porcja: jeden fragment 76 × 64 m z długim blokiem, łamańcem i krótkim
+blokiem. Obrzeżny dojazd i rzeczywiste zatoki postojowe; wnętrze piesze, z osobnym
+pawilonem spożywczym, grupowaną zielenią i wolnymi podejściami do ławek. Metry
+i elementy rodziny pozostają bez skalowania. Bez ruchu pojazdów, pogody, scenek,
+nowych dzielnic i bez migracji całego miasta. Wzorzec i rodzina bloków pozostają
+osobnymi widokami tego samego lokalnego podglądu.
+
 Przed rozpoczęciem: korekta proporcji wzorca zgłoszona przez autora. Sklepik
 5,25 m² był zbyt małą budką; zastąpiono go pawilonem 5,5 × 4,5 m bez skalowania
 drzwi/bloku. Wspólna jednostka metr, sylwetki dorosłych 175 cm, realna przestrzeń
@@ -63,10 +69,30 @@ na półki, ladę, obsługę i dojście. Estetyka B3 i rodzina bloków pozostaj�
 Przy każdej kolejnej usłudze weryfikować funkcjonalny obrys i człowieka wewnątrz,
 nie tylko ładny kadr z góry. Korekta nie oznacza realizacji całego etapu 2.
 
-- [ ] Dwa–trzy zatwierdzone bloki, wejścia, dojazd i parking, sklepik i zieleń.
-- [ ] Ciągłe dojścia do drzwi; rośliny nie blokują jezdni, chodników i mebli.
-- [ ] Kompozycja dobrze wygląda z poziomu mieszkańca i w panoramie.
+- [x] Dwa–trzy zatwierdzone bloki, wejścia, dojazd i parking, sklepik i zieleń.
+- [x] Ciągłe dojścia do drzwi; rośliny nie blokują jezdni, chodników i mebli.
+- [x] Kompozycja przygotowana i obejrzana z poziomu mieszkańca i w panoramie; ocena estetyki pozostaje po stronie autora.
 - [ ] Odbiór autora przed powielaniem zasad.
+
+Podgląd: http://127.0.0.1:4190/art-lab.html?study=courtyard.
+Trzy bloki, siedem wejść z dojściami, pawilon, 26 drzew, cztery ławki,
+17 miejsc postojowych i osiem statycznych aut. Obrzeżny dojazd ma włączenie
+przy krawędzi fragmentu, przejścia piesze i połączenia z parkingami.
+To jeden demonstracyjny kwartał, nie całe osiedle ani nowy zatwierdzony plan B3.
+
+Kontrole 2026-10-29: 40 testów próbki, typecheck, osobny build próbki i zwykły
+build produktu przechodzą. Testy obejmują rzeczywiste obwiednie samochodów,
+roślin, obróconych budynków i dojść do drzwi, wspólne obrysy chodników oraz
+połączenia podestów ławek. Niezależna kontrola przestrzenna pomogła usunąć
+trawiaste przerwy przy ławkach. Sprawdzono też prześwit markizy i odsunięcie
+szyldu przed jego podkład, żeby nie chował się wewnątrz geometrii.
+
+Przegląd jednej karty: panorama, poziom chodnika, rzut z góry oraz viewport
+390 × 844; jeden canvas, brak poziomego przepełnienia i nakładki błędów.
+Po końcowym przeładowaniu brak nowych ostrzeżeń/błędów konsoli; wcześniejsze
+błędy importu podczas równoległego pisania plików zostały usunięte.
+Samochody i sylwetki są nieruchomymi wzorcami skali, nie podłączonym ruchem.
+Bez pomiarów wydajności większej mapy, fizycznych telefonów i odbioru autora.
 
 ## 3. Próba większej skali — bramka przed budową całości
 
@@ -103,5 +129,5 @@ Każde miejsce najpierw osobno, potem w relacji z otoczeniem; bez zmiany stylu B
 
 ## Bieżący następny krok
 
-Odbiór etapu 1 przez autora: zebrać zamkniętą listę uwag do trzech brył.
-Nie rozpoczynać etapu 2 bez odbioru rodziny bloków.
+Odebrać jedno podwórko (etap 2). Zebrać zamkniętą listę uwag;
+nie przechodzić do próby większej skali ani pełnej mapy bez odbioru autora.

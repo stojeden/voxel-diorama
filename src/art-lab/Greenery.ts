@@ -3,9 +3,17 @@ import { BEDS, canPlant } from './Layout';
 
 interface PlantFootprint { x: number; z: number; radius: number; kind: 'tree-trunk' | 'shrub' | 'grass' | 'flower' }
 interface PlantInstance { matrix: THREE.Matrix4; colour?: THREE.Color; footprint: PlantFootprint }
+export interface GreeneryOptions {
+  trees?:readonly {x:number;z:number;h:number;r:number}[];
+  clusters?:readonly (readonly [number,number])[];
+  patchCentres?:readonly (readonly [number,number])[];
+  hedges?:readonly (readonly [number,number,number,number])[];
+  canPlant?:(x:number,z:number,radius:number)=>boolean;
+}
 
 /** B3's rounded, layered planting translated into geometry, not a raster backdrop. */
-export function createGreenery(): { group: THREE.Group; update: (t: number) => void } {
+export function createGreenery(options:GreeneryOptions={}): { group: THREE.Group; update: (t: number) => void } {
+  const plantingAllowed=options.canPlant??canPlant;
   const group = new THREE.Group();
   group.name = 'B3 / planted courtyard';
   const planting: PlantFootprint[] = [];
@@ -36,13 +44,13 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
   }
   const branches: Array<{ from: THREE.Vector3; to: THREE.Vector3; radius: number }> = [];
   const crowns: THREE.Group[] = [];
-  const trees = [
+  const trees = options.trees??[
     { x: 4.8, z: -6.45, h: 7.8, r: 1.5 },
     { x: -5.8, z: 3.15, h: 5.4, r: 1.4 },
     { x: -5.4, z: 1.2, h: 4.8, r: 1.2 },
   ];
   for (const tree of trees) {
-    if (!canPlant(tree.x, tree.z, 0.2)) continue;
+    if (!plantingAllowed(tree.x, tree.z, 0.2)) continue;
     planting.push({ x: tree.x, z: tree.z, radius: 0.2, kind: 'tree-trunk' });
     const bottom = new THREE.Vector3(tree.x, 0.06, tree.z);
     const fork = new THREE.Vector3(tree.x + 0.12, tree.h * 0.55, tree.z - 0.08);
@@ -101,9 +109,10 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
 
   const bushes: Array<[number, number, number, number]> = [];
   // Closely planted, varied hedging along the garden boundary.
-  for (let i = 0; i < 22; i++) bushes.push([6.95 + (random() - 0.5) * 0.2, -5.1 + i * 0.4, 0.35 + random() * 0.15, 0.3 + random() * 0.12]);
+  if(options.hedges)for(const hedge of options.hedges)bushes.push([...hedge]);
+  else for (let i = 0; i < 22; i++) bushes.push([6.95 + (random() - 0.5) * 0.2, -5.1 + i * 0.4, 0.35 + random() * 0.15, 0.3 + random() * 0.12]);
   // The standalone B3 kiosk and its entrance stay clear; planting gathers beside it.
-  const clusters = [[5.9, -1.3], [BEDS[0].x, BEDS[0].z], [2.4, -4.8], [-6.7, 3.8], [-3.5, 0.3]];
+  const clusters = options.clusters??[[5.9, -1.3], [BEDS[0].x, BEDS[0].z], [2.4, -4.8], [-6.7, 3.8], [-3.5, 0.3]];
   for (const [x, z] of clusters) {
     for (let i = 0; i < 7; i++) {
       const angle = i * 2.399963;
@@ -111,7 +120,7 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
       bushes.push([x + Math.cos(angle) * radius, z + Math.sin(angle) * radius, 0.3 + random() * 0.25, 0.3 + random() * 0.22]);
     }
   }
-  const allowedBushes = bushes.filter(([x, z, , r]) => canPlant(x, z, r * 1.18 * maxLobeRadius));
+  const allowedBushes = bushes.filter(([x, z, , r]) => plantingAllowed(x, z, r * 1.18 * maxLobeRadius));
   const hedgeMesh = new THREE.InstancedMesh(lobeGeometry, leaves, allowedBushes.length);
   allowedBushes.forEach(([x, z, h, r], i) => {
     transform.position.set(x, h * 0.7, z);
@@ -135,10 +144,10 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
   const petalGeometry = new THREE.IcosahedronGeometry(1, 1);
   petalGeometry.computeBoundingSphere();
   const flowerRadius = petalGeometry.boundingSphere!.radius;
-  const patchCentres = [[BEDS[0].x, BEDS[0].z], [5.3, -1.3], [-6.65, 3.5], [2.3, -4.7]];
+  const patchCentres = options.patchCentres??[[BEDS[0].x, BEDS[0].z], [5.3, -1.3], [-6.65, 3.5], [2.3, -4.7]];
   const grassInstances: PlantInstance[] = [];
   const flowerInstances: PlantInstance[] = [];
-  for (let i = 0; i < 145; i++) {
+  for (let i = 0; i < (options.patchCentres?patchCentres.length*30:145); i++) {
     const [cx, cz] = patchCentres[i % patchCentres.length];
     const angle = random() * Math.PI * 2;
     const radius = Math.sqrt(random()) * 0.52;
@@ -147,9 +156,9 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
     transform.rotation.set((random() - 0.5) * 0.3, random() * 6.28, (random() - 0.5) * 0.3);
     transform.updateMatrix();
     const footprint: PlantFootprint = { x: transform.position.x, z: transform.position.z, radius: grassRadius * transform.scale.x, kind: 'grass' };
-    if (canPlant(footprint.x, footprint.z, footprint.radius)) grassInstances.push({ matrix: transform.matrix.clone(), footprint });
+    if (plantingAllowed(footprint.x, footprint.z, footprint.radius)) grassInstances.push({ matrix: transform.matrix.clone(), footprint });
   }
-  for (let i = 0; i < 84; i++) {
+  for (let i = 0; i < (options.patchCentres?patchCentres.length*20:84); i++) {
     const [cx, cz] = patchCentres[i % patchCentres.length];
     const angle = random() * Math.PI * 2;
     const radius = Math.sqrt(random()) * 0.5;
@@ -158,7 +167,7 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
     transform.scale.set(0.045 + random() * 0.025, 0.027, 0.045 + random() * 0.025);
     transform.updateMatrix();
     const footprint: PlantFootprint = { x: transform.position.x, z: transform.position.z, radius: flowerRadius * Math.max(transform.scale.x, transform.scale.z), kind: 'flower' };
-    if (canPlant(footprint.x, footprint.z, footprint.radius)) flowerInstances.push({
+    if (plantingAllowed(footprint.x, footprint.z, footprint.radius)) flowerInstances.push({
       matrix: transform.matrix.clone(), footprint,
       colour: new THREE.Color([0xe7cf7c, 0xeee2be, 0xb29bb2, 0xe1ae8e][i % 4]),
     });

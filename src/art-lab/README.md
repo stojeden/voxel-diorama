@@ -12,6 +12,19 @@ Można je oglądać razem lub osobno, z przodu, tyłu i góry. To studium archit
 bez zagospodarowania podwórka (etap 2). `ArtMaterials.ts` jest wspólną paletą
 wzorca i rodziny; modele nie skalują rozmiaru okien razem z długością budynku.
 
+Etap 2: http://127.0.0.1:4190/art-lab.html?study=courtyard — jeden fragment
+76 × 64 m z trzema blokami z tej rodziny, pawilonem, obrzeżnym dojazdem,
+17 miejscami postojowymi i ośmioma statycznymi samochodami. Wnętrze piesze:
+dojścia do siedmiu wejść i sklepu, cztery ławki, 26 drzew i grupowana zieleń.
+`CourtyardLayout.ts` jest wspólnym źródłem obrysów i wykluczeń dla renderera
+oraz testów; uwzględnia szerokości chodników, obrócone bryły i wolne podejście
+do ławek. `CourtyardLandscape.ts` rysuje teren i instancjonowane wyposażenie,
+`CourtyardStudy.ts` składa je z zatwierdzoną architekturą.
+To podgląd do odbioru autora, nie całe osiedle. Bez ruchu aut, pogody i scenek.
+40 testów próbki, typecheck i oba buildy przechodzą; obejrzano panoramę, ulicę,
+górę i viewport 390 × 844. Nie jest to test fizycznego telefonu ani dowód
+wydajności większej mapy — temu służy osobny etap 3 po akceptacji podwórka.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.

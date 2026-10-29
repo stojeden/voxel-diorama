@@ -13,6 +13,7 @@
       h1 { font-family: Georgia, serif; font-size: 30px; font-weight: 500; letter-spacing: -.8px; margin: 0 0 5px; }
       header p { margin: 0; font-size: 12px; letter-spacing: .5px; color: #627064; }
       header a { display: inline-block; margin-top: 10px; pointer-events: auto; color: #4b654e; font-size: 12px; text-underline-offset: 3px; }
+      header a + a { margin-left: 16px; }
       nav { position: fixed; right: 28px; top: 28px; display: flex; gap: 5px; padding: 5px; border-radius: 9px; background: #faf8f0c9; backdrop-filter: blur(12px); }
       button { border: 0; background: transparent; border-radius: 5px; padding: 9px 12px; cursor: pointer; color: #4c5b50; font: 500 12px 'Avenir Next', 'Segoe UI', sans-serif; }
       button:hover { background: #e1e4d5; } button[aria-pressed=true] { background: #485e4b; color: #fffef5; }
@@ -30,7 +31,7 @@
     </style>
   </head>
   <body>
-    <header><h1>Osiedle Słoneczne</h1><p id="study-description">Fragment B3 · 16 × 16 m · studium 3D</p><a id="study-switch" href="?study=family">Rodzina bloków →</a></header>
+    <header><h1>Osiedle Słoneczne</h1><p id="study-description">Fragment B3 · 16 × 16 m · studium 3D</p><a id="study-switch" href="?study=family">Rodzina bloków →</a><a id="courtyard-link" href="?study=courtyard">Podwórko →</a></header>
     <nav aria-label="Widok makiety">
       <button id="view-garden" aria-pressed="true">Dziedziniec</button>
       <button id="view-street" aria-pressed="false">Z ulicy</button>
