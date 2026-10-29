@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ENTRY, KIOSK_ENTRY } from './Layout';
+import { SECONDARY_OPENINGS, windowParts } from './FacadeLayout';
 
 /** A hand-composed, procedural B3 facade sample. Metres; front faces +Z. */
 export function createArchitecture(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'B3 / fragment wielkiej płyty';
   group.userData.entrances = { residential: { ...ENTRY }, kiosk: { ...KIOSK_ENTRY } };
+  group.userData.secondaryOpenings = SECONDARY_OPENINGS;
   const materials = {
     cream: new THREE.MeshStandardMaterial({ color: 0xe8dbad, roughness: 0.91 }),
     pale: new THREE.MeshStandardMaterial({ color: 0xf4e8c6, roughness: 0.86 }),
@@ -61,6 +63,8 @@ export function createArchitecture(): THREE.Group {
   for (let floor = 1; floor < 4; floor++) {
     box('pale', -3, floor * 3, -1.965, 8, 0.09, 0.09);
     box('pale', 1.035, floor * 3, -4.5, 0.09, 0.09, 5);
+    box('pale', -7.035, floor * 3, -4.5, 0.09, 0.09, 5);
+    box('pale', -3, floor * 3, -7.035, 8, 0.09, 0.09);
   }
   box('pale', -6.97, 6.15, -1.94, 0.17, 11.7, 0.14);
   box('olive', -1.13, 6.25, -1.94, 0.3, 11.5, 0.1);
@@ -90,6 +94,9 @@ export function createArchitecture(): THREE.Group {
     if (variant % 2 === 0) {
       box('wood', x + 0.29, y + 0.05, -0.75, 0.64, 0.17, 0.25);
       box('green', x + 0.29, y + 0.19, -0.75, 0.66, 0.16, 0.28);
+      // One visible, folded linen throw, kept broad enough to read without microgeometry.
+      box('curtain', x - .35, y - .13, -.65, .46, .06, .2);
+      box('curtain', x - .35, y - .35, -.575, .46, .42, .045);
     }
   };
   for (let floor = 1; floor < 4; floor++) {
@@ -99,19 +106,10 @@ export function createArchitecture(): THREE.Group {
     frontWindow(-1.96, y, 1.03, 1.45, floor + 2);
     frontWindow(-0.15, y, 1.12, 1.45, floor + 4);
   }
-  // Right-facing windows share the same substantial reveal, rather than tiny decals.
-  for (let floor = 0; floor < 4; floor++) {
-    for (let bay = 0; bay < 3; bay++) {
-      const z = -2.9 - bay * 1.52;
-      const y = floor * 3 + 1.55;
-      box('dark', 1.09, y, z, 0.16, 1.62, 1.13);
-      box((floor + bay) % 3 ? 'glass' : 'glassLight', 1.19, y, z, 0.035, 1.42, 0.95);
-      box('frame', 1.23, y, z - 0.51, 0.12, 1.57, 0.07);
-      box('frame', 1.23, y, z + 0.51, 0.12, 1.57, 0.07);
-      box('frame', 1.23, y + 0.75, z, 0.12, 0.075, 1.06);
-      box('frame', 1.28, y - 0.77, z, 0.29, 0.08, 1.16);
-      box('frame', 1.23, y, z + 0.12, 0.09, 1.42, 0.055);
-    }
+  // Quiet gables, full rear facade and a stair stack aligned with the entrance axis.
+  box('olive', ENTRY.x, 6, -7.045, 1.02, 11.6, .09);
+  for (const opening of SECONDARY_OPENINGS) {
+    for (const p of windowParts(opening)) box(p.finish, p.x, p.y, p.z, p.w, p.h, p.d);
   }
 
   // The B3 shop is a separate kiosk in the garden, not a shop built into the slab.
