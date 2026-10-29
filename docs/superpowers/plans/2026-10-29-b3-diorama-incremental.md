@@ -56,6 +56,13 @@ oraz współpłaszczyznowy cokół; testy obejmują osie wejść i rzeczywiste t
 
 ## 2. Jedno kompletne podwórko
 
+Przed rozpoczęciem: korekta proporcji wzorca zgłoszona przez autora. Sklepik
+5,25 m² był zbyt małą budką; zastąpiono go pawilonem 5,5 × 4,5 m bez skalowania
+drzwi/bloku. Wspólna jednostka metr, sylwetki dorosłych 175 cm, realna przestrzeń
+na półki, ladę, obsługę i dojście. Estetyka B3 i rodzina bloków pozostają bez zmian.
+Przy każdej kolejnej usłudze weryfikować funkcjonalny obrys i człowieka wewnątrz,
+nie tylko ładny kadr z góry. Korekta nie oznacza realizacji całego etapu 2.
+
 - [ ] Dwa–trzy zatwierdzone bloki, wejścia, dojazd i parking, sklepik i zieleń.
 - [ ] Ciągłe dojścia do drzwi; rośliny nie blokują jezdni, chodników i mebli.
 - [ ] Kompozycja dobrze wygląda z poziomu mieszkańca i w panoramie.

@@ -28,6 +28,15 @@ jednym pionie mniejszych okien oraz tył z oknami mieszkań i pionem doświetlen
 klatki w osi wejścia. To spójny szkic architektoniczny, nie zweryfikowany rzut
 mieszkań. `FacadeLayout.ts` emituje te same części okien, które sprawdzają testy.
 
+Skala sklepiku została skorygowana po odbiorze autora: zamiast budki 2,5 × 2,1 m
+jest pawilon 5,5 × 4,5 m (24,75 m² obrysu; ok. 21,84 m² wewnątrz). Ściany mają
+3,25 m, drzwi 1,1 × 2,35 m, a prześwit pod markizą co najmniej 2,65 m. `ShopLayout.ts`
+jest wspólnym źródłem wymiarów i kotwicy dojścia. Wnętrze ma półki, ladę i wolne
+przejście; trzy sylwetki 175 cm pokazują skalę przy obu wejściach i za ladą.
+Testy mierzą rzeczywistą geometrię ludzi i sprawdzają wolne miejsce sprzedawcy,
+markizę/szyld oraz brak kolizji przeniesionych drzew ze sklepem. To studium
+proporcji, nie projekt budowlany ani certyfikacja przepisów.
+
 `Layout.ts` jest wspólnym źródłem kotwic drzwi, ścieżek i wolnej przestrzeni ławki.
 Rośliny uwzględniają obwiednię, nie tylko punkt posadzenia. Korony mogą znajdować
 się nad ścieżką; pień i niska roślinność nie mogą blokować przejścia.

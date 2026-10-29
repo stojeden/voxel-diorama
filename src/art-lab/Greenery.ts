@@ -37,8 +37,8 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
   const branches: Array<{ from: THREE.Vector3; to: THREE.Vector3; radius: number }> = [];
   const crowns: THREE.Group[] = [];
   const trees = [
-    { x: 4.8, z: -4.8, h: 6.5, r: 1.5 },
-    { x: 5.6, z: 1.3, h: 5.4, r: 1.4 },
+    { x: 4.8, z: -6.45, h: 7.8, r: 1.5 },
+    { x: -5.8, z: 3.15, h: 5.4, r: 1.4 },
     { x: -5.4, z: 1.2, h: 4.8, r: 1.2 },
   ];
   for (const tree of trees) {
@@ -58,6 +58,7 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
     const crown = new THREE.Group();
     crown.position.set(tree.x, tree.h * 0.48, tree.z);
     const lobes = new THREE.InstancedMesh(lobeGeometry, leaves, 23);
+    lobes.name='tree-crown';
     for (let i = 0; i < 23; i++) {
       const angle = i * 2.399963;
       const ring = i === 0 ? 0 : Math.sqrt(i / 23);
@@ -83,6 +84,7 @@ export function createGreenery(): { group: THREE.Group; update: (t: number) => v
     crowns.push(crown);
   }
   const branchMesh = new THREE.InstancedMesh(branchGeometry, bark, branches.length);
+  branchMesh.name='tree-branches';
   const up = new THREE.Vector3(0, 1, 0);
   const direction = new THREE.Vector3();
   branches.forEach((branch, i) => {

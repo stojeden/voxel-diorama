@@ -8,6 +8,7 @@ import { createTerrain } from './Terrain';
 import { createArchitecture } from './Architecture';
 import { createGreenery } from './Greenery';
 import { createFamilyStudy, type FamilySelection } from './FamilyStudy';
+import { createScalePeople } from './ScalePeople';
 
 const isFamily=new URLSearchParams(location.search).get('study')==='family';
 if(isFamily){
@@ -66,7 +67,7 @@ const world=new THREE.Group();scene.add(world);
 family=isFamily?createFamilyStudy():null;
 const greenery=isFamily?null:createGreenery();
 if(family)world.add(family.group);
-else {world.add(createTerrain(),createArchitecture());world.add(greenery!.group);}
+else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
 const renderTarget=new THREE.WebGLRenderTarget(size.x,size.y,{samples:4});

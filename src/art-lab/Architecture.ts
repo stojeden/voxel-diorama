@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { ENTRY, KIOSK_ENTRY } from './Layout';
 import { SECONDARY_OPENINGS, windowParts } from './FacadeLayout';
 import { getArtMaterials } from './ArtMaterials';
+import { createGrocery } from './Grocery';
 
 /** A hand-composed, procedural B3 facade sample. Metres; front faces +Z. */
 export function createArchitecture(): THREE.Group {
@@ -113,47 +114,7 @@ export function createArchitecture(): THREE.Group {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.85 }));
     mesh.position.set(x, y, z); group.add(mesh);
   };
-  rounded('green', 3.25, 1.3, -0.45, 2.5, 2.6, 2.1, 0.045);
-  rounded('concrete', 3.25, 0.12, -0.45, 2.62, 0.24, 2.22, 0.035);
-  box('ochre', 3.25, 2.66, -0.45, 2.75, 0.13, 2.35);
-  const roofPositions = new Float32Array([
-    1.85, 2.72, 0.75, 4.65, 2.72, 0.75, 3.25, 3.18, -0.45,
-    4.65, 2.72, 0.75, 4.65, 2.72, -1.65, 3.25, 3.18, -0.45,
-    4.65, 2.72, -1.65, 1.85, 2.72, -1.65, 3.25, 3.18, -0.45,
-    1.85, 2.72, -1.65, 1.85, 2.72, 0.75, 3.25, 3.18, -0.45,
-  ]);
-  const kioskRoofGeometry = new THREE.BufferGeometry();
-  kioskRoofGeometry.setAttribute('position', new THREE.BufferAttribute(roofPositions, 3));
-  kioskRoofGeometry.computeVertexNormals();
-  const kioskRoof = new THREE.Mesh(kioskRoofGeometry, materials.roof);
-  kioskRoof.castShadow = kioskRoof.receiveShadow = true;
-  group.add(kioskRoof);
-  box('dark', KIOSK_ENTRY.x, 1.14, KIOSK_ENTRY.z - 0.14, 0.76, 2.12, 0.15);
-  box('glass', KIOSK_ENTRY.x, 1.31, KIOSK_ENTRY.z - 0.04, 0.61, 1.53, 0.035);
-  box('frame', KIOSK_ENTRY.x - 0.35, 1.14, KIOSK_ENTRY.z - 0.02, 0.055, 2.11, 0.09);
-  box('frame', KIOSK_ENTRY.x + 0.35, 1.14, KIOSK_ENTRY.z - 0.02, 0.055, 2.11, 0.09);
-  box('frame', KIOSK_ENTRY.x, 2.17, KIOSK_ENTRY.z - 0.02, 0.74, 0.055, 0.09);
-  box('steel', KIOSK_ENTRY.x + 0.24, 1.08, KIOSK_ENTRY.z + 0.03, 0.035, 0.25, 0.055);
-  box('dark', 3.72, 1.43, 0.66, 1.19, 1.43, 0.15);
-  box('glassLight', 3.72, 1.43, 0.76, 1.04, 1.27, 0.035);
-  box('frame', 3.15, 1.43, 0.8, 0.06, 1.43, 0.09);
-  box('frame', 4.29, 1.43, 0.8, 0.06, 1.43, 0.09);
-  box('frame', 3.72, 2.11, 0.8, 1.16, 0.06, 0.09);
-  box('ochre', 3.72, 0.73, 0.82, 1.25, 0.08, 0.2);
-  // A second display window remains legible when the tile is turned to its right.
-  box('dark', 4.57, 1.43, -0.3, 0.15, 1.43, 1.23);
-  box('glassLight', 4.67, 1.43, -0.3, 0.035, 1.27, 1.08);
-  box('frame', 4.7, 1.43, -0.88, 0.09, 1.43, 0.06);
-  box('frame', 4.7, 1.43, 0.28, 0.09, 1.43, 0.06);
-  box('ochre', 4.73, 0.73, -0.3, 0.2, 0.08, 1.3);
-  box('green', 3.25, 2.48, 0.7, 2.54, 0.38, 0.16);
-  sign('SKLEP SPOŻYWCZY', 3.25, 2.48, 0.79, 2.39, 0.31);
-  // The fabric is clearly below the fascia, so its lettering is never sliced.
-  for (let stripe = 0; stripe < 10; stripe++) {
-    const x = 1.94 + (stripe + 0.5) * 0.262;
-    box(stripe % 3 === 0 ? 'pale' : 'awning', x, 2.18, 1.04, 0.267, 0.055, 0.9, -0.12);
-    box(stripe % 3 === 0 ? 'pale' : 'awning', x, 2.07, 1.49, 0.267, 0.17, 0.045);
-  }
+  group.add(createGrocery());
   // Residential entry with a low concrete stoop and a thin olive rain canopy.
   box('dark', ENTRY.x, 1.21, ENTRY.z - 0.02, 1.24, 2.42, 0.21);
   box('wood', ENTRY.x, 1.21, ENTRY.z + 0.13, 1.08, 2.25, 0.12);
