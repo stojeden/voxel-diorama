@@ -52,6 +52,20 @@ Po zgłoszeniu migotania chodnika: nawierzchnie mają rozłączne obrysy, pasy m
 nie zachodzą na siebie, ściany nie dublują powierzchni podłogi. Trzy dodatkowe
 testy regresji: łącznie 54 testy laboratorium. Autor potwierdził ustąpienie migotania.
 
+Następny model biblioteki:
+http://127.0.0.1:4190/art-lab.html?study=supermarket — supermarket 24 × 14 m
+z pokazowym parkingiem 24 stanowisk, w tym dwóch szerszych. 9 statycznych aut,
+10 drzew, dojście piesze 2,4 m z zebrą, pas manewrowy 6,5 m, zaplecze dostaw
+i wiata z wózkami. `createSupermarketBuilding()` jest niezależny od otoczenia;
+`createSupermarketStudy()` dodaje poglądowy teren 54 × 54 m. Układ w `MARKET`,
+części w `marketBuildingParts()`, nawierzchnie w `marketPaving()`, zatoki
+w `marketParking()`. `createMarketCars()` zapisuje obwiednie z faktycznych
+geometrii i macierzy instancji; opony kończą się na asfalcie, auta mieszczą w zatokach.
+63 testy laboratorium, w tym 9 marketu, typecheck i oba buildy przechodzą.
+Bez integracji z miastem, działającego handlu, animacji drzwi/ruchu i pogody.
+Autor odbiera wygląd przed wyznaczeniem miejsca na mapie; sama płynność tego
+modelu nie zamyka bramki wydajności całej dioramy.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.

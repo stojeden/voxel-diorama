@@ -225,6 +225,46 @@ pogoda, noc, scenka UFO i zmiana istniejącego sklepu w działającym mieście.
 Zielony sklep i jego dotychczasowe scenki pozostają nietknięte; nowy zestaw jest
 prototypem do późniejszej integracji, nie automatycznym zamiennikiem zdarzeń.
 
+### 5b. Supermarket z parkingiem — kolejny model do zatwierdzenia
+
+Zlecenie autora: osobny supermarket z estetycznym parkingiem, nadal w stylu B3.
+Nie skalujemy małego sklepu razem z drzwiami i wyposażeniem. Przyjmujemy budynek
+24 × 14 m: szerokie wejście, witryny, czytelne wnętrze handlowe i osobne zaplecze.
+Parking ma dwa rzędy stanowisk, 6,5 m pasa manewrowego, szersze miejsca blisko
+wejścia, wydzielone dojście piesze i zielone wyspy. Wjazd i dojazd dostaw dochodzą
+do krawędzi pokazowego terenu; nie tworzymy zamkniętego parkingu bez dojazdu.
+
+Budynki i otoczenie są oddzielnymi elementami do późniejszego osadzenia na mapie.
+Podgląd docelowy: http://127.0.0.1:4190/art-lab.html?study=supermarket.
+Poza zakresem: działający sklep, automatyczne drzwi, ruch samochodów/dostawców,
+noc, pogoda i podłączenie scenek. Nie jest to jeszcze zatwierdzenie lokalizacji
+supermarketu na mapie B3 ani zwiększenie budżetu produkcyjnego.
+
+Realizacja 2026-10-29: **lokalny model do odbioru autora**. Budynek 336 m² obrysu,
+wejście 3 m, drzwi zaplecza 2,5 m; witryny, cztery gondole i dwie kasy. Pokazowy
+teren 54 × 54 m: 24 miejsca (22 po 2,6 × 5,2 m i dwa po 3,6 × 5,2 m),
+9 statycznych aut, 10 drzew, dojście 2,4 m, zebra i wiata z czterema wózkami.
+Pas manewrowy ma 6,5 m i dochodzi do granic terenu; dostawy mają osobny dojazd
+od tyłu. To proporcje prototypu, nie certyfikacja przepisów parkingowych.
+
+`createSupermarketBuilding()` eksportuje budynek bez kafla, `createSupermarketStudy()`
+dodaje teren do prezentacji. Powtarzalne części, samochody, oznakowanie i elementy
+otoczenia są instancjonowane. Granice aut wynikają z rzeczywistych macierzy i geometrii,
+nie z deklaracji rozmiaru; obrót stanowisk jest uwzględniany. Opony kończą się na
+górze asfaltu. Nawierzchnie są rozłączne, nie nakładają się jak dawny chodnik usług.
+Szyld sprawdzony z poziomu oczu; niezależny przegląd wykrył szczeliny nad witrynami
+i na skrajach frontu, które zamknięto ramami i słupkami oraz testem promieniowym.
+
+Kontrole: 63 testy laboratorium, w tym 9 supermarketu, typecheck i osobny build
+przechodzą; zwykły build miasta nadal ma ten sam entry `index-vUnzvOvy.js`.
+Pełna migracja i odbiór urządzeń/wydajności pozostają osobnymi bramkami.
+Oględziny wbudowanej przeglądarki: 1280 × 720 oraz 390 × 844, panorama parkingu,
+wejście z poziomu człowieka, rzut z góry, ręczny obrót i zaplecze dostaw.
+Jeden canvas w podglądzie, brak poziomego przepełnienia, nakładki błędów i błędów
+lub ostrzeżeń konsoli. Lokalny serwer podglądu wymagał ponownego uruchomienia;
+odbiór wykonano po przywróceniu połączenia w świeżej karcie. Nie testowano
+fizycznego telefonu ani działania sklepu jako elementu pełnego miasta.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -235,7 +275,7 @@ prototypem do późniejszej integracji, nie automatycznym zamiennikiem zdarzeń.
 
 ## Bieżący następny krok
 
-Przygotować i odebrać pawilony z małym placem (5a), potem następne miejsce
+Odebrać modele usług i supermarketu (5a–5b), potem następne miejsce
 z biblioteki. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.
