@@ -210,6 +210,16 @@ poziomego przepełnienia i nowych błędów/ostrzeżeń po końcowym przeładowa
 Wcześniejszy brak importu podczas równoległego tworzenia pliku został usunięty.
 Odbiór fizycznego telefonu i wydajności całego miasta pozostaje otwarty.
 
+Poprawka po zgłoszeniu autora: migotanie chodnika wynikało z nakładających się
+nawierzchni placu, bocznego dojścia i dostaw (wspólna wysokość, różne kolory).
+`servicePaving()` emituje teraz rozłączne fragmenty o tej samej łącznej powierzchni.
+Usunięto również 2 mm nakładki pasów markiz oraz współpłaszczyznowe fragmenty
+ścian/progów i podłogi; narożne ściany stykają się zamiast przenikać.
+Trzy testy regresji mierzą rozłączność nawierzchni, współpłaszczyznowe ściany
+oraz pasy markiz. 54 testy laboratorium i typecheck przechodzą. Autor potwierdził,
+że migotanie dotyczyło chodnika i po poprawce zniknęło. Nie zmieniano ustawień
+renderowania ani domyślnego miasta.
+
 Poza zakresem: działające zakupy, harmonogram markiz, dostawcy/ruch pojazdów,
 pogoda, noc, scenka UFO i zmiana istniejącego sklepu w działającym mieście.
 Zielony sklep i jego dotychczasowe scenki pozostają nietknięte; nowy zestaw jest

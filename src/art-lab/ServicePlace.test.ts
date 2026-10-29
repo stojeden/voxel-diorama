@@ -1,8 +1,39 @@
 import {describe,expect,test} from 'vitest';
 import * as THREE from 'three';
-import {SERVICE_PLACE,canPlantService,createServicePavilions,serviceEntrances,serviceParts} from './ServicePlace';
+import {SERVICE_PLACE,canPlantService,createServicePavilions,serviceEntrances,serviceParts,servicePaving} from './ServicePlace';
 
 describe('approved B3 service-place asset',()=>{
+  test('paved surfaces meet at edges without fighting for the same area',()=>{
+    const patches=servicePaving();
+    for(let i=0;i<patches.length;i++)for(let j=i+1;j<patches.length;j++){
+      const a=patches[i],b=patches[j];
+      const ox=Math.min(a.maxX,b.maxX)-Math.max(a.minX,b.minX);
+      const oz=Math.min(a.maxZ,b.maxZ)-Math.max(a.minZ,b.minZ);
+      expect(ox>1e-7&&oz>1e-7).toBe(false);
+    }
+    expect(patches.reduce((area,p)=>area+(p.maxX-p.minX)*(p.maxZ-p.minZ),0)).toBeCloseTo(409.38,6);
+  });
+  test('shell and floor have no overlapping co-facing coplanar box faces',()=>{
+    const boxes=serviceParts().filter(p=>p.role==='wall'||p.role==='floor');
+    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+      const a=boxes[i],b=boxes[j];if(a.unit!==b.unit)continue;
+      const ac=[a.x,a.y,a.z],bc=[b.x,b.y,b.z],as=[a.w,a.h,a.d],bs=[b.w,b.h,b.d];
+      for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){
+        if(Math.abs(ac[axis]+sign*as[axis]/2-bc[axis]-sign*bs[axis]/2)>1e-7)continue;
+        const others=[0,1,2].filter(k=>k!==axis);
+        const overlap=others.every(k=>Math.min(ac[k]+as[k]/2,bc[k]+bs[k]/2)-Math.max(ac[k]-as[k]/2,bc[k]-bs[k]/2)>1e-7);
+        expect(overlap,`${a.unit}: ${a.role}/${b.role}, axis ${axis}`).toBe(false);
+      }
+    }
+  });
+  test('neighbouring canopy stripes have no overlapping width',()=>{
+    const stripes=serviceParts().filter(p=>p.role==='awning');
+    for(let i=0;i<stripes.length;i++)for(let j=i+1;j<stripes.length;j++){
+      const a=stripes[i],b=stripes[j];
+      if(a.unit!==b.unit||a.rx!==b.rx||a.y!==b.y)continue;
+      expect(Math.min(a.x+a.w/2,b.x+b.w/2)-Math.max(a.x-a.w/2,b.x-b.w/2)).toBeLessThanOrEqual(1e-7);
+    }
+  });
   test('three useful full-size units share real customer and delivery anchors',()=>{
     expect(SERVICE_PLACE.units.map(u=>u.id)).toEqual(['grocery','bakery','bicycle']);
     const grocery=SERVICE_PLACE.units[0];expect(grocery.width*grocery.depth).toBe(24.75);

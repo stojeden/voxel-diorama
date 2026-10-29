@@ -48,6 +48,9 @@ pokazują funkcję, nie działające sklepy. Markizy, drzwi i ludzie są statycz
 bez godzin otwarcia, pogody i scenek. Istniejący sklep z UFO nie został zmieniony.
 51 testów całego laboratorium (w tym 8 zestawu usług), typecheck i oba buildy
 przechodzą. Nie jest to odbiór wydajności mapy ani projekt budowlany.
+Po zgłoszeniu migotania chodnika: nawierzchnie mają rozłączne obrysy, pasy markiz
+nie zachodzą na siebie, ściany nie dublują powierzchni podłogi. Trzy dodatkowe
+testy regresji: łącznie 54 testy laboratorium. Autor potwierdził ustąpienie migotania.
 
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.

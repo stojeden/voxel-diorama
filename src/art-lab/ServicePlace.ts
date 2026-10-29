@@ -20,6 +20,19 @@ export const SERVICE_PLACE={
   trees:[{x:-10.25,z:6.1,h:6.4,r:1.6},{x:10.25,z:6.1,h:6.8,r:1.7},{x:-14.8,z:-1,h:7,r:1.6},{x:14.8,z:-2,h:6.2,r:1.6}],
 } as const;
 
+/** One owner per paved patch. Adjacent materials share edges, never surface area. */
+export function servicePaving(){
+  const {pedestrian:p,delivery:d,sideAccess:s}=SERVICE_PLACE;
+  return [
+    {...p,color:0xd5cbb0}, {...d,color:0x8a8d7e},
+    {minX:s.minX,maxX:d.minX,minZ:s.minZ,maxZ:d.maxZ,color:0xc8c3ac},
+    {minX:s.minX,maxX:s.maxX,minZ:d.maxZ,maxZ:p.minZ,color:0xc8c3ac},
+    {minX:s.minX,maxX:p.minX,minZ:p.minZ,maxZ:s.maxZ,color:0xc8c3ac},
+    {minX:-2.2,maxX:2.2,minZ:p.maxZ,maxZ:12.9,color:0xd5cbb0},
+    {minX:-17,maxX:s.minX,minZ:d.minZ,maxZ:d.maxZ,color:0x8a8d7e},
+  ];
+}
+
 export function serviceEntrances(){
   return SERVICE_PLACE.units.flatMap(unit=>[
     {unit:unit.id,kind:'customer' as const,x:unit.x-unit.width/2+.9,z:SERVICE_PLACE.front,width:1.1,height:2.35,bottom:.12,normal:1},
@@ -31,6 +44,10 @@ export function serviceEntrances(){
 export function serviceParts():ServicePart[]{
   const parts:ServicePart[]=[];
   const add=(unit:string,role:ServicePart['role'],finish:Finish,x:number,y:number,z:number,w:number,h:number,d:number,rx=0)=>{
+    // The floor owns the plinth/threshold. Walls begin at its top, not inside it.
+    if(role==='wall'&&y-h/2<SERVICE_PLACE.floorY){
+      const top=y+h/2;h=top-SERVICE_PLACE.floorY;y=(top+SERVICE_PLACE.floorY)/2;
+    }
     if(w>0&&h>0&&d>0)parts.push({unit,role,finish,x,y,z,w,h,d,rx});
   };
   const {front,wallHeight:H,floorY,wallThickness:t}=SERVICE_PLACE;
@@ -38,7 +55,7 @@ export function serviceParts():ServicePart[]{
     const left=unit.x-unit.width/2,right=unit.x+unit.width/2,rear=front-unit.depth;
     const door=serviceEntrances().find(e=>e.unit===unit.id&&e.kind==='customer')!;
     add(unit.id,'floor','concrete',unit.x,floorY/2,(front+rear)/2,unit.width,floorY,unit.depth);
-    for(const x of [left+t/2,right-t/2])add(unit.id,'wall',unit.finish,x,H/2,(front+rear)/2,t,H,unit.depth);
+    for(const x of [left+t/2,right-t/2])add(unit.id,'wall',unit.finish,x,H/2,(front+rear)/2,t,H,unit.depth-2*t);
     const openings=[{left:door.x-.55,right:door.x+.55,bottom:.12,top:2.47,door:true},
       {left:left+1.75,right:right-.3,bottom:.58,top:2.47,door:false}];
     let cursor=left;
@@ -73,8 +90,8 @@ export function serviceParts():ServicePart[]{
     add(unit.id,'frame','ochre',unit.x,H+.025,(front+rear)/2,unit.width+.28,.12,unit.depth+.28);
     for(let i=0;i<12;i++){
       const w=(unit.width+.25)/12,x=left-.125+(i+.5)*w;
-      add(unit.id,'awning',i%3?unit.canopy:'pale',x,2.84,front+.72,w+.002,.055,1.25,.12);
-      add(unit.id,'awning',i%3?unit.canopy:'pale',x,2.735,front+1.34,w+.002,.17,.04);
+      add(unit.id,'awning',i%3?unit.canopy:'pale',x,2.84,front+.72,w,.055,1.25,.12);
+      add(unit.id,'awning',i%3?unit.canopy:'pale',x,2.735,front+1.34,w,.17,.04);
     }
     // Door lanes are kept at the left (customer) and rear-right (delivery).
     const shelfX=unit.x-.65;
@@ -172,10 +189,7 @@ export function createServicePlace(){
   box(0,-.32,0,34,.6,26,0xb9ae8d,.12);
   box(0,-.005,0,33.8,.025,25.8,0x84944f);
   const rect=(r:{minX:number;maxX:number;minZ:number;maxZ:number},color:number)=>box((r.minX+r.maxX)/2,.025,(r.minZ+r.maxZ)/2,r.maxX-r.minX,.05,r.maxZ-r.minZ,color);
-  rect(SERVICE_PLACE.pedestrian,0xd5cbb0);rect(SERVICE_PLACE.delivery,0x8a8d7e);rect(SERVICE_PLACE.sideAccess,0xc8c3ac);
-  // Broad public entrance continues to the presentation boundary; rear delivery exits left.
-  box(0,.025,11.1,4.4,.05,3.6,0xd5cbb0);
-  box(-15.25,.025,-8.5,3.5,.05,4,0x8a8d7e);
+  for(const patch of servicePaving())rect(patch,patch.color);
   for(const door of serviceEntrances()){
     const length=door.kind==='customer'?.9:Math.abs(-6.5-door.z)+.45;
     const end=door.kind==='customer'?door.z+.9:-6.75;
