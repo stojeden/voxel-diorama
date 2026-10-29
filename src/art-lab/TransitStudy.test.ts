@@ -72,6 +72,26 @@ describe('usable B3 bus stop and turnaround',()=>{
     const tyres=bus.getObjectByName('Transit / tyres') as THREE.InstancedMesh,matrix=new THREE.Matrix4();tyres.geometry.computeBoundingBox();
     for(let i=0;i<tyres.count;i++){tyres.getMatrixAt(i,matrix);expect(tyres.geometry.boundingBox!.clone().applyMatrix4(matrix).min.y).toBeCloseTo(TRANSIT.roadY,5);}
   });
+  test('rendered full-height doors match boarding anchors and clear every tyre',()=>{
+    const panels=transitBusParts().filter(p=>p.finish==='glass'&&p.h===2.06);
+    const doors=transitBusDoors();expect(panels).toHaveLength(2);expect(doors).toHaveLength(2);
+    const bus=createTransitBus();bus.updateMatrixWorld(true);
+    const tyres=bus.getObjectByName('Transit / tyres') as THREE.InstancedMesh;
+    tyres.geometry.computeBoundingBox();const matrix=new THREE.Matrix4();
+    for(const panel of panels){
+      const anchor=doors.find(d=>Math.abs(d.x-panel.x)<1e-8);expect(anchor).toBeDefined();
+      expect(anchor!.width).toBeCloseTo(panel.w,6);
+      expect(anchor!.height).toBeCloseTo(panel.h,6);
+      expect(anchor!.y).toBeCloseTo(panel.y-panel.h/2,6);
+      expect(anchor!.z).toBeCloseTo(panel.z+panel.d/2,6);
+      for(let i=0;i<tyres.count;i++){
+        tyres.getMatrixAt(i,matrix);matrix.premultiply(tyres.matrixWorld);
+        const wheel=tyres.geometry.boundingBox!.clone().applyMatrix4(matrix);
+        const gap=Math.max(wheel.min.x-(panel.x+panel.w/2),(panel.x-panel.w/2)-wheel.max.x);
+        expect(gap,`door at ${panel.x}, tyre ${i}`).toBeGreaterThanOrEqual(.12);
+      }
+    }
+  });
   test('the complete bus envelope fits every sampled turn, not just the route centre',()=>{
     const route=loopRoute(),bus=createTransitBus();bus.updateMatrixWorld(true);
     const actual=new THREE.Box3().setFromObject(bus);

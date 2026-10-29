@@ -11,7 +11,7 @@ export const TRANSIT={
   floor:.18,roadY:.03,roof:{minX:-3.4,maxX:3.4,minZ:3.3,maxZ:6.5,underside:2.78},
   accessible:{minX:1.3,maxX:2.7,minZ:4.8,maxZ:6.0},
   bypass:{minX:-16,maxX:16,minZ:1.0,maxZ:2.6},
-  bus:{length:8,width:2.3,height:2.95,x:0,z:-1.3,tyreRadius:.45,boardingY:.45},
+  bus:{length:8,width:2.3,height:2.95,x:0,z:-1.3,tyreRadius:.45,boardingY:.45,axles:[-2.6,1.95],doorCenters:[-.8,3.25],doorWidth:.9},
   loop:{outerX:24,outerZ:17,outerRadius:8,innerX:17,innerZ:10,innerRadius:1,routeX:20.5,routeZ:13.5,routeRadius:4.5},
 } as const;
 export const WAITING=[
@@ -33,7 +33,7 @@ export function shelterParts():TransitPart[]{
   add('trim','olive',0,.34,6.15,6.18,.07,.07);
   add('trim','olive',-3.15,2.51,4.85,.07,.07,2.45);
   add('trim','olive',-3.15,.34,4.85,.07,.07,2.45);
-  add('trim','green',0,2.78,3.24,6.8,.16,.1);
+  add('trim','green',0,2.8,3.24,6.8,.28,.1);
   // One continuous timber seat avoids coincident slat faces.
   add('bench','wood',-.8,.595,5.65,2.7,.07,.5);
   for(const x of [-1.75,.15])add('bench','steel',x,.37,5.65,.07,.38,.38);
@@ -56,11 +56,11 @@ export function personClear(x:number,z:number,radius=.3){
 export function boardingPaths(){
   return WAITING.map((person,index)=>{
     const start=person.seated?{x:person.x,z:4.9}:{x:person.x,z:person.z};
-    const doorX=index%2===0?-1.6:1.6;
+    const doorX=transitBusDoors()[index%2].x;
     return {id:person.id,points:[{...start,y:TRANSIT.floor},{x:start.x,z:2.7,y:TRANSIT.floor},{x:doorX,z:2.7,y:TRANSIT.floor},{x:doorX,z:.3,y:TRANSIT.floor},{x:doorX,z:transitBusDoors()[0].z,y:TRANSIT.bus.boardingY}]};
   });
 }
-export function transitBusDoors(){return [-1.6,1.6].map(x=>({x,z:TRANSIT.bus.z+1.16+.035/2,y:TRANSIT.bus.boardingY,width:1,height:2.06}));}
+export function transitBusDoors(){return TRANSIT.bus.doorCenters.map(x=>({x,z:TRANSIT.bus.z+1.16+.035/2,y:TRANSIT.bus.boardingY,width:TRANSIT.bus.doorWidth,height:2.06}));}
 
 function batch(parts:readonly TransitPart[],group:THREE.Group){
   const materials=getArtMaterials(),glass=new THREE.MeshStandardMaterial({color:0x8fae9e,transparent:true,opacity:.22,roughness:.2,depthWrite:false,side:THREE.DoubleSide});
@@ -75,8 +75,12 @@ function batch(parts:readonly TransitPart[],group:THREE.Group){
 }
 
 function label(text:string,width:number,height:number,color:string){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d')!;
-  ctx.fillStyle=color;ctx.fillRect(0,0,1024,256);ctx.fillStyle='#fff1ca';ctx.font='600 100px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,512,135,980);
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=Math.round(1024*height/width);const ctx=canvas.getContext('2d')!;
+  ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff1ca';
+  let size=Math.floor(canvas.height*.57);ctx.font=`600 ${size}px sans-serif`;
+  const available=canvas.width-canvas.height*.7;
+  if(ctx.measureText(text).width>available){size=Math.floor(size*available/ctx.measureText(text).width);ctx.font=`600 ${size}px sans-serif`;}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,canvas.width/2,canvas.height/2);
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshStandardMaterial({map,roughness:.85}));
 }
@@ -84,7 +88,7 @@ function label(text:string,width:number,height:number,color:string){
 export function createBusShelter(withSigns=true){
   const group=new THREE.Group();group.name='B3 / wiata do osadzenia';batch(shelterParts(),group);
   if(withSigns){
-    const title=label('OSIEDLE SŁONECZNE',5.7,.14,'#305b49');title.rotation.y=Math.PI;title.position.set(0,2.79,3.184);group.add(title);
+    const title=label('OSIEDLE SŁONECZNE',2.6,.24,'#305b49');title.rotation.y=Math.PI;title.position.set(0,2.8,3.179);group.add(title);
     const flag=label('BUS',.52,.35,'#42665a');flag.position.set(4.8,3.22,.818);group.add(flag);
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=640;const ctx=canvas.getContext('2d')!;
     ctx.fillStyle='#f4e8c6';ctx.fillRect(0,0,512,640);ctx.fillStyle='#305b49';ctx.font='600 58px sans-serif';ctx.fillText('SŁONECZNE',30,82);
@@ -105,15 +109,16 @@ export function transitBusParts(){
   add('warm',0,1.495,z-1.1,8,2.09,.1);add('glass',0,1.94,z-1.16,6.9,.95,.035);
   for(const x of [-3.93,3.93]){add('warm',x,1.495,z,.14,2.09,2.1);add('glass',x*1.02,1.99,z,.035,.94,1.83);}
   // Passenger side panels leave both full-height door apertures open.
-  for(const [a,b]of [[-4,-2.1],[-1.1,1.1],[2.1,4]]){
+  const doors=transitBusDoors(),halfDoor=TRANSIT.bus.doorWidth/2;
+  for(const [a,b]of [[-4,doors[0].x-halfDoor],[doors[0].x+halfDoor,doors[1].x-halfDoor],[doors[1].x+halfDoor,4]]){
     add('warm',(a+b)/2,1.495,z+1.1,b-a,2.09,.1);
     add('glass',(a+b)/2,1.94,z+1.16,b-a-.15,.95,.035);
   }
-  for(const x of [-1.6,1.6]){
-    add('glass',x,1.48,z+1.16,1,2.06,.035);
-    for(const edge of [x-.52,x+.52])add('steel',edge,1.5,z+1.19,.04,2.12,.04);
+  for(const {x,width} of doors){
+    add('glass',x,1.48,z+1.16,width,2.06,.035);
+    for(const edge of [x-halfDoor-.02,x+halfDoor+.02])add('steel',edge,1.5,z+1.19,.04,2.12,.04);
     add('steel',x,1.48,z+1.195,.025,2.06,.03);
-    add('steel',x,2.54,z+1.19,1,.06,.04);
+    add('steel',x,2.54,z+1.19,width,.06,.04);
   }
   for(const x of [-3.98,3.98])for(const dz of [-.75,.75])add(x>0?'pale':'warm',x,.98,z+dz,.05,.16,.26);
   return parts;
@@ -123,7 +128,7 @@ export function createTransitBus(){
   batch(transitBusParts(),group);const z=TRANSIT.bus.z;
   const geo=new THREE.CylinderGeometry(.45,.45,.2,16),mat=getArtMaterials().dark;
   const wheels=new THREE.InstancedMesh(geo,mat,4),dummy=new THREE.Object3D();
-  let i=0;for(const x of [-2.6,2.6])for(const dz of [-1.08,1.08]){
+  let i=0;for(const x of TRANSIT.bus.axles)for(const dz of [-1.08,1.08]){
     dummy.position.set(x,.48,z+dz);dummy.rotation.x=Math.PI/2;dummy.updateMatrix();wheels.setMatrixAt(i++,dummy.matrix);
   }
   wheels.name='Transit / tyres';wheels.castShadow=true;group.add(wheels);
