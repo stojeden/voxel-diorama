@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ENTRY, KIOSK_ENTRY } from './Layout';
 import { SECONDARY_OPENINGS, windowParts } from './FacadeLayout';
+import { getArtMaterials } from './ArtMaterials';
 
 /** A hand-composed, procedural B3 facade sample. Metres; front faces +Z. */
 export function createArchitecture(): THREE.Group {
@@ -9,24 +10,7 @@ export function createArchitecture(): THREE.Group {
   group.name = 'B3 / fragment wielkiej płyty';
   group.userData.entrances = { residential: { ...ENTRY }, kiosk: { ...KIOSK_ENTRY } };
   group.userData.secondaryOpenings = SECONDARY_OPENINGS;
-  const materials = {
-    cream: new THREE.MeshStandardMaterial({ color: 0xe8dbad, roughness: 0.91 }),
-    pale: new THREE.MeshStandardMaterial({ color: 0xf4e8c6, roughness: 0.86 }),
-    ochre: new THREE.MeshStandardMaterial({ color: 0xc6a45e, roughness: 0.88 }),
-    olive: new THREE.MeshStandardMaterial({ color: 0x76785b, roughness: 0.8 }),
-    roof: new THREE.MeshStandardMaterial({ color: 0xd8b95f, roughness: 0.92 }),
-    concrete: new THREE.MeshStandardMaterial({ color: 0xb2ac99, roughness: 0.95 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x293d40, roughness: 0.59 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x527a7d, roughness: 0.22, metalness: 0.24 }),
-    glassLight: new THREE.MeshStandardMaterial({ color: 0x91b3ad, roughness: 0.27, metalness: 0.12 }),
-    frame: new THREE.MeshStandardMaterial({ color: 0xe9e4cc, roughness: 0.66 }),
-    curtain: new THREE.MeshStandardMaterial({ color: 0xb2b798, roughness: 0.95 }),
-    warm: new THREE.MeshStandardMaterial({ color: 0xcba76d, roughness: 0.93 }),
-    green: new THREE.MeshStandardMaterial({ color: 0x386958, roughness: 0.84 }),
-    awning: new THREE.MeshStandardMaterial({ color: 0x527d54, roughness: 0.96 }),
-    wood: new THREE.MeshStandardMaterial({ color: 0x886440, roughness: 0.93 }),
-    steel: new THREE.MeshStandardMaterial({ color: 0x4b5650, roughness: 0.7 }),
-  };
+  const materials = getArtMaterials();
   type MaterialKey = keyof typeof materials;
   const boxes = new Map<MaterialKey, THREE.Matrix4[]>();
   const transform = new THREE.Object3D();

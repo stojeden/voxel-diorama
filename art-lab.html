@@ -12,10 +12,13 @@
       header { position: fixed; top: 28px; left: 32px; pointer-events: none; }
       h1 { font-family: Georgia, serif; font-size: 30px; font-weight: 500; letter-spacing: -.8px; margin: 0 0 5px; }
       header p { margin: 0; font-size: 12px; letter-spacing: .5px; color: #627064; }
+      header a { display: inline-block; margin-top: 10px; pointer-events: auto; color: #4b654e; font-size: 12px; text-underline-offset: 3px; }
       nav { position: fixed; right: 28px; top: 28px; display: flex; gap: 5px; padding: 5px; border-radius: 9px; background: #faf8f0c9; backdrop-filter: blur(12px); }
       button { border: 0; background: transparent; border-radius: 5px; padding: 9px 12px; cursor: pointer; color: #4c5b50; font: 500 12px 'Avenir Next', 'Segoe UI', sans-serif; }
       button:hover { background: #e1e4d5; } button[aria-pressed=true] { background: #485e4b; color: #fffef5; }
       button:focus-visible { outline: 2px solid #476954; outline-offset: 2px; }
+      #family-variants { position: fixed; top: 84px; right: 28px; padding: 5px; border-radius: 9px; background: #faf8f0c9; backdrop-filter: blur(12px); }
+      #family-variants[hidden] { display: none; }
       footer { position: fixed; bottom: 22px; left: 32px; right: 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #627064; font-size: 11px; pointer-events: none; }
       footer button { pointer-events: auto; background: #faf8f0c9; }
       dialog { border: 0; padding: 15px; width: min(1100px,94vw); background: #f7f1df; border-radius: 8px; }
@@ -23,16 +26,23 @@
       dialog img { width: 100%; display: block; } dialog button { display: block; margin-left: auto; }
       #loading { position: fixed; inset: 45% 0 auto; text-align: center; font-size: 14px; }
       @media(max-width: 600px) { header { top: 20px; left: 20px; } h1 { font-size: 25px; } nav { top: auto; bottom: 65px; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; } footer { bottom: 16px; left: 20px; right: 20px; } footer span { max-width: 160px; line-height: 1.6; } }
+      @media(max-width:600px){#family-variants{top:auto;bottom:118px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;}}
     </style>
   </head>
   <body>
-    <header><h1>Osiedle Słoneczne</h1><p>Fragment B3 · 16 × 16 m · studium 3D</p></header>
+    <header><h1>Osiedle Słoneczne</h1><p id="study-description">Fragment B3 · 16 × 16 m · studium 3D</p><a id="study-switch" href="?study=family">Rodzina bloków →</a></header>
     <nav aria-label="Widok makiety">
       <button id="view-garden" aria-pressed="true">Dziedziniec</button>
       <button id="view-street" aria-pressed="false">Z ulicy</button>
       <button id="view-rear" aria-pressed="false">Tył</button>
       <button id="view-plan" aria-pressed="false">Z góry</button>
     </nav>
+    <div id="family-variants" role="group" aria-label="Wariant budynku" hidden>
+      <button id="family-all" aria-pressed="true">Wszystkie</button>
+      <button id="family-short" aria-pressed="false">Krótki</button>
+      <button id="family-long" aria-pressed="false">Długi</button>
+      <button id="family-corner" aria-pressed="false">Narożny</button>
+    </div>
     <div id="loading">Przygotowuję fragment makiety…</div>
     <footer><span>Przeciągnij, żeby obrócić · przybliż kółkiem</span><button id="reference-open">Zatwierdzony szkic B3 ↗</button></footer>
     <dialog id="reference"><button id="reference-close">Zamknij</button><img src="/docs/superpowers/specs/assets/2026-10-28-osiedle-sloneczne-b3.png" alt="Zatwierdzony szkic B3 Osiedla Słonecznego" /></dialog>

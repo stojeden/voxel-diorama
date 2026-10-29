@@ -4,6 +4,14 @@ Gałąź `codex/miasto-art-lab`. Jedyny wzorzec: zatwierdzony
 `docs/superpowers/specs/assets/2026-10-28-osiedle-sloneczne-b3.png`.
 Nie jest to nowa propozycja urbanistyczna ani zamiennik całej dioramy.
 
+Kolejność rozbudowy i bieżący stan:
+[plan B3](../../docs/superpowers/plans/2026-10-29-b3-diorama-incremental.md).
+Etap 1: http://127.0.0.1:4190/art-lab.html?study=family — krótki blok 8 × 5 m,
+długi 24 × 5 m i narożny o obwiedni 24 × 16 m, wszystkie po cztery kondygnacje.
+Można je oglądać razem lub osobno, z przodu, tyłu i góry. To studium architektury,
+bez zagospodarowania podwórka (etap 2). `ArtMaterials.ts` jest wspólną paletą
+wzorca i rodziny; modele nie skalują rozmiaru okien razem z długością budynku.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.
