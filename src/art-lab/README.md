@@ -96,6 +96,20 @@ Kadry Stacja/Peron/Kasa/Tory/Z góry oraz ręczny obrót sprawdzone w przegląda
 także przy 390 × 844. Jeden canvas, brak błędów konsoli i przepełnienia poziomego.
 To nadal model do odbioru autora, nie integracja transportu ani test telefonu.
 
+Szkoła:
+http://127.0.0.1:4190/art-lab.html?study=school — duża szkoła w układzie L,
+parter i dwa piętra, niższa sala gimnastyczna oraz boisko. `createSchoolBuilding()`
+eksportuje budynki bez terenu pokazowego; `createSchoolStudy()` składa całe miejsce.
+Sala odsunięta od szkoły o 5 m, z niższym przeszklonym łącznikiem. Okna
+uwzględniają rzeczywistą widoczność elewacji i wewnętrzny narożnik skrzydeł.
+Osobne kadry wejścia, boiska, łącznika i góry. Układ jest modelem biblioteki B3,
+nie nową geografią osiedla. Bez lekcji, symulacji uczniów, pogody i zmian produkcji.
+Ludzie pozostają wzorcami skali; wspólna przebudowa ich wyglądu jest odłożona.
+Kontrole: 91/91 testów laboratorium (9 szkoły), typecheck i oba buildy.
+Obejrzano 1507 × 954 i 390 × 844; jeden canvas, brak nakładki błędu,
+przepełnienia poziomego i błędów aplikacji. Nie jest to test fizycznego telefonu
+ani akceptacja wydajności całej mapy. Model czeka na odbiór autora.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.

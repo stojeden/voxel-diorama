@@ -16,9 +16,21 @@ import { createServicePlace } from './ServicePlace';
 import { createSupermarketStudy } from './Supermarket';
 import { createTransitStudy } from './TransitStudy';
 import { createRailStudy } from './RailStudy';
+import { createSchoolStudy } from './SchoolStudy';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool;
+if(isSchool){
+  document.title='Miasto · Szkoła B3';
+  document.getElementById('study-description')!.textContent='B3 · szkoła, sala gimnastyczna i boisko · biblioteka miejsc';
+  document.getElementById('view-garden')!.textContent='Szkoła';
+  document.getElementById('view-street')!.textContent='Wejście';
+  document.getElementById('view-medium')!.hidden=false;
+  document.getElementById('view-medium')!.textContent='Boisko';
+  document.getElementById('view-rear')!.textContent='Łącznik';
+  document.getElementById('places-link')!.textContent='Kolejka miejska →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=rail';
+}
 if(isRail){
   document.title='Miasto · Kolejka miejska B3';
   document.getElementById('study-description')!.textContent='B3 · kolejka miejska, peron i kasa · biblioteka miejsc';
@@ -27,8 +39,8 @@ if(isRail){
   document.getElementById('view-medium')!.hidden=false;
   document.getElementById('view-medium')!.textContent='Kasa';
   document.getElementById('view-rear')!.textContent='Tory';
-  document.getElementById('places-link')!.textContent='Wiata i pętla →';
-  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=transit';
+  document.getElementById('places-link')!.textContent='Szkoła i boisko →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=school';
 }
 if(isTransit){
   document.title='Miasto · Wiata i pętla B3';
@@ -91,13 +103,14 @@ let services:ReturnType<typeof createServicePlace>|null=null;
 let supermarket:ReturnType<typeof createSupermarketStudy>|null=null;
 let transit:ReturnType<typeof createTransitStudy>|null=null;
 let rail:ReturnType<typeof createRailStudy>|null=null;
+let school:ReturnType<typeof createSchoolStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
-  if(((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail)&&currentView==='street')||((isScale||isRail)&&currentView==='medium'))return p.clone();
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail;
+  if(((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool)&&currentView==='street')||((isScale||isRail||isSchool)&&currentView==='medium')||(isSchool&&currentView==='rear'))return p.clone();
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -153,6 +166,10 @@ if(isRail){
   sun.position.set(-24,42,28);
   Object.assign(sun.shadow.camera,{left:-34,right:34,top:26,bottom:-26,far:170});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isSchool){
+  sun.position.set(-32,58,36);
+  Object.assign(sun.shadow.camera,{left:-48,right:48,top:42,bottom:-42,far:210});sun.shadow.camera.updateProjectionMatrix();
+}
 const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(isScale?500:200,isScale?500:200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
 backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.64;backdrop.receiveShadow=true;scene.add(backdrop);
 const world=new THREE.Group();scene.add(world);
@@ -163,6 +180,7 @@ services=isServices?createServicePlace():null;
 supermarket=isSupermarket?createSupermarketStudy():null;
 transit=isTransit?createTransitStudy():null;
 rail=isRail?createRailStudy():null;
+school=isSchool?createSchoolStudy():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
@@ -171,6 +189,7 @@ else if(services)world.add(services.group);
 else if(supermarket)world.add(supermarket.group);
 else if(transit)world.add(transit.group);
 else if(rail)world.add(rail.group);
+else if(school)world.add(school.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -188,13 +207,13 @@ const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail)&&id==='street')||(isRail&&id==='medium')?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool)&&id==='street')||((isRail||isSchool)&&id==='medium')||(isSchool&&id==='rear')?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail;
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
@@ -212,6 +231,12 @@ function frameFamily(){
     poses.medium={p:new THREE.Vector3(11,1.85,18),t:new THREE.Vector3(6.5,1.7,12.5)};
     poses.garden={p:center.clone().add(new THREE.Vector3(span*.65,span*.63,span*.9)),t:center.clone()};
   }
+  if(school){
+    const view=school.getStreetView();
+    poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
+    poses.medium={p:new THREE.Vector3(41,11,22),t:new THREE.Vector3(19,1.2,13)};
+    poses.garden={p:center.clone().add(new THREE.Vector3(span*.82,span*.68,span*1.05)),t:center.clone()};
+  }
   if(transit){
     const view=transit.getStreetView();
     poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
@@ -219,6 +244,7 @@ function frameFamily(){
     poses.garden={p:center.clone().add(approach),t:center.clone()};
   }
   poses.rear={p:center.clone().add(new THREE.Vector3(-span*.85,span*.62,-span*1.13)),t:center.clone()};
+  if(school)poses.rear={p:new THREE.Vector3(14.5,2.05,1),t:new THREE.Vector3(14.5,1.9,-11)};
   if(transit){
     const approach=poses.garden.p.clone().sub(center);
     poses.rear={p:center.clone().add(new THREE.Vector3(-approach.x,approach.y,-approach.z)),t:center.clone()};
@@ -265,7 +291,7 @@ const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);
+  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();

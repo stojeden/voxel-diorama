@@ -4,7 +4,7 @@ Status: podwórko i estetyka zaakceptowane przez Piotra; próba skali działa lo
 bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej mapy
 przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket są
 w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyldu.
-Powstaje model przystanku kolejki miejskiej.**
+Kolejka miejska zaakceptowana; powstaje szkoła z salą gimnastyczną i boiskiem.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -349,6 +349,46 @@ Entry produktu pozostaje `index-vUnzvOvy.js`; model nie wchodzi do zwykłego bui
 Osobny pakiet laboratorium nadal zgłasza ostrzeżenie wielkości >500 kB,
 bez podnoszenia limitów i bez przypisywania mu dowodu wydajności produkcyjnej.
 
+### 5e. Duża szkoła — bieżący zakres
+
+Decyzja autora 2026-10-30: duża szkoła z dwoma piętrami; przyjęto parter i dwa
+piętra, czyli trzy kondygnacje. Kontynuujemy bibliotekę miejsc przed geografią
+całego B3. Niższa sala gimnastyczna i boisko uzupełniają funkcję szkoły.
+Podgląd: http://127.0.0.1:4190/art-lab.html?study=school.
+
+- Czytelny budynek szkolny, rytm sal na trzech poziomach i opracowane elewacje.
+- Wejście główne z dojściem, daszkiem, szyldem i ludźmi pokazującymi skalę.
+- Sala gimnastyczna połączona ze szkołą, osobne wejście od boiska.
+- Korekta autora w trakcie odbioru: sala odsunięta od głównego skrzydła
+  i połączona niższym, przeszklonym łącznikiem. Okna szkoły nie mogą być
+  zasłonięte przez łącznik ani wpadać w wewnętrzne załamanie skrzydeł;
+  ponad niższym dachem pozostają dopuszczone.
+- Boisko z liniami, wyposażeniem i logiczną furtką, nie zamknięte ogrodzenie
+  wymagające przechodzenia przez siatkę.
+- Ławki, stojaki rowerowe i zieleń poza drogami pieszymi oraz strefami gry.
+- Ludzie nadal są statycznymi wzorcami skali; ich nowy wygląd jest osobnym etapem.
+
+To osobny model do odbioru autora, nie szkoła już osadzona w docelowej geografii.
+Bez ruchu dzieci, dzwonków, wnętrz wszystkich sal i przebudowy produkcji.
+Kolejka została zaakceptowana; ślady użytkowania całego świata zostają do wspólnej
+warstwy wykończenia później, bez celowego brudzenia każdego nowego modelu.
+
+Wykonano: skrzydło główne 40 × 12 m i boczne 12 × 16 m, wysokość 10,8 m;
+trzy kondygnacje co 3,6 m. Sala 20 × 14 m, wysokość 6,5 m; łącznik 5 × 6 m
+niższy od sali. Boisko 28 × 18 m z bramkami, koszami i ogrodzeniem z wejściem.
+Teren pokazowy 84 × 64 m, bez przesądzania położenia na mapie. Dojścia,
+utwardzone miejsca ławek i stojaków oraz zieleń mają wspólne wykluczenia.
+
+91/91 testów laboratorium (9 szkoły), typecheck i oba buildy przechodzą.
+Testy sprawdzają rzeczywiste bryły i przeszkody: brak okien wewnątrz drugiego
+skrzydła/łącznika, połączenie budynków, skalę wejść, sieć dojść, wyposażenie,
+kontakt stóp z nawierzchnią, bramę i pole gry oraz współpłaszczyznowe styki
+różnych materiałów. Nie obejmują niewidocznych spodów w gruncie i złączy tego
+samego materiału. Obejrzano widoki Szkoła/Wejście/Boisko/Łącznik/Z góry,
+1507 × 954 i 390 × 844. Jeden renderer, brak przepełnienia i błędów aplikacji.
+Pakiet produktu pozostaje `index-vUnzvOvy.js`; niezależny pakiet laboratorium
+nadal ma ostrzeżenie >500 kB. Telefon fizyczny, pełna mapa i odbiór autora otwarte.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -359,7 +399,7 @@ bez podnoszenia limitów i bez przypisywania mu dowodu wydajności produkcyjnej.
 
 ## Bieżący następny krok
 
-Odebrać przystanek kolejki miejskiej (5d), następnie uzgodnić następny model
-z biblioteki (szkoła i boisko). Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+Odebrać szkołę z boiskiem (5e), następnie uzgodnić kolejne miejsce
+z biblioteki. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.
