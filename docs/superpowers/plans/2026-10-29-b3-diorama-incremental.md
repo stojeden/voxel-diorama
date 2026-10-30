@@ -6,7 +6,8 @@ przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket s�
 w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyldu.
 Kolejka miejska i szkoła zaakceptowane; wieża RTV w podglądzie bez szyldu.
 Duża ciepłownia zaakceptowana po naprawie rur i podpór. Osobny sklep „Ćma” w podglądzie.
-Zespół pawilonów z przychodnią POZ na podstawie fotografii autora jest w podglądzie do odbioru.**
+Zespół pawilonów z przychodnią POZ zaakceptowany, balustrada galerii uzupełniona.
+Południowa łąka z rosą jest w osobnym podglądzie do odbioru.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -565,6 +566,63 @@ W IAB sprawdzono panoramę, przychodnię, sklepy i klub, plus 390 × 844;
 jedna karta i canvas, bez błędów konsoli. Bez fizycznego telefonu, pomiaru
 wydajności całego osiedla i wdrożenia. Wejście produktu nadal `index-vUnzvOvy.js`.
 
+Po odbiorze autor wskazał nieosłoniętą tylną krawędź galerii wystającą poza
+obrys ściany. Dodano powrót poręczy do budynku i sześć słupków (`29f15ef`),
+pozostawiając wolne wejście ze schodów. Ósmy test pawilonu sprawdza pokrycie
+wszystkich odsłoniętych krawędzi, nie tylko przodu i wejścia ze schodów.
+Sprawdzone w renderze od tyłu, w zbliżeniu odpowiadającym zdjęciu autora.
+
+### 5j. Południowa łąka — krople rosy i otwarta przestrzeń
+
+Pawilony przyjęte przez autora; zróżnicowanie kolorów i absurd osiedlowych
+przeróbek świadomie odłożone. Następna decyzja: duża łąka na końcu osiedla,
+robiąca wrażenie nieskończonej, z mieniącymi się kroplami rosy. Dopuszczone
+niewielkie bajorko. Okna bloku mają wychodzić na łąkę.
+
+Osobny podgląd `art-lab.html?study=meadow`; nie zmienia geografii całej mapy.
+
+- Łąka rozciąga się na południe, budynek przy północnej krawędzi. Korekta autora:
+  to **tyły bloków** — spokojniejsze tylne elewacje i okna wychodzą na łąkę,
+  główne wejścia są po stronie osiedla. Dojście obchodzi budynek, nie przenika go.
+  Blok stanowi
+  odniesienie skali i punkt widokowy, nie główny bohater kompozycji ani wyróżnione 21F.
+- Niska, niejednorodna roślinność, delikatna rzeźba, kępy i otwarta dal.
+  Bez ściany lasu zamykającej widok i bez twardego końca kwadratowej płytki.
+- Gęstszy bliski plan i lekka kontynuacja w oddali; mgiełka łączy teren z horyzontem.
+- Rosa korzysta ze światła i kąta patrzenia, nie losowego migania białych pikseli.
+- Niewielkie nieregularne bajorko, osadzone w obniżeniu z logicznym brzegiem.
+- Wspólna skala B3, aktualny model bloku i rzeczywista kotwica okna dla kadru
+  „Z okna”. To punkt widokowy przy szybie, nie symulacja wnętrza mieszkania.
+- Deterministyczne rozmieszczenie i stałe pule instancji; animacja nie tworzy
+  nowych kęp/kropel co klatkę. Szczegół nie narasta bez końca wraz z odległością.
+
+Nie uruchamiamy teraz scenek UFO/krowy, nowej pogody, zegara ani AR. Zachowanie
+istniejących scenek podczas późniejszego składania mapy pozostaje wymaganiem.
+
+Wykonano szczegółowy teren 220 × 255 m i lekką kontynuację w oddali, niewielkie
+bajorko ok. 18 × 11 m z nieregularnym brzegiem, zagłębieniem i rzeczywistym
+otworem terenu. Poranna mgiełka i delikatny gradient nieba zacierają daleki koniec.
+Blok obrócono zgodnie z korektą autora: tylne okna ku łące, wejścia ku osiedlu;
+rzeczywiste dojście prowadzi wokół narożnika. To fragment relacji przestrzennej,
+nie zmiana zatwierdzonej geografii 21F ani pełne osadzenie osiedla.
+
+Stałe pule 12 500 kęp i 680 kropli, seed 203071. Po oględzinach zastąpiono
+szerokie trójkąty cienkimi, zakrzywionymi liśćmi i zmniejszono krople do
+promienia 2,5–5,5 mm. Kadr „Rosa” wybiera rzeczywistą kroplę; „Z okna” jest
+zakotwiczony przy rzeczywistym tylnym oknie. Nie stosujemy losowego migania
+ani nieskończonej geometrii — nieskończoność jest wrażeniem w standardowych kadrach.
+
+Siedem testów łąki obejmuje seed, kontakt instancji z rzeczywistą siatką,
+kontakt kropli z liśćmi, otwór bajorka, orientację tylnej elewacji, ścieżkę poza
+bryłą, tanie otoczenie i stałość geometrii podczas animacji. Zagęszczono teren
+z 8 do 2 m, bo pierwsza siatka dawała do 4,84 cm odchylenia korzeni od gruntu;
+próbkowany błąd pozostaje poniżej 1,2 cm. Kontrola: 134/134 testy art-lab,
+typecheck i oba buildy przechodzą. Produkcyjne wejście nadal `index-vUnzvOvy.js`.
+Bez merge'a, pushu, publikacji i deklaracji wydajności pełnego osiedla.
+Oględziny końcowe IAB: panorama, makro rosy, bajorko i tylne okno;
+sprawdzono również 390 × 844 (brak przepełnienia poziomego), jedną kartę/canvas
+i brak błędów konsoli. Kadry są punktami widokowymi, nie spacerem z kolizjami.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -575,6 +633,7 @@ wydajności całego osiedla i wdrożenia. Wejście produktu nadal `index-vUnzvOv
 
 ## Bieżący następny krok
 
-Odebrać pawilony z POZ (5i) oraz Ćmę (5h); później jezioro/park. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+Odebrać łąkę z rosą (5j); duże jezioro/park pozostaje osobnym modelem, nie bajorkiem łąki.
+Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.

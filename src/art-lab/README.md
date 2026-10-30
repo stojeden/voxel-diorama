@@ -1,5 +1,19 @@
 # Fragment B3 — lokalne studium 3D
 
+Łąka: http://127.0.0.1:4190/art-lab.html?study=meadow — południowe tyły osiedla,
+rozległy teren z rosą i nieregularnym bajorkiem. Szczegółowy fragment 220 × 255 m
+przechodzi w tani daleki teren, zamknięty wizualnie poranną mgiełką, nie krawędzią
+płytki. `getBounds()` celowo opisuje obszar kadrowania, nie cały daleki horyzont.
+`MEADOW.seed`, `meadowPlacements()` i publiczne kotwice terenu/ścieżki/okna
+zapewniają powtarzalność. Stałe pule: 12 500 kęp i 680 małych kropli.
+Źdźbła są cienkie, segmentowane i zakrzywione; krople 2,5–5,5 mm promienia
+dotykają rzeczywistych liści. Światło daje połysk, nie losowy generator błysków.
+Istniejący blok pokazuje relację skali: **tylne okna ku łące, wejścia ku osiedlu**.
+Ścieżka od wejścia obchodzi wschodni narożnik. Kadr „Z okna” jest przy rzeczywistej
+szybie górnego piętra, nie wewnątrz symulowanego mieszkania. Bez integracji mapy,
+nowej pogody, AR ani scenek. Siedem testów łąki; pełna biblioteka 134/134 testy,
+typecheck i oba buildy przechodzą. To nie jest odbiór pełnej mapy na telefonie.
+
 Gałąź `codex/miasto-art-lab`. Jedyny wzorzec: zatwierdzony
 `docs/superpowers/specs/assets/2026-10-28-osiedle-sloneczne-b3.png`.
 Nie jest to nowa propozycja urbanistyczna ani zamiennik całej dioramy.
