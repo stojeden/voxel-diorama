@@ -1,12 +1,63 @@
 import {describe,expect,test} from 'vitest';
 import * as THREE from 'three';
-import {HEATING,canPlantHeating,createHeatingCars,createHeatingPlant,createHeatingStudy,heatingEntrances,heatingParking,heatingParts,heatingPaving} from './HeatingStudy';
+import {HEATING,canPlantHeating,createHeatingCars,createHeatingPlant,createHeatingStudy,heatingEntrances,heatingParking,heatingParts,heatingPaving,heatingPipeRoutes} from './HeatingStudy';
 
 const boundsOf=(p:{x:number;y:number;z:number;w:number;h:number;d:number})=>new THREE.Box3(new THREE.Vector3(p.x-p.w/2,p.y-p.h/2,p.z-p.d/2),new THREE.Vector3(p.x+p.w/2,p.y+p.h/2,p.z+p.d/2));
 const overlapXZ=(a:THREE.Box3,b:THREE.Box3)=>Math.min(a.max.x,b.max.x)-Math.max(a.min.x,b.min.x)>1e-6&&Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z)>1e-6;
 const containsXZ=(b:THREE.Box3,x:number,z:number)=>x>=b.min.x-1e-6&&x<=b.max.x+1e-6&&z>=b.min.z-1e-6&&z<=b.max.z+1e-6;
 
 describe('B3 large fenced heating plant',()=>{
+  test('rendered pipe ends follow shared routes and connect the hall, every tank and every pump',()=>{
+    const plant=createHeatingPlant();plant.updateMatrixWorld(true);
+    const routes=heatingPipeRoutes(),segments=routes.flatMap(route=>route.points.slice(1).map((p,i)=>({route:route.id,a:new THREE.Vector3(...route.points[i]),b:new THREE.Vector3(...p)})));
+    const onSegment=(point:THREE.Vector3,s:{a:THREE.Vector3;b:THREE.Vector3})=>new THREE.Line3(s.a,s.b).closestPointToPoint(point,true,new THREE.Vector3()).distanceTo(point)<1e-6;
+    for(const route of routes){
+      const meshes=plant.children.filter(o=>o.name==='Heating / pipe'&&o.userData.route===route.id) as THREE.Mesh<THREE.CylinderGeometry>[];
+      expect(meshes).toHaveLength(route.points.length-1);
+      meshes.forEach((mesh,i)=>{
+        const height=mesh.geometry.parameters.height;expect(height).toBeGreaterThan(0);
+        const a=new THREE.Vector3(0,-height/2,0).applyMatrix4(mesh.matrixWorld),b=new THREE.Vector3(0,height/2,0).applyMatrix4(mesh.matrixWorld);
+        expect(a.distanceTo(new THREE.Vector3(...route.points[i]))).toBeLessThan(1e-6);
+        expect(b.distanceTo(new THREE.Vector3(...route.points[i+1]))).toBeLessThan(1e-6);
+      });
+    }
+    const equipment=heatingParts().filter(p=>p.name==='boiler-hall'||p.name==='pump-housing').map(p=>({name:p.name,contains:(v:THREE.Vector3)=>boundsOf(p).containsPoint(v)}));
+    for(const tank of plant.children.filter(o=>o.name==='Heating / tank') as THREE.Mesh<THREE.CylinderGeometry>[]){
+      const bounds=new THREE.Box3().setFromObject(tank),radius=tank.geometry.parameters.radiusTop;
+      equipment.push({name:'tank',contains:v=>v.y>=bounds.min.y&&v.y<=bounds.max.y&&Math.hypot(v.x-tank.position.x,v.z-tank.position.z)<radius-.01});
+    }
+    expect(equipment.filter(e=>e.name==='tank')).toHaveLength(2);expect(equipment.filter(e=>e.name==='pump-housing')).toHaveLength(3);
+    const edges=Array.from({length:segments.length+equipment.length},()=>new Set<number>()),link=(a:number,b:number)=>{edges[a].add(b);edges[b].add(a);};
+    segments.forEach((a,i)=>{
+      segments.forEach((b,j)=>{if(i!==j&&[a.a,a.b].some(p=>onSegment(p,b)))link(i,j);});
+      equipment.forEach((e,j)=>{if(e.contains(a.a)||e.contains(a.b))link(i,segments.length+j);});
+    });
+    const hall=equipment.findIndex(e=>e.name==='boiler-hall')+segments.length,reached=new Set([hall]),queue=[hall];
+    for(const n of queue)for(const next of edges[n])if(!reached.has(next)){reached.add(next);queue.push(next);}
+    equipment.forEach((e,i)=>expect(reached.has(segments.length+i),`${e.name} ${i} disconnected from hall`).toBe(true));
+    // An exposed terminal must enter equipment or another segment, not stop in air.
+    segments.forEach((s,i)=>{if(s.route==='flue')return;for(const p of [s.a,s.b])expect(equipment.some(e=>e.contains(p))||segments.some((other,j)=>i!==j&&onSegment(p,other)),`${s.route}: ${p.toArray()}`).toBe(true);});
+  });
+  test('pipe supports contact their overhead runs and stand on the actual yard or pump slab',()=>{
+    const parts=heatingParts(),beams=parts.filter(p=>p.name==='pipe-support-beam'),legs=parts.filter(p=>p.name==='pipe-support-leg');
+    const floor=[...heatingPaving(),...parts.filter(p=>p.name==='pump-base')].map(boundsOf);
+    expect(beams.length).toBeGreaterThan(0);expect(legs).toHaveLength(beams.length*2);
+    for(const beam of beams){
+      const b=boundsOf(beam),contacts=heatingPipeRoutes().filter(r=>r.id!=='flue').flatMap(r=>r.points.slice(1).map((p,i)=>({a:new THREE.Vector3(...r.points[i]),b:new THREE.Vector3(...p),radius:r.radius}))).filter(s=>{
+        if(Math.abs(s.a.y-s.b.y)>1e-7)return false;
+        const point=new THREE.Vector3(beam.x,s.a.y,beam.z),nearest=new THREE.Line3(s.a,s.b).closestPointToPoint(point,true,new THREE.Vector3());
+        return nearest.distanceTo(point)<1e-6&&Math.abs(s.a.y-s.radius-b.max.y)<1e-6;
+      });
+      expect(contacts.length,`unsupported beam ${beam.x},${beam.z}`).toBeGreaterThan(0);
+      expect(legs.filter(p=>{const leg=boundsOf(p);return containsXZ(b,p.x,p.z)&&Math.abs(leg.max.y-b.min.y)<1e-6;})).toHaveLength(2);
+    }
+    for(const leg of legs){const b=boundsOf(leg),under=floor.filter(f=>containsXZ(f,leg.x,leg.z));expect(under.length).toBeGreaterThan(0);expect(b.min.y).toBeCloseTo(Math.max(...under.map(f=>f.max.y)),6);}
+  });
+  test('loading bollards sit on anchored baseplates without blocking the loading opening',()=>{
+    const parts=heatingParts(),bases=parts.filter(p=>p.name==='loading-bollard-base'),posts=parts.filter(p=>p.name==='loading-bollard'),yard=boundsOf(heatingPaving().find(p=>p.name==='yard')!),door=heatingEntrances().find(e=>e.id==='loading')!;
+    expect(bases).toHaveLength(2);expect(posts).toHaveLength(2);
+    for(const post of posts){const base=bases.find(p=>p.x===post.x&&p.z===post.z)!;expect(base).toBeDefined();expect(boundsOf(base).min.y).toBeCloseTo(yard.max.y,6);expect(boundsOf(post).min.y).toBeCloseTo(boundsOf(base).max.y,6);expect(base.w).toBeGreaterThan(post.w);expect(Math.abs(post.x-door.x)-base.w/2).toBeGreaterThan(door.width/2);}
+  });
   test('large boiler hall, annex and actual chimney are grounded and connected',()=>{
     const parts=heatingParts(),hall=boundsOf(parts.find(p=>p.name==='boiler-hall')!),annex=boundsOf(parts.find(p=>p.name==='annex-body')!),roof=boundsOf(parts.find(p=>p.name==='hall-roof')!);
     expect((hall.max.x-hall.min.x)*(hall.max.z-hall.min.z)).toBeGreaterThan(600);

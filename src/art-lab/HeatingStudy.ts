@@ -14,6 +14,16 @@ export const HEATING={
   aisle:{minX:-27,maxX:25,minZ:22.2,maxZ:28.2},
 } as const;
 const part=(name:string,finish:ArtFinish,x:number,y:number,z:number,w:number,h:number,d:number):HeatingPart=>({name,finish,x,y,z,w,h,d});
+type PipePoint=[number,number,number];
+const TANKS=[18,25] as const,PUMPS=[18,22,26] as const;
+export function heatingPipeRoutes():{id:string;radius:number;points:PipePoint[]}[]{return [
+  {id:'flue',radius:.65,points:[[-25,5,-15],[-29,5,-15]]},
+  {id:'hall-tank',radius:.28,points:[[9,3,-14],[18,3,-14]]},
+  {id:'second-tank',radius:.28,points:[[14,3,-14],[14,3,-19],[25,3,-19],[25,3,-14]]},
+  {id:'pump-manifold',radius:.18,points:[[18,1.2,-14],[18,1.2,-10],[26,1.2,-10],[26,1.2,-7.8]]},
+  {id:'second-tank-outlet',radius:.18,points:[[25,1.2,-14],[25,1.2,-10]]},
+  ...PUMPS.slice(0,2).map(x=>({id:`pump-${x}`,radius:.18,points:[[x,1.2,-10],[x,1.2,-7.8]] as PipePoint[]})),
+];}
 export function heatingEntrances(){return [
   {id:'office',x:-17,z:8.075,y:HEATING.walkY,width:1.4,height:2.5},
   {id:'loading',x:3,z:-1.925,y:HEATING.groundY,width:4.5,height:5.2},
@@ -66,7 +76,11 @@ export function heatingParts(){
   add('loading-canopy','steel',3,5.7,-.5,6,.18,3.2);
   for(const x of [-24.7,-19,-13,-7,-.5,7.5])add('hall-pier','concrete',x,6.54,-1.85,.3,12.7,.18);
   // Only exposed front piers above the annex remain visible; nothing occupies a door.
-  for(const x of [.35,5.65])add('loading-bollard','ochre',x,.6,1,.16,1.12,.16);
+  for(const x of [.35,5.65]){
+    add('loading-bollard-base','steel',x,.08,1,.4,.08,.4);
+    add('loading-bollard','ochre',x,.66,1,.24,1.08,.24);
+    add('loading-bollard-band','steel',x,.93,1,.25,.14,.25);
+  }
   const f=HEATING.fence;
   for(const x of [f.minX,f.maxX]){
     for(let z=f.minZ;z<=f.maxZ;z+=2)add('fence-post','olive',x,1.2,z,.08,2.32,.08);
@@ -83,7 +97,13 @@ export function heatingParts(){
   for(const z of [17,22.2])add('parking-line','pale',-10.4,.049,z,31.2,.018,.065);
   // A low pump manifold sits away from the loading and parking circulation.
   add('pump-base','concrete',22,.24,-12,13,.4,12);
-  for(const x of [18,22,26])add('pump-housing','steel',x,1,-7.8,1.6,1.1,1.5);
+  for(const x of PUMPS)add('pump-housing','steel',x,.99,-7.8,1.6,1.1,1.5);
+  // Crossbeams touch the pipe underside; feet follow the actual slab level.
+  for(const [x,z,alongX]of [[12,-14,true],[16,-14,true],[14,-18,false],[20,-19,true],[25,-17,false]] as const){
+    const floor=x>=15.5&&x<=28.5&&z>=-18&&z<=-6?.44:HEATING.groundY;
+    add('pipe-support-beam','steel',x,2.66,z,alongX?.14:1.2,.12,alongX?1.2:.14);
+    for(const side of [-1,1])add('pipe-support-leg','steel',x+(alongX?0:side*.5),(floor+2.6)/2,z+(alongX?side*.5:0),.1,2.6-floor,.1);
+  }
   return out;
 }
 function boxes(parts:readonly HeatingPart[],group:THREE.Group){
@@ -101,16 +121,16 @@ export function createHeatingPlant(){
   const rim=new THREE.Mesh(new THREE.TorusGeometry(c.topRadius,.09,6,32),m.steel);rim.rotation.x=Math.PI/2;rim.position.set(c.x,c.height,c.z);rim.name='Heating / chimney rim';group.add(rim);
   const interior=new THREE.Mesh(new THREE.CircleGeometry(c.topRadius-.06,32),m.dark);interior.rotation.x=-Math.PI/2;interior.position.set(c.x,c.height-.14,c.z);group.add(interior);
   for(const y of [35,39,43]){const radius=c.bottomRadius+(c.topRadius-c.bottomRadius)*(y-.04)/(c.height-.04);const band=new THREE.Mesh(new THREE.CylinderGeometry(radius+.012,radius+.018,.7,32,1,true),m.pale);band.position.set(c.x,y,c.z);band.castShadow=true;group.add(band);}
-  pipe(group,new THREE.Vector3(-25,5,-15),new THREE.Vector3(-29,5,-15),.65);
-  for(const x of [18,25]){
+  for(const route of heatingPipeRoutes()){
+    const points=route.points.map(p=>new THREE.Vector3(...p));
+    for(let i=1;i<points.length;i++){const segment=pipe(group,points[i-1],points[i],route.radius,route.id==='flue'?'steel':'green');segment.userData.route=route.id;}
+    for(const p of points.slice(1,-1)){
+      const elbow=new THREE.Mesh(new THREE.SphereGeometry(route.radius,10,8),m.green);elbow.position.copy(p);elbow.name='Heating / pipe elbow';elbow.castShadow=elbow.receiveShadow=true;group.add(elbow);
+    }
+  }
+  for(const x of TANKS){
     const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,5,20),m.olive);tank.position.set(x,2.94,-14);tank.name='Heating / tank';tank.castShadow= tank.receiveShadow=true;group.add(tank);
     const cap=new THREE.Mesh(new THREE.SphereGeometry(1.8,20,8,0,Math.PI*2,0,Math.PI/2),m.steel);cap.scale.y=.3;cap.position.set(x,5.44,-14);cap.castShadow=true;group.add(cap);
-    pipe(group,new THREE.Vector3(x,1.2,-14),new THREE.Vector3(x,1.2,-7.8),.18,'green');
-  }
-  pipe(group,new THREE.Vector3(9,3,-12),new THREE.Vector3(18,3,-12),.28,'green');
-  for(const z of [-16,-8]){
-    pipe(group,new THREE.Vector3(11,.04,z),new THREE.Vector3(11,3.3,z),.09);
-    pipe(group,new THREE.Vector3(11,3.3,z),new THREE.Vector3(16,3.3,z),.09);
   }
   group.userData.entrances=heatingEntrances();return group;
 }

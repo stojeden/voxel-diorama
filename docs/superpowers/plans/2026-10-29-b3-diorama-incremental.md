@@ -474,6 +474,17 @@ W przeglądarce sprawdzono panoramę, wejście, instalacje i parking oraz układ
 i błędów konsoli w tej sesji. To nie jest pomiar wydajności całego osiedla ani
 odbiór na fizycznym telefonie. Odbiór wizualny autora pozostaje otwarty.
 
+Korekta po uwagach autora: poprzedni model miał urwaną rurę przy zbiorniku,
+podpory obok trasy, nieosiowe połączenie jednej pompy i niepodłączoną trzecią.
+Wspólne `heatingPipeRoutes()` steruje teraz geometrią przewodów; rozgałęzienie
+łączy halę z oboma zbiornikami, a kolektor łączy wszystkie trzy pompy.
+Podpory dotykają spodów rur i stoją na właściwej wysokości placu/płyty.
+Odbojnice otrzymały mocniejszy przekrój, pas i płyty kotwiące; nie były zawieszone,
+ale poprzedni wygląd sugerował przypadkowe patyczki. Dodano trzy regresje:
+rzeczywiste końce renderowanych rur i ciągłość sieci, kontakt podpór oraz
+osadzenie odbojnic. Kontrola podglądu: kadr Instalacje, brak błędów konsoli.
+Po korekcie: 111/111 testów art-lab, typecheck i osobny build przechodzą.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
