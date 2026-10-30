@@ -11,8 +11,9 @@ dotykają rzeczywistych liści. Światło daje połysk, nie losowy generator bł
 Istniejący blok pokazuje relację skali: **tylne okna ku łące, wejścia ku osiedlu**.
 Ścieżka od wejścia obchodzi wschodni narożnik. Kadr „Z okna” jest przy rzeczywistej
 szybie górnego piętra, nie wewnątrz symulowanego mieszkania. Bez integracji mapy,
-nowej pogody, AR ani scenek. Siedem testów łąki; pełna biblioteka 134/134 testy,
-typecheck i oba buildy przechodzą. To nie jest odbiór pełnej mapy na telefonie.
+nowej pogody, AR ani scenek. Po korekcie ścieżki osiem testów łąki, typecheck
+i build laboratorium przechodzą. Ścieżka jest kolorem tej samej siatki gruntu,
+nie nakładką konkurującą z nią o głębokość. To nie jest odbiór pełnej mapy na telefonie.
 
 Gałąź `codex/miasto-art-lab`. Jedyny wzorzec: zatwierdzony
 `docs/superpowers/specs/assets/2026-10-28-osiedle-sloneczne-b3.png`.

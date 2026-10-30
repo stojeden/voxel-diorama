@@ -25,9 +25,21 @@ export function meadowEntry(){const p=familyPlan.entrances[1];return meadowBuild
 export function meadowPathX(z:number){return -8.5+2.8*smooth((z+18)/45)+1.4*Math.sin((z+18)*.045)*smooth((z+18)/10);}
 export function meadowPathPoints(){const e=meadowEntry();return [[e.x,e.z],[e.x,-27.2],[-8.5,-27.2],[-8.5,-18],...Array.from({length:50},(_,i)=>{const z=-17+i;return [meadowPathX(z),z];})] as [number,number][];}
 const accessRoute=meadowPathPoints();
+const routeBounds={minX:Math.min(...accessRoute.map(p=>p[0])),maxX:Math.max(...accessRoute.map(p=>p[0])),minZ:Math.min(...accessRoute.map(p=>p[1])),maxZ:Math.max(...accessRoute.map(p=>p[1]))};
+function meadowPathDistance(x:number,z:number,margin:number){
+  if(x<routeBounds.minX-margin||x>routeBounds.maxX+margin||z<routeBounds.minZ-margin||z>routeBounds.maxZ+margin)return Infinity;
+  let distance=Infinity;
+  for(let i=1;i<accessRoute.length;i++){const [ax,az]=accessRoute[i-1],[bx,bz]=accessRoute[i],dx=bx-ax,dz=bz-az,t=THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);distance=Math.min(distance,Math.hypot(x-ax-t*dx,z-az-t*dz));}
+  return distance;
+}
+/** Worn earth belongs to the ground itself, never to a competing overlay. */
+export function meadowPathBlend(x:number,z:number){
+  const width=.82*(1-smooth((z-20)/13));
+  if(width<.003)return 0;
+  return (1-smooth((meadowPathDistance(x,z,1.2)-width+.12)/.24))*(1-smooth((z-16)/17));
+}
 export function onMeadowPath(x:number,z:number,margin=0){
-  if(z< -28.1-margin||z>33+margin)return false;
-  for(let i=1;i<accessRoute.length;i++){const [ax,az]=accessRoute[i-1],[bx,bz]=accessRoute[i],dx=bx-ax,dz=bz-az,t=THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);if(Math.hypot(x-ax-t*dx,z-az-t*dz)<.82+margin)return true;}return false;
+  return meadowPathDistance(x,z,.82+margin)<.82+margin;
 }
 export function meadowPlacements(seed:number=MEADOW.seed){
   let state=seed;const random=()=>{state=(Math.imul(state,1664525)+1013904223)|0;return (state>>>0)/4294967296;};
@@ -59,13 +71,20 @@ function terrainGeometry(){
   const b=MEADOW.patch,shape=new THREE.Shape();shape.moveTo(b.minX,-b.minZ);shape.lineTo(b.maxX,-b.minZ);shape.lineTo(b.maxX,-b.maxZ);shape.lineTo(b.minX,-b.maxZ);shape.closePath();
   const boundary=meadowPondBoundary(),hole=new THREE.Path();hole.moveTo(boundary[0][0],-boundary[0][1]);for(const [x,z]of boundary.slice(1))hole.lineTo(x,-z);hole.closePath();shape.holes.push(hole);
   const source=new THREE.ShapeGeometry(shape),a=source.getAttribute('position'),index=source.index!,positions:number[]=[],colours:number[]=[];
-  type Vertex={x:number;z:number;rim:boolean};
+  type Vertex={x:number;z:number;rim:boolean;height?:number};
+  const height=(v:Vertex)=>v.height??(v.rim?MEADOW.pond.waterY:meadowHeight(v.x,v.z));
   const initial=(i:number):Vertex=>({x:a.getX(i),z:-a.getY(i),rim:i>=4});
-  const emit=(v:Vertex)=>{const h=v.rim?MEADOW.pond.waterY:meadowHeight(v.x,v.z);positions.push(v.x,h,v.z);const p=.5+.21*Math.sin(v.x*.06+v.z*.04)+.16*Math.cos(v.z*.09-v.x*.025),fade=smooth((v.z+35)/25)*(1-smooth((v.z-165)/55))*(1-smooth((Math.abs(v.x)-80)/30));const c=new THREE.Color(0x7b8a4c).lerp(new THREE.Color(0x627c3f).lerp(new THREE.Color(0x9aa65d),p),fade*.75);if(pondDistance(v.x,v.z)<1.22)c.lerp(new THREE.Color(0x9a9673),.6);colours.push(c.r,c.g,c.b);};
+  const earth=new THREE.Color(0xa1a075);
+  const emit=(v:Vertex)=>{positions.push(v.x,height(v),v.z);const p=.5+.21*Math.sin(v.x*.06+v.z*.04)+.16*Math.cos(v.z*.09-v.x*.025),fade=smooth((v.z+35)/25)*(1-smooth((v.z-165)/55))*(1-smooth((Math.abs(v.x)-80)/30));const c=new THREE.Color(0x7b8a4c).lerp(new THREE.Color(0x627c3f).lerp(new THREE.Color(0x9aa65d),p),fade*.75);if(pondDistance(v.x,v.z)<1.22)c.lerp(new THREE.Color(0x9a9673),.6);c.lerp(earth,meadowPathBlend(v.x,v.z));colours.push(c.r,c.g,c.b);};
   const split=(v:Vertex,w:Vertex,u:Vertex,depth=0)=>{
     const points=[v,w,u],lengths=points.map((q,i)=>Math.hypot(q.x-points[(i+1)%3].x,q.z-points[(i+1)%3].z));const k=lengths.indexOf(Math.max(...lengths));
-    if(lengths[k]<=2||depth>22){emit(v);emit(w);emit(u);return;}
-    const p=points[k],q=points[(k+1)%3],r=points[(k+2)%3],mid={x:(p.x+q.x)/2,z:(p.z+q.z)/2,rim:p.rim&&q.rim};split(p,mid,r,depth+1);split(mid,q,r,depth+1);
+    const nearPath=lengths[k]<=2&&[...points,{x:(v.x+w.x+u.x)/3,z:(v.z+w.z+u.z)/3}].some(q=>meadowPathDistance(q.x,q.z,2)<1.6);
+    if(lengths[k]<=(nearPath?.4:2)||depth>24){emit(v);emit(w);emit(u);return;}
+    const p=points[k],q=points[(k+1)%3],r=points[(k+2)%3];
+    // Colour-detail subdivisions preserve the existing ground plane, including
+    // boundary edges shared with a coarser neighbour. No new height seam.
+    const mid:Vertex={x:(p.x+q.x)/2,z:(p.z+q.z)/2,rim:p.rim&&q.rim,height:nearPath?(height(p)+height(q))/2:undefined};
+    split(p,mid,r,depth+1);split(mid,q,r,depth+1);
   };
   for(let i=0;i<index.count;i+=3)split(initial(index.getX(i)),initial(index.getX(i+1)),initial(index.getX(i+2)));
   source.dispose();const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));const normals:number[]=[],normal=new THREE.Vector3();for(let i=0;i<positions.length;i+=3){const x=positions[i],z=positions[i+2],dx=(meadowHeight(x+.1,z)-meadowHeight(x-.1,z))/.2,dz=(meadowHeight(x,z+.1)-meadowHeight(x,z-.1))/.2;normal.set(-dx,1,-dz).normalize();normals.push(normal.x,normal.y,normal.z);}geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));return geometry;
@@ -107,9 +126,6 @@ export function createMeadowLandscape(){
   for(const [i,d]of placements.dew.entries()){dummy.position.set(d.x,d.y,d.z);dummy.rotation.set(0,0,0);dummy.scale.set(d.r,d.r*.82,d.r);dummy.updateMatrix();dew.setMatrixAt(i,dummy.matrix);}dew.computeBoundingSphere();group.add(dew);
   // Low, sparse meadow flowers, not a uniform floral carpet.
   const flowers=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,4),new THREE.MeshStandardMaterial({color:0xe5d9a8,roughness:.9}),95);flowers.name='Meadow / small flowers';for(let i=0;i<95;i++){const g=placements.grass[(i*113+199)%placements.grass.length],p=meadowBladePoint(.76),lx=p[0]*g.w,lz=p[2]*g.w;dummy.position.set(g.x+lx*Math.cos(g.angle)+lz*Math.sin(g.angle),g.y+g.h*.76,g.z-lx*Math.sin(g.angle)+lz*Math.cos(g.angle));dummy.scale.set(.015,.006,.015);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);}flowers.computeBoundingSphere();group.add(flowers);
-  const pathPositions:number[]=[],pathColors:number[]=[],sides=accessRoute.map(([x,z],i)=>{const a=accessRoute[Math.max(0,i-1)],b=accessRoute[Math.min(accessRoute.length-1,i+1)],before=new THREE.Vector2(x-a[0],z-a[1]),after=new THREE.Vector2(b[0]-x,b[1]-z);if(!before.lengthSq())before.copy(after);if(!after.lengthSq())after.copy(before);before.normalize();after.normalize();const n=new THREE.Vector2(-before.y-after.y,before.x+after.x).normalize(),width=.82*(1-smooth((z-20)/13)),miter=width/Math.max(.5,n.dot(new THREE.Vector2(-after.y,after.x)));return [[x+n.x*miter,z+n.y*miter],[x-n.x*miter,z-n.y*miter]] as [[number,number],[number,number]];});
-  for(let i=1;i<sides.length;i++){const a=sides[i-1],b=sides[i];for(const [x,z]of [a[0],b[0],b[1],a[0],b[1],a[1]]){pathPositions.push(x,meadowHeight(x,z)+.008,z);const c=new THREE.Color(0xa1a075).lerp(new THREE.Color(0x7d914c),smooth((z-16)/16));pathColors.push(c.r,c.g,c.b);}}
-  const pathGeo=new THREE.BufferGeometry();pathGeo.setAttribute('position',new THREE.Float32BufferAttribute(pathPositions,3));pathGeo.setAttribute('color',new THREE.Float32BufferAttribute(pathColors,3));pathGeo.computeVertexNormals();const path=new THREE.Mesh(pathGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));path.name='Meadow / fading footpath';path.receiveShadow=true;group.add(path);
   group.userData.placements=placements;group.userData.seed=MEADOW.seed;
   return {group,update(t:number){time.value=t;}};
 }

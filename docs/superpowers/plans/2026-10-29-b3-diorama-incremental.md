@@ -623,6 +623,16 @@ Oględziny końcowe IAB: panorama, makro rosy, bajorko i tylne okno;
 sprawdzono również 390 × 844 (brak przepełnienia poziomego), jedną kartę/canvas
 i brak błędów konsoli. Kadry są punktami widokowymi, nie spacerem z kolizjami.
 
+Korekta migającej ścieżki: usunięto osobną wstążkę znajdującą się 8 mm nad
+analitycznym gruntem, która przecinała rzeczywistą triangulację. Kolor wydeptanej
+ziemi jest teraz częścią tej samej siatki, z wygaszeniem krawędzi i końca.
+Lokalne zagęszczenie do 0,4 m poprawia czytelność koloru, zachowując interpolowaną
+wysokość istniejących trójkątów, aby nie tworzyć szczelin przy rzadszym sąsiedzie.
+Bez polygonOffset, podnoszenia ścieżki i zmian kamery. Ósmy test łąki sprawdza
+brak nakładki, faktyczne kolory gruntu na odcinku i zakręcie oraz wygaszenie.
+Po korekcie: 8/8 testów łąki, typecheck, osobny build i diff check przechodzą;
+podgląd IAB bez błędów konsoli. Bez zmian produktu i publikacji.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.

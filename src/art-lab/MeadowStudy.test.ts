@@ -1,7 +1,7 @@
 import {describe,expect,test} from 'vitest';
 import * as THREE from 'three';
 import {familyParts,getFamilyPlan} from './BuildingFamily';
-import {MEADOW,createMeadowLandscape,createMeadowStudy,insideMeadowPuddle,meadowEntry,meadowHeight,meadowPathPoints,meadowPlacements,meadowPondBoundary,meadowWindowAnchor,onMeadowPath} from './MeadowStudy';
+import {MEADOW,createMeadowLandscape,createMeadowStudy,insideMeadowPuddle,meadowEntry,meadowHeight,meadowPathBlend,meadowPathPoints,meadowPlacements,meadowPondBoundary,meadowWindowAnchor,onMeadowPath} from './MeadowStudy';
 
 describe('B3 southern meadow and dew',()=>{
   test('explicit seed produces fixed, reproducible grass and dew populations',()=>{
@@ -72,8 +72,23 @@ describe('B3 southern meadow and dew',()=>{
       if(Math.hypot(x-entry.x,z-entry.z)<1)continue;
       const overlap=Math.min(x+.82,box.max.x)-Math.max(x-.82,box.min.x)>1e-6&&Math.min(z+.82,box.max.z)-Math.max(z-.82,box.min.z)>1e-6;expect(overlap).toBe(false);
     }
-    const ribbon=(study.group.getObjectByName('Meadow / fading footpath') as THREE.Mesh).geometry.getAttribute('position');
-    for(let i=0;i<ribbon.count;i++){const x=ribbon.getX(i),z=ribbon.getZ(i);if(Math.hypot(x-entry.x,z-entry.z)<1.3)continue;expect(x>box.min.x&&x<box.max.x&&z>box.min.z&&z<box.max.z).toBe(false);}
+    const ground=(study.group.getObjectByName('Meadow / detailed ground') as THREE.Mesh).geometry.getAttribute('position');
+    for(let i=0;i<ground.count;i++){const x=ground.getX(i),z=ground.getZ(i);if(meadowPathBlend(x,z)<.99||Math.hypot(x-entry.x,z-entry.z)<1.3)continue;expect(x>box.min.x&&x<box.max.x&&z>box.min.z&&z<box.max.z).toBe(false);}
+  });
+  test('footpath is baked into actual ground colours without a competing depth surface',()=>{
+    const landscape=createMeadowLandscape(),ground=landscape.group.getObjectByName('Meadow / detailed ground') as THREE.Mesh;
+    expect(landscape.group.getObjectByName('Meadow / fading footpath')).toBeUndefined();
+    expect((ground.material as THREE.Material).polygonOffset).toBe(false);
+    const positions=ground.geometry.getAttribute('position'),colours=ground.geometry.getAttribute('color'),earth=new THREE.Color(0xa1a075),painted:Array<[number,number]>=[];
+    for(let i=0;i<positions.count;i++){
+      const x=positions.getX(i),z=positions.getZ(i);
+      if(meadowPathBlend(x,z)>1-1e-7){painted.push([x,z]);expect(colours.getX(i)).toBeCloseTo(earth.r,5);expect(colours.getY(i)).toBeCloseTo(earth.g,5);expect(colours.getZ(i)).toBeCloseTo(earth.b,5);}
+    }
+    expect(painted.length).toBeGreaterThan(100);
+    for(const [x,z] of [meadowPathPoints()[2],[-8.5,-18],meadowPathPoints()[20]])expect(painted.some(p=>Math.hypot(p[0]-x,p[1]-z)<.5)).toBe(true);
+    const route=meadowPathPoints(),end=route[route.length-1],a=route.find(p=>p[1]===20)!,b=route.find(p=>p[1]===31)!;
+    expect(meadowPathBlend(...a)).toBeGreaterThan(meadowPathBlend(...b));
+    expect(meadowPathBlend(end[0],34)).toBe(0);
   });
   test('far continuation is cheap and disjoint from the detailed ground; focus bounds are deliberate',()=>{
     const landscape=createMeadowLandscape(),far=landscape.group.getObjectByName('Meadow / horizon continuation') as THREE.Mesh,near=landscape.group.getObjectByName('Meadow / detailed ground') as THREE.Mesh;
