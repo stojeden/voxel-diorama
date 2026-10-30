@@ -15,15 +15,29 @@ import { FrameSamples } from './FrameSamples';
 import { createServicePlace } from './ServicePlace';
 import { createSupermarketStudy } from './Supermarket';
 import { createTransitStudy } from './TransitStudy';
+import { createRailStudy } from './RailStudy';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail;
+if(isRail){
+  document.title='Miasto · Kolejka miejska B3';
+  document.getElementById('study-description')!.textContent='B3 · kolejka miejska, peron i kasa · biblioteka miejsc';
+  document.getElementById('view-garden')!.textContent='Stacja';
+  document.getElementById('view-street')!.textContent='Peron';
+  document.getElementById('view-medium')!.hidden=false;
+  document.getElementById('view-medium')!.textContent='Kasa';
+  document.getElementById('view-rear')!.textContent='Tory';
+  document.getElementById('places-link')!.textContent='Wiata i pętla →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=transit';
+}
 if(isTransit){
   document.title='Miasto · Wiata i pętla B3';
   document.getElementById('study-description')!.textContent='B3 · wiata, pasażerowie i pętla · biblioteka miejsc';
   document.getElementById('view-garden')!.textContent='Całość';
   document.getElementById('view-street')!.textContent='Z chodnika';
   document.getElementById('transit-variants')!.hidden=false;
+  document.getElementById('places-link')!.textContent='Kolejka miejska →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=rail';
 }
 if(isServices){
   document.title='Miasto · Pawilony usługowe B3';
@@ -76,13 +90,14 @@ let scaleStudy:ReturnType<typeof createScaleStudy>|null=null;
 let services:ReturnType<typeof createServicePlace>|null=null;
 let supermarket:ReturnType<typeof createSupermarketStudy>|null=null;
 let transit:ReturnType<typeof createTransitStudy>|null=null;
+let rail:ReturnType<typeof createRailStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
-  if(((isCourtyard||isScale||isServices||isSupermarket||isTransit)&&currentView==='street')||(isScale&&currentView==='medium'))return p.clone();
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit;
+  if(((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail)&&currentView==='street')||((isScale||isRail)&&currentView==='medium'))return p.clone();
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -134,6 +149,10 @@ if(isTransit){
   sun.position.set(-20,35,20);
   Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:150});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isRail){
+  sun.position.set(-24,42,28);
+  Object.assign(sun.shadow.camera,{left:-34,right:34,top:26,bottom:-26,far:170});sun.shadow.camera.updateProjectionMatrix();
+}
 const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(isScale?500:200,isScale?500:200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
 backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.64;backdrop.receiveShadow=true;scene.add(backdrop);
 const world=new THREE.Group();scene.add(world);
@@ -143,6 +162,7 @@ scaleStudy=isScale?createScaleStudy():null;
 services=isServices?createServicePlace():null;
 supermarket=isSupermarket?createSupermarketStudy():null;
 transit=isTransit?createTransitStudy():null;
+rail=isRail?createRailStudy():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
@@ -150,6 +170,7 @@ else if(scaleStudy)world.add(scaleStudy.group);
 else if(services)world.add(services.group);
 else if(supermarket)world.add(supermarket.group);
 else if(transit)world.add(transit.group);
+else if(rail)world.add(rail.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -167,17 +188,17 @@ const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=(isCourtyard||isScale||isServices||isSupermarket||isTransit)&&id==='street'?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail)&&id==='street')||(isRail&&id==='medium')?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit;
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-  center.y=services||supermarket||transit?1.7:4;
+  center.y=services||supermarket||transit||rail?1.7:4;
   const span=Math.max(size.x,size.z,15);
   poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.62,span*1.13)),t:center.clone()};
   if(courtyard||scaleStudy)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
@@ -185,6 +206,12 @@ function frameFamily(){
   if(courtyard||scaleStudy)poses.street={p:new THREE.Vector3(-15,1.8,6),t:new THREE.Vector3(-8.4,1.6,.41)};
   if(services)poses.street={p:new THREE.Vector3(0,1.8,9),t:new THREE.Vector3(0,1.7,-1)};
   if(supermarket)poses.street={p:new THREE.Vector3(0,1.8,4.8),t:new THREE.Vector3(0,1.7,-4)};
+  if(rail){
+    const view=rail.getStreetView();
+    poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
+    poses.medium={p:new THREE.Vector3(11,1.85,18),t:new THREE.Vector3(6.5,1.7,12.5)};
+    poses.garden={p:center.clone().add(new THREE.Vector3(span*.65,span*.63,span*.9)),t:center.clone()};
+  }
   if(transit){
     const view=transit.getStreetView();
     poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
@@ -238,7 +265,7 @@ const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);
+  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();

@@ -3,7 +3,8 @@
 Status: podwórko i estetyka zaakceptowane przez Piotra; próba skali działa lokalnie,
 bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej mapy
 przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket są
-w podglądzie, wiata i pętla autobusowa czekają na odbiór autora.**
+w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyldu.
+Powstaje model przystanku kolejki miejskiej.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -300,7 +301,53 @@ Oględziny 1100 × 853 oraz 390 × 844: oba warianty i kadry działają,
 brak poziomego przepełnienia, jeden canvas, brak błędów/ostrzeżeń konsoli
 i nakładki błędu. To kontrola rozmiaru ekranu, nie test fizycznego telefonu.
 Entry produktu nadal `index-vUnzvOvy.js`; produkcyjne wiaty i ruch nietknięte.
-Ocena estetyczna autora oraz integracja z mapą pozostają otwarte.
+Autor zaakceptował estetykę po korekcie drzwi autobusu i proporcji szyldu
+(`0ce169b`). Sylwetki ludzi celowo zostają do wspólnej poprawy na końcu:
+proporcje, pozy, ubrania i animacje. Obecnie są odniesieniem skali.
+Integracja z mapą pozostaje otwarta.
+
+### 5d. Przystanek kolejki miejskiej — bieżący zakres
+
+Decyzja autora 2026-10-30: następny model biblioteki to kolejka miejska,
+peron z pasażerami i mała kasa biletowa. Zachowujemy styl B3, jeden przystanek
+Osiedla Słonecznego i możliwość dalszego przedłużenia torów między dzielnicami.
+Model nie ustala nowej geografii całej mapy.
+
+- Jeden boczny peron, zadaszenie, ławki, rozkład i oznaczenie stacji.
+- Dwuczłonowa kolejka jako statyczny wzorzec transportu, nie dalekobieżny pociąg.
+- Kasa od strony osiedla: wejście dla obsługi, okienko i miejsce dla kupującego.
+- Dojście od strony osiedla i rampa, bez prowadzenia pieszych przez tor.
+- Drzwi zgodne z poziomem peronu; koła, wózki i drzwi bez wzajemnych kolizji.
+- Ludzie stoją/siedzą na właściwej powierzchni; przejście wzdłuż peronu wolne.
+- Roślinność poza dojściami, rampą i torowiskiem; brak nakładających się płaszczyzn.
+
+Podgląd: http://127.0.0.1:4190/art-lab.html?study=rail.
+Nie podłączamy jeszcze ruchu, wymiany pasażerów, sprzedaży biletów ani produkcji.
+Odbiór wizualny, kontrola geometrii i docelowa integracja to osobne kroki.
+
+Wykonany model: teren pokazowy 56 × 26 m, peron 48 × 7 m na wysokości 75 cm,
+zadaszenie około 29 m. Dwa człony po 15,5 m, cztery wejścia od strony peronu,
+odstęp progu od krawędzi 10 cm; koła na szynach, pantografy i prosta sieć trakcyjna.
+Na peronie pięć osób stojących i dwie siedzące; przy kasie klient i kasjer.
+Pasażer przy dolnym podejściu stoi na płaskim placu, nie przecina pochylni.
+Kasa 6 × 4 m ma rzeczywisty otwór okienny i przeszklone okienko.
+Rampa 2,4 × 9 m łączy plac z peronem; poręcze pozostają poza wolnym przejściem.
+To proporcje studium, nie projekt budowlany ani certyfikacja dostępności.
+
+Kadry: Stacja / Peron / Kasa / Tory / Z góry. Obejrzano 1100 × 853 i 390 × 844;
+jeden canvas, brak poziomego przepełnienia, nakładki błędu i błędów konsoli.
+Emulacja rozmiaru nie jest dowodem działania na fizycznym telefonie ani
+wydajności pełnego osiedla. Autor odbiera wygląd przed osadzaniem na mapie.
+
+Kontrola końcowa: 82/82 testy laboratorium (9 kolejki), typecheck i oba buildy
+przechodzą. Testy mierzą rzeczywiste obwiednie pasażerów, kół i szyn; sprawdzają
+drzwi, podłogi wagonów, ławki, przejście między członami i wolne dojścia.
+Powierzchnia rampy trafiana promieniem w 63 punktach, z poprawną stroną geometrii
+i ciągłością podestów. Usunięto 14 współpłaszczyznowych styków różnych materiałów;
+regresja nie obejmuje niewidocznych spodów w gruncie ani złączy tego samego materiału.
+Entry produktu pozostaje `index-vUnzvOvy.js`; model nie wchodzi do zwykłego buildu.
+Osobny pakiet laboratorium nadal zgłasza ostrzeżenie wielkości >500 kB,
+bez podnoszenia limitów i bez przypisywania mu dowodu wydajności produkcyjnej.
 
 ## 6. Życie miasta i końcowy odbiór
 
@@ -312,8 +359,7 @@ Ocena estetyczna autora oraz integracja z mapą pozostają otwarte.
 
 ## Bieżący następny krok
 
-Odebrać modele usług, supermarketu oraz komunikacji autobusowej (5a–5c),
-następnie przygotować przystanek kolejki miejskiej jako kolejne miejsce
-z biblioteki. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+Odebrać przystanek kolejki miejskiej (5d), następnie uzgodnić następny model
+z biblioteki (szkoła i boisko). Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.

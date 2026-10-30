@@ -79,7 +79,22 @@ dla geometrii i kontroli przestrzennych. Pętla sprawdzana jest z obwiednią aut
 nie tylko jego środkiem; nie oznacza to jeszcze działającej trasy w mieście.
 Odbiór techniczny tej porcji: 72/72 testy art-lab, typecheck i build produktu.
 Oba warianty obejrzane przy 1100 × 853 i 390 × 844, bez przepełnienia poziomego
-i błędów konsoli; jeden canvas. Fizyczny telefon i odbiór autora pozostają otwarte.
+i błędów konsoli; jeden canvas. Fizyczny telefon pozostaje otwarty.
+Autor zaakceptował wiatę po korekcie drzwi i szyldu (`0ce169b`); ludzie zostają
+do wspólnego etapu poprawy sylwetek i animacji na końcu prac.
+
+Kolejka miejska:
+http://127.0.0.1:4190/art-lab.html?study=rail — osobny model przystanku
+Osiedle Słoneczne z dwuczłonowym składem, bocznym peronem, zadaszeniem,
+pasażerami i małą kasą. Dojście oraz rampa są od strony osiedla, bez przejścia
+przez tory. To statyczne studium miejsca i skali; bez jazdy, wymiany pasażerów,
+sprzedaży biletów ani zmiany pociągu w produkcie. `createRailStation()` pozwala
+osadzić infrastrukturę bez kafla pokazowego, `createRailTrain()` eksportuje skład,
+a `createRailStudy()` dodaje poglądowe otoczenie. Styl pozostaje wspólny z B3.
+Kontrola: 82/82 testy laboratorium, w tym 9 kolejki; typecheck i oba buildy.
+Kadry Stacja/Peron/Kasa/Tory/Z góry oraz ręczny obrót sprawdzone w przeglądarce,
+także przy 390 × 844. Jeden canvas, brak błędów konsoli i przepełnienia poziomego.
+To nadal model do odbioru autora, nie integracja transportu ani test telefonu.
 
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
