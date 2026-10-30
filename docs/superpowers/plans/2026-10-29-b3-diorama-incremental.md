@@ -10,6 +10,11 @@ Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
 Nie tworzymy alternatywnego stylu ani kolejnych obrazków koncepcyjnych.
 
+Zasada oznaczeń autora: szyldy nie są obowiązkową dekoracją modeli. Nazwy sklepów
+i potrzebne informacje orientacyjne mają sens; wieża RTV pozostaje całkowicie
+bez szyldu i tablicy nad wejściem. Nie usuwamy automatycznie przydatnych oznaczeń
+przystanków ani innych miejsc — oceniamy ich funkcję, zamiast dodawać je wszędzie.
+
 ## Zasady i oszczędność pracy
 
 - Jeden zamknięty zakres na porcję pracy: zmiana, rzeczy do zachowania, dowód
@@ -401,7 +406,7 @@ Korekta autora podczas podglądu: wieża jest starsza od osiedla. Powstała jesz
 na otwartym terenie, a zabudowa z końca lat 70./początku 80. otoczyła ją później.
 Język obiektu: europejska infrastruktura nadawcza XX wieku, roboczo lata 60.–70.,
 nie nowa atrakcja turystyczna. Matowy beton, stalowe pomosty i anteny,
-techniczne zaplecze i skromne oznakowanie „STACJA RTV”. Głowica pozostaje
+techniczne zaplecze, bez szyldu. Głowica pozostaje
 elementem sylwetki; nie deklarujemy w niej restauracji ani tarasu dla zwiedzających.
 Kolejność urbanistyczna i wiek są założeniem fikcyjnego Miasta, nie datowaniem
 rzeczywistej wieży. Nie dodajemy futurystycznych LED-ów ani losowych zniszczeń.

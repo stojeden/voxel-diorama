@@ -7,7 +7,7 @@ const overlaps=(a:THREE.Box3,b:THREE.Box3)=>Math.min(a.max.x,b.max.x)-Math.max(a
 
 describe('B3 symbolic broadcast tower',()=>{
   test('actual shaft and crown form a slender human-scaled landmark',()=>{
-    const tower=createBroadcastTower(false);tower.updateMatrixWorld(true);
+    const tower=createBroadcastTower();tower.updateMatrixWorld(true);
     const bounds=new THREE.Box3().setFromObject(tower),shaft=new THREE.Box3().setFromObject(tower.getObjectByName('Tower / shaft')!);
     expect(bounds.max.y).toBeCloseTo(TOWER.height,4);expect(bounds.min.y).toBeGreaterThan(-.1);
     expect(shaft.max.y-shaft.min.y).toBeGreaterThan(40);
@@ -16,7 +16,7 @@ describe('B3 symbolic broadcast tower',()=>{
     expect(glass.min.y).toBeGreaterThan(40);expect(glass.max.x-glass.min.x).toBeGreaterThan(12);
   });
   test('glazed crown is the first visible shell along radial views, not hidden inside a sphere',()=>{
-    const tower=createBroadcastTower(false);tower.updateMatrixWorld(true);
+    const tower=createBroadcastTower();tower.updateMatrixWorld(true);
     const glass=tower.getObjectByName('Tower / pod-glass')!,bounds=new THREE.Box3().setFromObject(glass),y=(bounds.min.y+bounds.max.y)/2;
     let visible=0;
     for(let i=0;i<24;i++){
@@ -30,7 +30,7 @@ describe('B3 symbolic broadcast tower',()=>{
   test('lathed crown bands join at their actual profile endpoints and connect shaft to aerial',()=>{
     const profiles=towerProfiles();expect(profiles).toHaveLength(3);
     for(let i=1;i<profiles.length;i++)expect(profiles[i-1].points[profiles[i-1].points.length-1]).toEqual(profiles[i].points[0]);
-    const tower=createBroadcastTower(false);tower.updateMatrixWorld(true);
+    const tower=createBroadcastTower();tower.updateMatrixWorld(true);
     const shaft=new THREE.Box3().setFromObject(tower.getObjectByName('Tower / shaft')!),lower=new THREE.Box3().setFromObject(tower.getObjectByName('Tower / pod-lower')!),upper=new THREE.Box3().setFromObject(tower.getObjectByName('Tower / pod-upper')!);
     expect(shaft.max.y).toBeGreaterThan(lower.min.y);
     const carrier=tower.getObjectByName('Tower / aerial lattice')!;expect(carrier).toBeDefined();
@@ -69,14 +69,14 @@ describe('B3 symbolic broadcast tower',()=>{
     expect(paving.some(p=>p.min.x<=gate.min.x&&p.max.x>=gate.max.x&&p.min.z<=gate.min.z&&p.max.z>=gate.max.z)).toBe(true);
   });
   test('people stand on paving and planting stays outside walking and service footprints',()=>{
-    const study=createTowerStudy(false);study.group.updateMatrixWorld(true);const paving=towerPaving().map(boundsOf),people=study.group.getObjectByName('Tower / ludzie')!;
+    const study=createTowerStudy();study.group.updateMatrixWorld(true);const paving=towerPaving().map(boundsOf),people=study.group.getObjectByName('Tower / ludzie')!;
     expect(people.children).toHaveLength(3);
     for(const person of people.children){const b=new THREE.Box3().setFromObject(person),under=paving.filter(p=>person.position.x>=p.min.x&&person.position.x<=p.max.x&&person.position.z>=p.min.z&&person.position.z<=p.max.z);expect(under.length).toBeGreaterThan(0);expect(b.min.y).toBeCloseTo(Math.max(...under.map(p=>p.max.y)),5);expect(b.max.y-b.min.y).toBeCloseTo(1.75,4);}
     for(const p of towerPaving())expect(canPlantTower(p.x,p.z,.3)).toBe(false);
     let plants=0;study.group.traverse(o=>{if(o.userData.planting)for(const p of o.userData.planting as {x:number;z:number;radius:number}[]){plants++;const b=new THREE.Box3(new THREE.Vector3(p.x-p.radius,0,p.z-p.radius),new THREE.Vector3(p.x+p.radius,1,p.z+p.radius));for(const walk of paving)expect(overlaps(b,walk)).toBe(false);}});expect(plants).toBeGreaterThan(0);
   });
   test('obstruction lights use emissive geometry attached to the crown or aerial, not extra lights',()=>{
-    const tower=createBroadcastTower(false);tower.updateMatrixWorld(true);const lights=tower.getObjectByName('Tower / obstruction lights')!;
+    const tower=createBroadcastTower();tower.updateMatrixWorld(true);const lights=tower.getObjectByName('Tower / obstruction lights')!;
     expect(lights.children).toHaveLength(5);let pointLights=0;tower.traverse(o=>{if(o instanceof THREE.PointLight)pointLights++;});expect(pointLights).toBe(0);
     const material=tower.userData.beaconMaterial as THREE.MeshStandardMaterial;expect(material.emissive.getHex()).not.toBe(0);expect(material.emissiveIntensity).toBeGreaterThan(0);
     const supports=tower.children.filter(o=>o instanceof THREE.Mesh&&(o.name==='Tower / aerial'||o.geometry instanceof THREE.TorusGeometry)) as THREE.Mesh[];
@@ -92,14 +92,26 @@ describe('B3 symbolic broadcast tower',()=>{
     expect(ray.intersectObject(tower,true)[0].object).toBe(highest);
     const radial=new THREE.Raycaster(new THREE.Vector3(2,highest.position.y,0),new THREE.Vector3(-1,0,0),0,3);
     expect(radial.intersectObject(tower,true)[0].object).toBe(highest);
-    const study=createTowerStudy(false);study.update(2);expect(Number.isFinite((study.group.children.find(o=>o.name==='B3 / wieża Miasta do osadzenia')!.userData.beaconMaterial as THREE.MeshStandardMaterial).emissiveIntensity)).toBe(true);
+    const study=createTowerStudy();study.update(2);expect(Number.isFinite((study.group.children.find(o=>o.name==='B3 / wieża Miasta do osadzenia')!.userData.beaconMaterial as THREE.MeshStandardMaterial).emissiveIntensity)).toBe(true);
   });
   test('reusable tower has no terrain and every rendered position and normal remains finite',()=>{
-    const tower=createBroadcastTower(false);tower.updateMatrixWorld(true);expect(tower.getObjectByName('Tower / shaft')).toBeDefined();
+    const tower=createBroadcastTower();tower.updateMatrixWorld(true);expect(tower.getObjectByName('Tower / shaft')).toBeDefined();
     const reusable=new THREE.Box3().setFromObject(tower);expect(reusable.min.y).toBeGreaterThan(-.1);expect(reusable.getSize(new THREE.Vector3()).z).toBeLessThan(30);
-    const study=createTowerStudy(false);study.group.updateMatrixWorld(true);const b=study.getBounds();expect(b.getSize(new THREE.Vector3()).x).toBeCloseTo(TOWER.tile.w,4);
+    const study=createTowerStudy();study.group.updateMatrixWorld(true);const b=study.getBounds();expect(b.getSize(new THREE.Vector3()).x).toBeCloseTo(TOWER.tile.w,4);
     study.group.traverse(o=>{if(o instanceof THREE.Mesh)for(const name of ['position','normal']){const a=o.geometry.getAttribute(name);expect(a).toBeDefined();for(let i=0;i<a.count;i++)expect(Number.isFinite(a.getX(i)+a.getY(i)+a.getZ(i)),`${o.name}/${name}`).toBe(true);}});
     expect(study.getStreetView().p.every(Number.isFinite)).toBe(true);expect(study.getCrownView().p.every(Number.isFinite)).toBe(true);
+  });
+  test('default tower is sign-free and creates no canvas textures',()=>{
+    expect(towerParts().some(p=>p.name.includes('sign'))).toBe(false);
+    // Running the default factory in Node also guards against reintroducing
+    // a hidden document/canvas dependency merely to draw a label.
+    const study=createTowerStudy();
+    study.group.traverse(o=>{
+      expect(o.name.toLowerCase().includes('sign')).toBe(false);
+      if(o instanceof THREE.Mesh)for(const material of Array.isArray(o.material)?o.material:[o.material]){
+        for(const value of Object.values(material))expect(value instanceof THREE.CanvasTexture).toBe(false);
+      }
+    });
   });
 });
 

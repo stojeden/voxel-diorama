@@ -118,6 +118,8 @@ Założenie autora: to infrastruktura nadawcza lat 60.–70., postawiona na polu
 przed późniejszym osiedlem. Matowy beton, stalowe pomosty i techniczna iglica,
 nie nowa atrakcja turystyczna. Chronologia fikcyjna, bez deklarowania repliki
 konkretnej wieży; bez kosztownego, losowego postarzania całego materiału.
+Wieża bez szyldu i tablicy nad wejściem. Oznaczenia w bibliotece mają uzasadniać
+się funkcją (np. nazwa sklepu lub przystanku), nie być domyślną dekoracją.
 `createBroadcastTower()` eksportuje model bez kafla, `createTowerStudy()` dodaje
 dojścia, zaplecze techniczne i teren pokazowy. Nie zmienia produkcyjnej wieży
 ani jej zachowania w Cyberpunku. Nie dodaje działającej windy i wnętrz głowicy.

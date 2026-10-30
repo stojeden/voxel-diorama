@@ -36,7 +36,6 @@ export function towerParts(){
   }
   add('entry-canopy','roof',0,3.05,3.3,4.5,.16,2.8);
   for(const x of [-2,2])add('entry-post','olive',x,1.505,4.4,.1,2.93,.1);
-  add('entry-sign-board','green',0,3.43,2.4,4.2,.4,.1);
   // Service fence separates the equipment yard from the staff entrance approach.
   for(const x of [5.3,14.7]){
     for(let z=-8;z<=3;z+=1.8)add('fence-post','olive',x,1.09,z,.06,2.1,.06);
@@ -78,17 +77,8 @@ function rod(group:THREE.Group,a:THREE.Vector3,b:THREE.Vector3,r:number,finish:A
 function ring(group:THREE.Group,radius:number,y:number,tube:number,finish:ArtFinish){
   const mesh=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,6,32),getArtMaterials()[finish]);mesh.rotation.x=Math.PI/2;mesh.position.y=y;mesh.castShadow=true;group.add(mesh);return mesh;
 }
-function sign(text:string,w:number,h:number){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=Math.round(1024*h/w);const ctx=canvas.getContext('2d')!;
-  ctx.fillStyle='#386958';ctx.fillRect(0,0,canvas.width,canvas.height);let size=Math.floor(canvas.height*.6);ctx.font=`600 ${size}px sans-serif`;
-  if(ctx.measureText(text).width>950){size=Math.floor(size*950/ctx.measureText(text).width);ctx.font=`600 ${size}px sans-serif`;}
-  ctx.fillStyle='#f4e8c6';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,512,canvas.height/2);
-  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.9}));
-}
-
 /** Independent landmark. Inspired by broadcast-tower typologies, not a scale replica. */
-export function createBroadcastTower(withSigns=true){
+export function createBroadcastTower(){
   const group=new THREE.Group();group.name='B3 / wieża Miasta do osadzenia';const m=getArtMaterials();
   // This station predates the estate: local finishes must not recolour the approved buildings.
   const rawConcrete=new THREE.MeshStandardMaterial({color:0xb8b5a8,roughness:.98});
@@ -138,7 +128,6 @@ export function createBroadcastTower(withSigns=true){
     const light=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),beaconMaterial);light.position.set(x,y,z);beacons.add(light);
   }
   group.add(beacons);boxes(towerParts(),group);
-  if(withSigns){const name=sign('STACJA RTV',4,.32);name.position.set(0,3.43,2.456);group.add(name);}
   group.userData.beaconMaterial=beaconMaterial;group.userData.entrances=towerEntrances();return group;
 }
 export function canPlantTower(x:number,z:number,radius:number){
@@ -146,10 +135,10 @@ export function canPlantTower(x:number,z:number,radius:number){
   const s=TOWER.service,obstacles=[...towerPaving(),part('service','cream',s.x,0,s.z,s.w,0,s.d)];
   return obstacles.every(p=>Math.hypot(Math.max(p.x-p.w/2-x,0,x-p.x-p.w/2),Math.max(p.z-p.d/2-z,0,z-p.z-p.d/2))>radius+.2);
 }
-export function createTowerStudy(withSigns=true){
+export function createTowerStudy(){
   const group=new THREE.Group();group.name='B3 / wieża RTV';
   const base=new THREE.Mesh(new RoundedBoxGeometry(48,.6,40,2,.12),new THREE.MeshStandardMaterial({color:0x84944f,roughness:1}));base.position.y=-.32;base.receiveShadow=true;group.add(base);
-  boxes(towerPaving(),group);const tower=createBroadcastTower(withSigns);group.add(tower);
+  boxes(towerPaving(),group);const tower=createBroadcastTower();group.add(tower);
   const people=createScalePeople([{x:-.9,z:5.6,heading:Math.PI,floorY:.04},{x:.9,z:8.6,heading:0,floorY:.04},{x:10,z:5.5,heading:Math.PI,floorY:.04}]);people.name='Tower / ludzie';group.add(people);
   const greenery=createGreenery({trees:[{x:-13,z:9,h:7.1,r:1.8},{x:-15,z:-10,h:7.5,r:1.8},{x:19,z:9,h:6.4,r:1.6},{x:-12,z:16,h:6.3,r:1.7}],clusters:[[-13,4],[-14,15],[18,15],[-10,-12]],patchCentres:[],hedges:[],canPlant:canPlantTower});group.add(greenery.group);
   return {group,update(t:number){greenery.update(t);(tower.userData.beaconMaterial as THREE.MeshStandardMaterial).emissiveIntensity=.45+.35*(.5+.5*Math.sin(t*1.6));},
