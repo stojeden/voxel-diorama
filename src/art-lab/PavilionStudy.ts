@@ -112,6 +112,10 @@ export function pavilionParts():PavilionPart[]{
   for(let x=-24.05;x<=-9.3;x+=.85)add('gallery-baluster','club','railing','steel',x,4.245,6.13,.045,1.05,.045);
   add('gallery-handrail','club','railing','steel',-16.6,4.77,6.13,15.2,.07,.07);
   for(const x of [-26.43,-9.07]){add('gallery-end-rail','club','railing','steel',x,4.77,5.1,.07,.07,2.2);for(const z of [4.1,5.1])add('gallery-end-post','club','railing','steel',x,4.245,z,.05,1.05,.05);}
+  // The gallery extends west of the building. Its back edge is exposed too:
+  // return the guard to the wall, without closing the stair arrival opposite it.
+  add('gallery-return-rail','club','railing','steel',-24.67,4.77,4.035,3.52,.07,.07);
+  for(const x of [-26.43,-25.73,-25.03,-24.33,-23.63,-22.93])add('gallery-return-post','club','railing','steel',x,4.245,4.035,.05,1.05,.05);
   // Clear reception and waiting area; no treatment rooms on public display.
   add('reception','clinic','furniture','blue',-12.3,.67,1.15,3,1.1,.75);
   add('reception-top','clinic','furniture','wood',-12.3,1.27,1.15,3.1,.1,.85);

@@ -73,6 +73,27 @@ describe('B3 all-in-one clinic and service pavilion',()=>{
     const canopy=bounds(parts.find(p=>p.name==='retail-canopy')!);expect(canopy.min.y-PAVILION.floorY).toBeGreaterThan(2.4);
     for(const sign of parts.filter(p=>p.role==='sign'))expect(bounds(sign).min.y).toBeGreaterThan(canopy.max.y+.05+(sign.unit==='club'?3.6:0));
   });
+  test('every exposed gallery edge is guarded except the intentional stair arrival',()=>{
+    const parts=pavilionParts(),gallery=bounds(parts.find(p=>p.name==='gallery-slab')!),top=gallery.max.y;
+    const rails=parts.filter(p=>p.role==='railing'&&!p.name.startsWith('stair-')).map(p=>({p,b:bounds(p)}));
+    const guarded=(x:number,z:number)=>rails.some(({b})=>b.min.y>=top+.9&&b.max.y>=top+1&&x>=b.min.x-.001&&x<=b.max.x+.001&&z>=b.min.z-.001&&z<=b.max.z+.001);
+    // Sample the real guard centre-lines along the full exposed perimeter.
+    // The rear of the gallery beside the building itself is protected by walls.
+    for(let x=gallery.min.x+.07;x<=-23.001;x+=.1)expect(guarded(x,gallery.min.z+.035),`rear edge ${x}`).toBe(true);
+    for(let z=gallery.min.z+.07;z<=gallery.max.z-.07;z+=.1){
+      expect(guarded(gallery.min.x+.07,z),`west edge ${z}`).toBe(true);
+      expect(guarded(gallery.max.x-.07,z),`east edge ${z}`).toBe(true);
+    }
+    const stairRight=PAVILION.stairs.x+PAVILION.stairs.width/2;
+    for(let x=stairRight+.1;x<=gallery.max.x-.07;x+=.1)expect(guarded(x,gallery.max.z-.07),`front edge ${x}`).toBe(true);
+    const arrival=new THREE.Box3(new THREE.Vector3(PAVILION.stairs.x-.9,top+.01,gallery.max.z-.4),new THREE.Vector3(PAVILION.stairs.x+.9,top+2,gallery.max.z+.4));
+    for(const {p,b}of rails)expect(overlap(arrival,b),p.name).toBe(false);
+    const returns=parts.filter(p=>p.name==='gallery-return-post');expect(returns.length).toBeGreaterThan(2);
+    for(const post of returns)expect(bounds(post).min.y).toBeCloseTo(top,6);
+    const rail=bounds(parts.find(p=>p.name==='gallery-return-rail')!);
+    expect(rail.max.x).toBeGreaterThanOrEqual(PAVILION.clinic.minX);
+    expect(rail.min.z).toBeCloseTo(PAVILION.front,6);
+  });
   test('stock sits on the corresponding furniture and remains inside its retail bay',()=>{
     const parts=pavilionParts();
     for(const [name,support]of [['medicine-box','stock-shelf'],['newspaper','stock-shelf'],['toy-box','stock-shelf'],['detergent-bottle','stock-shelf'],['produce-crate','stock-shelf'],['produce-fruit','produce-crate'],['outdoor-fruit','outdoor-crate'],['teddy-body','counter-top']] as const){
