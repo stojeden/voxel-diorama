@@ -4,7 +4,7 @@ Status: podwórko i estetyka zaakceptowane przez Piotra; próba skali działa lo
 bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej mapy
 przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket są
 w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyldu.
-Kolejka miejska zaakceptowana; powstaje szkoła z salą gimnastyczną i boiskiem.**
+Kolejka miejska i szkoła zaakceptowane; powstaje symboliczna wieża RTV.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -389,6 +389,50 @@ samego materiału. Obejrzano widoki Szkoła/Wejście/Boisko/Łącznik/Z góry,
 Pakiet produktu pozostaje `index-vUnzvOvy.js`; niezależny pakiet laboratorium
 nadal ma ostrzeżenie >500 kB. Telefon fizyczny, pełna mapa i odbiór autora otwarte.
 
+### 5f. Wieża RTV — symbol Miasta
+
+Decyzja autora 2026-10-30: najpierw wieża, przed ciepłownią. Inspiracje:
+poznańskie wieże RTV i berlińska Fernsehturm; cel to ładna, symboliczna dominanta,
+nie wierna rekonstrukcja konkretnego obiektu. Proponowany model własny B3:
+smukły betonowy trzon, obła fasetowana głowica z pasem szkła, iglica i oszczędnie
+rozmieszczone anteny. Ciepła paleta wspólna z osiedlem, nie fotorealny srebrny model.
+
+Korekta autora podczas podglądu: wieża jest starsza od osiedla. Powstała jeszcze
+na otwartym terenie, a zabudowa z końca lat 70./początku 80. otoczyła ją później.
+Język obiektu: europejska infrastruktura nadawcza XX wieku, roboczo lata 60.–70.,
+nie nowa atrakcja turystyczna. Matowy beton, stalowe pomosty i anteny,
+techniczne zaplecze i skromne oznakowanie „STACJA RTV”. Głowica pozostaje
+elementem sylwetki; nie deklarujemy w niej restauracji ani tarasu dla zwiedzających.
+Kolejność urbanistyczna i wiek są założeniem fikcyjnego Miasta, nie datowaniem
+rzeczywistej wieży. Nie dodajemy futurystycznych LED-ów ani losowych zniszczeń.
+
+Punkt odniesienia sylwetki: [oficjalny opis berlińskiej wieży](https://www.berlin.de/en/attractions-and-sights/3560707-3104052-berlin-tv-tower.en.html).
+Nie przypisujemy modelowi rzeczywistych wymiarów, programu ani historii zabytku.
+
+Osobny podgląd: http://127.0.0.1:4190/art-lab.html?study=tower.
+Wejście i ludzie przy podstawie pokazują skalę; zaplecze techniczne i dojazd
+mają sens przestrzenny. Bez lokowania w zatwierdzonej geografii, ruchu windy,
+wnętrza restauracji ani nowego trybu pogodowego/Cyberpunk. Lampki przeszkodowe
+mogą być geometrią emisyjną bez dokładania kosztownych świateł punktowych.
+
+Wykonano model około 66 m (66,2 m do szczytu lampki), trzon do 44 m,
+głowicę z oddzielnymi powierzchniami dolną, szklaną i górną. Dolna część anteny
+to stalowa kratownica 52–60 m, wyżej trzy pasowane sekcje do 66 m i odsłonięta
+lampka. Lokalne materiały betonu, szkła i stali nie zmieniają palety innych modeli.
+Teren pokazowy 48 × 40 m: piesze dojście, ławki, pawilon, brama i dojazd obsługi.
+Nie oznacza to udostępnienia głowicy turystom ani wyboru docelowego miejsca w B3.
+
+Kontrole: 99/99 testów laboratorium (8 wieży), typecheck i oba buildy przechodzą.
+Testy obejmują rzeczywistą widoczność pasa szkła promieniami, ciągłość trzonu,
+głowicy, kratownicy i anteny, odsłonięcie lampki z góry i z boku, skalę wejść,
+drożność dojść/bramy, kontakt stóp z nawierzchnią i poprawność geometrii.
+Obejrzano panoramę, podstawę, głowicę i zaplecze przy 1507 × 954 oraz 390 × 844;
+jeden canvas, brak błędów konsoli, nakładki błędów i poziomego przepełnienia.
+Po restarcie aplikacji uruchomiono ponownie lokalny serwer; podgląd działa.
+Pakiet produktu nadal `index-vUnzvOvy.js`; laboratorium nadal zgłasza ostrzeżenie
+>500 kB. Bez zmian limitów, produkcji i domyślnego świata. Odbiór autora,
+fizyczny telefon i wydajność całej mapy pozostają otwarte.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -399,7 +443,7 @@ nadal ma ostrzeżenie >500 kB. Telefon fizyczny, pełna mapa i odbiór autora ot
 
 ## Bieżący następny krok
 
-Odebrać szkołę z boiskiem (5e), następnie uzgodnić kolejne miejsce
-z biblioteki. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+Odebrać wieżę RTV (5f), następnie ciepłownia i jezioro/park jako kolejne porcje
+biblioteki po uzgodnieniu. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.

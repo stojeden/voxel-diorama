@@ -17,9 +17,21 @@ import { createSupermarketStudy } from './Supermarket';
 import { createTransitStudy } from './TransitStudy';
 import { createRailStudy } from './RailStudy';
 import { createSchoolStudy } from './SchoolStudy';
+import { createTowerStudy } from './TowerStudy';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower;
+if(isTower){
+  document.title='Miasto · Wieża RTV B3';
+  document.getElementById('study-description')!.textContent='B3 · wieża RTV · symbol Miasta';
+  document.getElementById('view-garden')!.textContent='Wieża';
+  document.getElementById('view-street')!.textContent='Wejście';
+  document.getElementById('view-medium')!.hidden=false;
+  document.getElementById('view-medium')!.textContent='Głowica';
+  document.getElementById('view-rear')!.textContent='Zaplecze';
+  document.getElementById('places-link')!.textContent='Szkoła i boisko →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=school';
+}
 if(isSchool){
   document.title='Miasto · Szkoła B3';
   document.getElementById('study-description')!.textContent='B3 · szkoła, sala gimnastyczna i boisko · biblioteka miejsc';
@@ -28,8 +40,8 @@ if(isSchool){
   document.getElementById('view-medium')!.hidden=false;
   document.getElementById('view-medium')!.textContent='Boisko';
   document.getElementById('view-rear')!.textContent='Łącznik';
-  document.getElementById('places-link')!.textContent='Kolejka miejska →';
-  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=rail';
+  document.getElementById('places-link')!.textContent='Wieża RTV →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=tower';
 }
 if(isRail){
   document.title='Miasto · Kolejka miejska B3';
@@ -104,13 +116,14 @@ let supermarket:ReturnType<typeof createSupermarketStudy>|null=null;
 let transit:ReturnType<typeof createTransitStudy>|null=null;
 let rail:ReturnType<typeof createRailStudy>|null=null;
 let school:ReturnType<typeof createSchoolStudy>|null=null;
+let tower:ReturnType<typeof createTowerStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
-  if(((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool)&&currentView==='street')||((isScale||isRail||isSchool)&&currentView==='medium')||(isSchool&&currentView==='rear'))return p.clone();
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school;
+  if(((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower)&&currentView==='street')||((isScale||isRail||isSchool||isTower)&&currentView==='medium')||((isSchool||isTower)&&currentView==='rear'))return p.clone();
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -170,6 +183,10 @@ if(isSchool){
   sun.position.set(-32,58,36);
   Object.assign(sun.shadow.camera,{left:-48,right:48,top:42,bottom:-42,far:210});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isTower){
+  sun.position.set(-35,100,40);sun.target.position.set(0,25,0);scene.add(sun.target);
+  Object.assign(sun.shadow.camera,{left:-45,right:45,top:55,bottom:-45,far:240});sun.shadow.camera.updateProjectionMatrix();
+}
 const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(isScale?500:200,isScale?500:200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
 backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.64;backdrop.receiveShadow=true;scene.add(backdrop);
 const world=new THREE.Group();scene.add(world);
@@ -181,6 +198,7 @@ supermarket=isSupermarket?createSupermarketStudy():null;
 transit=isTransit?createTransitStudy():null;
 rail=isRail?createRailStudy():null;
 school=isSchool?createSchoolStudy():null;
+tower=isTower?createTowerStudy():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
@@ -190,6 +208,7 @@ else if(supermarket)world.add(supermarket.group);
 else if(transit)world.add(transit.group);
 else if(rail)world.add(rail.group);
 else if(school)world.add(school.group);
+else if(tower)world.add(tower.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -207,17 +226,17 @@ const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool)&&id==='street')||((isRail||isSchool)&&id==='medium')||(isSchool&&id==='rear')?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=((isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower)&&id==='street')||((isRail||isSchool||isTower)&&id==='medium')||((isSchool||isTower)&&id==='rear')?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school;
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-  center.y=services||supermarket||transit||rail?1.7:4;
+  if(!tower)center.y=services||supermarket||transit||rail?1.7:4;
   const span=Math.max(size.x,size.z,15);
   poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.62,span*1.13)),t:center.clone()};
   if(courtyard||scaleStudy)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
@@ -237,6 +256,12 @@ function frameFamily(){
     poses.medium={p:new THREE.Vector3(41,11,22),t:new THREE.Vector3(19,1.2,13)};
     poses.garden={p:center.clone().add(new THREE.Vector3(span*.82,span*.68,span*1.05)),t:center.clone()};
   }
+  if(tower){
+    const view=tower.getStreetView(),crown=tower.getCrownView();
+    poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
+    poses.medium={p:new THREE.Vector3(...crown.p),t:new THREE.Vector3(...crown.t)};
+    poses.garden={p:center.clone().add(new THREE.Vector3(span*.9,span*.35,span*1.25)),t:center.clone()};
+  }
   if(transit){
     const view=transit.getStreetView();
     poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
@@ -245,6 +270,7 @@ function frameFamily(){
   }
   poses.rear={p:center.clone().add(new THREE.Vector3(-span*.85,span*.62,-span*1.13)),t:center.clone()};
   if(school)poses.rear={p:new THREE.Vector3(14.5,2.05,1),t:new THREE.Vector3(14.5,1.9,-11)};
+  if(tower)poses.rear={p:new THREE.Vector3(7,2.1,10),t:new THREE.Vector3(10,1.8,-3)};
   if(transit){
     const approach=poses.garden.p.clone().sub(center);
     poses.rear={p:center.clone().add(new THREE.Vector3(-approach.x,approach.y,-approach.z)),t:center.clone()};
@@ -291,7 +317,7 @@ const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);
+  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();

@@ -110,6 +110,22 @@ Obejrzano 1507 × 954 i 390 × 844; jeden canvas, brak nakładki błędu,
 przepełnienia poziomego i błędów aplikacji. Nie jest to test fizycznego telefonu
 ani akceptacja wydajności całej mapy. Model czeka na odbiór autora.
 
+Wieża RTV:
+http://127.0.0.1:4190/art-lab.html?study=tower — własny symbol Miasta inspirowany
+smukłą sylwetką berlińskiej wieży i infrastrukturą nadawczą, nie replika zabytku.
+Trzon, obła głowica z rzeczywistym pasem szkła i iglica; ciepła paleta B3.
+Założenie autora: to infrastruktura nadawcza lat 60.–70., postawiona na polu
+przed późniejszym osiedlem. Matowy beton, stalowe pomosty i techniczna iglica,
+nie nowa atrakcja turystyczna. Chronologia fikcyjna, bez deklarowania repliki
+konkretnej wieży; bez kosztownego, losowego postarzania całego materiału.
+`createBroadcastTower()` eksportuje model bez kafla, `createTowerStudy()` dodaje
+dojścia, zaplecze techniczne i teren pokazowy. Nie zmienia produkcyjnej wieży
+ani jej zachowania w Cyberpunku. Nie dodaje działającej windy i wnętrz głowicy.
+Kontrole: 99/99 testów laboratorium (8 wieży), typecheck i oba buildy;
+1507 × 954 oraz 390 × 844, bez błędów konsoli i przepełnienia, jeden canvas.
+Pas szkła i lampka szczytowa mają test rzeczywistej widoczności, nie tylko obecności
+w drzewie sceny. Autor odbiera wygląd; test fizycznego telefonu pozostaje otwarty.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.
