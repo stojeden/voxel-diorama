@@ -5,7 +5,8 @@ bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej 
 przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket są
 w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyldu.
 Kolejka miejska i szkoła zaakceptowane; wieża RTV w podglądzie bez szyldu.
-Duża ciepłownia zaakceptowana po naprawie rur i podpór. Osobny sklep „Ćma” w podglądzie do odbioru.**
+Duża ciepłownia zaakceptowana po naprawie rur i podpór. Osobny sklep „Ćma” w podglądzie.
+Zespół pawilonów z przychodnią POZ na podstawie fotografii autora jest w podglądzie do odbioru.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -519,6 +520,51 @@ Kontrola końcowa: 119/119 testów art-lab (17 plików), typecheck i oba buildy
 przechodzą. Produkcyjne wejście nadal `index-vUnzvOvy.js`; ostrzeżenie o dużej
 paczce osobnego laboratorium pozostaje jawne, limitów produktu nie zmieniano.
 
+### 5i. Przychodnia POZ i zespół pawilonów osiedlowych
+
+Autor rozszerzył pojedynczą przychodnię do wspólnego zespołu usługowego.
+Odniesienie: cztery przekazane fotografie pawilonów osiedlowych — płaskie dachy,
+poziome pasy witryn, piętrowy akcent, zewnętrzne schody i galeria/podcień.
+Przenosimy architekturę, nie ruinę, graffiti ani fotograficzny realizm;
+zatwierdzona estetyka B3 i jej skala pozostają bez zmian. To interpretacja
+typologii, nie kopia konkretnego budynku ani nowa geografia osiedla.
+
+Zakres jednego modelu `art-lab.html?study=pavilion`:
+
+- Przychodnia POZ na parterze, dojście bez schodów, rejestracja/poczekalnia
+  i osłonięcie prywatności zamiast witryny eksponującej gabinety.
+- Klub osiedlowy na piętrze wyższego skrzydła, połączony rzeczywistymi schodami
+  i galerią z balustradami. Nie dekoracyjne schody prowadzące w pełną ścianę.
+- W niższym skrzydle: apteka, warzywniak, kiosk, artykuły z Niemiec,
+  bar mleczny i zabawki. Rozpoznawalna funkcja, nie osiem identycznych szyldów.
+- Wspólna architektura, plac i podcień; osobne wejścia i zaplecze dostaw.
+- Szyldy informacyjne i detale wyposażenia w naturalnej skali, bez marek sieci.
+- Osobny odbiór przed osadzeniem na mapie. Bez symulacji opieki medycznej,
+  działalności sklepów, przebudowy transportu lub zmian produkcyjnych.
+
+Model nie jest projektem budowlanym ani deklaracją zgodności z przepisami
+przychodni/dostępności. Sprawdzamy logiczne połączenia i geometrię dioramy.
+
+Wykonano jeden zespół o szerokości 46,4 m: skrzydło POZ/klubu 14 × 11 m,
+niższy ciąg sześciu lokali 32,4 × 8 m. Poziom klubu 3,72 m; 20 stopni
+po 18 cm prowadzi na podpartą galerię, której balustrada pozostawia otwarte
+wyjście ze schodów. Przedpole i wejścia parteru mają wspólny poziom 12 cm,
+bez osobnego podestu ze schodkiem przy POZ. Podgląd na terenie 64 × 40 m.
+
+Detale funkcji: rejestracja, krzesła poczekalni i częściowo matowe szklenie POZ;
+krzyż i opakowania apteki; owoce w skrzynkach; prasa kiosku; butelki chemii;
+stoliki i krzesła baru mlecznego; zabawki z misiem; stoły i tablica klubu.
+Wnętrza są poglądowe, nie kompletnymi układami pomieszczeń.
+
+Kontrola 2026-10-30: 126/126 testów art-lab (18 plików), w tym siedem modelu,
+typecheck i oba buildy przechodzą. Naprawiono szczelinę 20 cm między dachami,
+balustradę zamykającą dojście ze schodów, kontakt słupków z pochyłą poręczą
+oraz deklarowaną szerokość dojścia do tylnych drzwi POZ. Kamery skorygowano
+po oględzinach, aby nie zasłaniały sklepów drzewem ani szyldu POZ kolumną.
+W IAB sprawdzono panoramę, przychodnię, sklepy i klub, plus 390 × 844;
+jedna karta i canvas, bez błędów konsoli. Bez fizycznego telefonu, pomiaru
+wydajności całego osiedla i wdrożenia. Wejście produktu nadal `index-vUnzvOvy.js`.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -529,6 +575,6 @@ paczce osobnego laboratorium pozostaje jawne, limitów produktu nie zmieniano.
 
 ## Bieżący następny krok
 
-Odebrać Ćmę (5h); później jezioro/park. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+Odebrać pawilony z POZ (5i) oraz Ćmę (5h); później jezioro/park. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.

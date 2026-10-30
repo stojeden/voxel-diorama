@@ -155,6 +155,23 @@ jedno światło bez cieni. Nie określa godzin otwarcia i nie zmienia sklepu z U
 Bez osadzenia na mapie i publikacji. Estetyka jest kontynuacją B3, nie nową
 koncepcją obrazkową; nazwa i znak pozostają do odbioru autora.
 
+Pawilony z POZ: http://127.0.0.1:4190/art-lab.html?study=pavilion — jeden
+połączony zespół usługowy inspirowany przekazanymi zdjęciami pawilonów osiedlowych.
+Przychodnia na parterze, klub na piętrze, zewnętrzne schody i galeria;
+niższy ciąg witryn mieści aptekę, warzywniak, kiosk, artykuły z Niemiec,
+bar mleczny oraz zabawki. Wspólna architektura zamiast oddzielnych kiosków.
+To model B3 z czytelną funkcją lokali, nie rekonstrukcja konkretnego adresu
+ani projekt medyczny/budowlany. Wejście POZ bez schodów; teren i wyposażenie
+służą odbiorowi skali i logiki połączeń przed osadzeniem na dużej mapie.
+`pavilionParts()` opisuje rzeczywiste instancje, `pavilionEntrances()` kotwice
+drzwi, `pavilionPaving()` powierzchnie dojść, a `pavilionWalkPaths()` ich szerokość.
+`createPavilion()` oddziela budynek od terenu `createPavilionStudy()`;
+`withSigns=false` pozwala sprawdzić geometrię bez środowiska przeglądarkowego.
+Zespół 46,4 m szerokości, poziom klubu 3,72 m i 20 stopni; teren 64 × 40 m.
+Siedem testów modelu; łącznie 126 testów art-lab, typecheck i oba buildy przechodzą.
+Sprawdzono panoramę, POZ, klub i sklepy w IAB oraz układ 390 × 844;
+odbiór autora, fizyczne urządzenie i mapa pozostają oddzielnymi krokami.
+
 Zakres: teren 16 × 16 m, fragment kremowo-żółtego bloku, mały osobny zielony
 sklepik, zaokrąglone warstwowe drzewa, krzewy, ścieżki i ławka. Wymiary elewacji
 są interpretacją 3D poglądowego rzutu B3, nie dokumentacją budowlaną z książki.
