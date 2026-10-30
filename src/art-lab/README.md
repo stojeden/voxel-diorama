@@ -128,6 +128,15 @@ Kontrole: 99/99 testów laboratorium (8 wieży), typecheck i oba buildy;
 Pas szkła i lampka szczytowa mają test rzeczywistej widoczności, nie tylko obecności
 w drzewie sceny. Autor odbiera wygląd; test fizycznego telefonu pozostaje otwarty.
 
+Ciepłownia:
+http://127.0.0.1:4190/art-lab.html?study=heating — duży zakład przemysłowy
+z kotłownią, kominem, niższym zapleczem, ogrodzeniem i parkingiem.
+`createHeatingPlant()` eksportuje zakład bez terenu pokazowego,
+`createHeatingStudy()` składa całość do odbioru. Osobna furtka piesza i brama
+pojazdów mają prowadzić do odpowiednich wejść i placu technicznego.
+Bez dekoracyjnego szyldu, integracji pogody i zastępowania produkcyjnej ciepłowni.
+Następną uzgodnioną porcją jest osobny sklep nocny — jeszcze nie rozpoczęty.
+
 Uruchom `npm run dev -- --host 127.0.0.1 --port 4190 --strictPort`, a następnie
 http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.
@@ -162,3 +171,12 @@ Osobny build: `npx vite build --config vite.art-lab.config.ts`.
 Zwykły build produktu nie importuje tego entry. Pliki istniejącego miasta i jego
 renderer pozostają nietknięte; żadnej migracji, merge'a ani publikacji.
 Płynność tego małego fragmentu nie stanowi dowodu wydajności całego osiedla.
+
+Kontrola ciepłowni (2026-10-30): 108/108 testów art-lab, typecheck i oba buildy
+przechodzą. Przejrzano panoramę, wejście, instalacje i parking oraz układ
+390 × 844; bez poziomego przepełnienia i bez błędów/ostrzeżeń konsoli w sesji.
+Teren 84 × 70 m, hala 34 × 20 × 13 m, komin 46 m, 12 miejsc i sześć aut.
+Dym to stała pula 18 instancji z demonstracyjnym dryfem, nie integracja pogody.
+Testy obejmują rzeczywiste obwiednie aut, kontakt kół i stóp z podłożem,
+dostępność bram i powtarzalność animacji. Fizyczny telefon i wydajność pełnej
+mapy pozostają osobnymi zadaniami; sklep nocny jeszcze nie powstał.

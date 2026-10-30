@@ -4,7 +4,8 @@ Status: podwórko i estetyka zaakceptowane przez Piotra; próba skali działa lo
 bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej mapy
 przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket są
 w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyldu.
-Kolejka miejska i szkoła zaakceptowane; powstaje symboliczna wieża RTV.**
+Kolejka miejska i szkoła zaakceptowane; wieża RTV w podglądzie bez szyldu.
+Duża ciepłownia gotowa do odbioru w osobnym podglądzie; następny będzie osobny sklep nocny.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -438,6 +439,41 @@ Pakiet produktu nadal `index-vUnzvOvy.js`; laboratorium nadal zgłasza ostrzeże
 >500 kB. Bez zmian limitów, produkcji i domyślnego świata. Odbiór autora,
 fizyczny telefon i wydajność całej mapy pozostają otwarte.
 
+### 5g. Duża ciepłownia — bieżący zakres
+
+Decyzja autora: najpierw ciepłownia, potem sklep nocny. Ciepłownia ma być dużym
+obiektem z ogrodzeniem i parkingiem, nie niewielkim pawilonem z kominem.
+Styl infrastruktury przemysłowej osiedla lat 70.–80., spójny z B3:
+hala kotłowni, niższe zaplecze, wysoki komin, instalacje i plac techniczny.
+Bez dekoracyjnego szyldu na każdym budynku. Osobny podgląd przed osadzeniem na mapie:
+http://127.0.0.1:4190/art-lab.html?study=heating.
+
+- Ogrodzony teren, szeroka brama pojazdów i niezależne przejście piesze.
+- Parking w skali samochodów, oznaczone stanowiska, pas manewrowy i dojazd.
+- Wejścia i bramy hali dostępne bez przechodzenia przez sprzęt lub samochody.
+- Rurociągi i osprzęt jako czytelne elementy przemysłowej funkcji.
+- Zieleń na obrzeżach, nie w torze bramy ani pośrodku instalacji.
+- Ewentualny delikatny dym to demonstracja modelu, nie integracja pogody osiedla.
+
+Nie rozpoczynamy równocześnie sklepu nocnego ani pełnej migracji mapy.
+
+Wykonano model: teren 84 × 70 m, hala 34 × 20 m o wysokości 13 m,
+niższe zaplecze 20 × 10 m i komin 46 m. Ogrodzenie ma oddzielną bramę
+pojazdów 8 m oraz furtkę 2,4 m. Parking obejmuje 12 stanowisk 2,6 × 5,2 m,
+6 m pasa manewrowego i sześć samochodów. Instalacje obejmują dwa zbiorniki,
+pompy, rurociągi i połączenie hali z kominem. Bez szyldów i nowych świateł.
+Trzy sylwetki pokazują skalę; drzewa pozostają na obrzeżu zakładu.
+Delikatny dym korzysta ze stałej puli 18 instancji, z demonstracyjnym dryfem;
+nie jest jeszcze sterowany pogodą ani rzeczywistym wiatrem.
+
+Kontrola 2026-10-30: 108/108 testów biblioteki art-lab (16 plików),
+typecheck, osobny build oraz zwykły build produktu przechodzą. Wejście produktu
+pozostaje `index-vUnzvOvy.js`; model nie został podłączony do miasta.
+W przeglądarce sprawdzono panoramę, wejście, instalacje i parking oraz układ
+390 × 844 bez przewijania poziomego; jedna karta, jeden canvas, bez ostrzeżeń
+i błędów konsoli w tej sesji. To nie jest pomiar wydajności całego osiedla ani
+odbiór na fizycznym telefonie. Odbiór wizualny autora pozostaje otwarty.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -448,7 +484,7 @@ fizyczny telefon i wydajność całej mapy pozostają otwarte.
 
 ## Bieżący następny krok
 
-Odebrać wieżę RTV (5f), następnie ciepłownia i jezioro/park jako kolejne porcje
-biblioteki po uzgodnieniu. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+Odebrać ciepłownię (5g), następnie osobny sklep nocny (nie zmiana godzin
+istniejącego spożywczego); później jezioro/park. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.
