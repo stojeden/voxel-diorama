@@ -19,9 +19,25 @@ import { createRailStudy } from './RailStudy';
 import { createSchoolStudy } from './SchoolStudy';
 import { createTowerStudy } from './TowerStudy';
 import { createHeatingStudy } from './HeatingStudy';
+import { createNightShopStudy } from './NightShopStudy';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isHeating=study==='heating',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower||isHeating;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isHeating=study==='heating',isNightShop=study==='night-shop',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower||isHeating||isNightShop;
+if(isNightShop){
+  document.title='Miasto · Ćma B3';
+  document.getElementById('study-description')!.textContent='B3 · Ćma · osiedlowy sklep z nocnym charakterem';
+  document.getElementById('view-garden')!.textContent='Ćma';
+  document.getElementById('view-street')!.textContent='Witryna';
+  document.getElementById('view-medium')!.hidden=false;
+  document.getElementById('view-medium')!.textContent='Lada';
+  document.getElementById('view-rear')!.textContent='Dostawy';
+  document.getElementById('transit-variants')!.hidden=false;
+  document.getElementById('transit-variants')!.setAttribute('aria-label','Oświetlenie podglądu');
+  document.getElementById('transit-stop')!.textContent='Dzień';
+  document.getElementById('transit-loop')!.textContent='Noc';
+  document.getElementById('places-link')!.textContent='Ciepłownia →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=heating';
+}
 if(isHeating){
   document.title='Miasto · Ciepłownia B3';
   document.getElementById('study-description')!.textContent='B3 · ciepłownia i teren zakładu · biblioteka miejsc';
@@ -30,8 +46,8 @@ if(isHeating){
   document.getElementById('view-medium')!.hidden=false;
   document.getElementById('view-medium')!.textContent='Instalacje';
   document.getElementById('view-rear')!.textContent='Parking';
-  document.getElementById('places-link')!.textContent='Wieża RTV →';
-  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=tower';
+  document.getElementById('places-link')!.textContent='Ćma →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=night-shop';
 }
 if(isTower){
   document.title='Miasto · Wieża RTV B3';
@@ -130,13 +146,14 @@ let rail:ReturnType<typeof createRailStudy>|null=null;
 let school:ReturnType<typeof createSchoolStudy>|null=null;
 let tower:ReturnType<typeof createTowerStudy>|null=null;
 let heating:ReturnType<typeof createHeatingStudy>|null=null;
+let nightShop:ReturnType<typeof createNightShopStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
-  if((isExpanded&&!isFamily&&currentView==='street')||((isScale||isRail||isSchool||isTower||isHeating)&&currentView==='medium')||((isSchool||isTower||isHeating)&&currentView==='rear'))return p.clone();
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating;
+  if((isExpanded&&!isFamily&&currentView==='street')||((isScale||isRail||isSchool||isTower||isHeating||isNightShop)&&currentView==='medium')||((isSchool||isTower||isHeating)&&currentView==='rear'))return p.clone();
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -162,7 +179,7 @@ const controls=new OrbitControls(camera,renderer.domElement);
 controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=.08;
 controls.minDistance=7;controls.maxDistance=isScale?1100:isExpanded?330:110;controls.maxPolarAngle=Math.PI*.48;
 controls.enablePan=true;controls.update();
-scene.add(new THREE.HemisphereLight(0xe9f2fa,0xb6b28f,2.0));
+const ambient=new THREE.HemisphereLight(0xe9f2fa,0xb6b28f,2.0);scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffedc9,3.1);
 sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-15,right:15,top:20,bottom:-15,near:1,far:65});
@@ -204,6 +221,10 @@ if(isHeating){
   sun.position.set(-45,95,45);sun.target.position.set(0,12,0);scene.add(sun.target);
   Object.assign(sun.shadow.camera,{left:-55,right:55,top:60,bottom:-48,far:260});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isNightShop){
+  sun.position.set(-12,24,15);
+  Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,far:80});sun.shadow.camera.updateProjectionMatrix();
+}
 const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(isScale?500:200,isScale?500:200),new THREE.ShadowMaterial({color:0x53604b,opacity:.15}));
 backdrop.rotation.x=-Math.PI/2;backdrop.position.y=-.64;backdrop.receiveShadow=true;scene.add(backdrop);
 const world=new THREE.Group();scene.add(world);
@@ -217,6 +238,7 @@ rail=isRail?createRailStudy():null;
 school=isSchool?createSchoolStudy():null;
 tower=isTower?createTowerStudy():null;
 heating=isHeating?createHeatingStudy():null;
+nightShop=isNightShop?createNightShopStudy():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
@@ -228,6 +250,7 @@ else if(rail)world.add(rail.group);
 else if(school)world.add(school.group);
 else if(tower)world.add(tower.group);
 else if(heating)world.add(heating.group);
+else if(nightShop)world.add(nightShop.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -245,17 +268,17 @@ const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=(isExpanded&&!isFamily&&id==='street')||((isRail||isSchool||isTower||isHeating)&&id==='medium')||((isSchool||isTower||isHeating)&&id==='rear')?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=(isExpanded&&!isFamily&&id==='street')||((isRail||isSchool||isTower||isHeating||isNightShop)&&id==='medium')||((isSchool||isTower||isHeating)&&id==='rear')?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating;
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-  if(!tower)center.y=heating?10:services||supermarket||transit||rail?1.7:4;
+  if(!tower)center.y=heating?10:services||supermarket||transit||rail||nightShop?1.7:4;
   const span=Math.max(size.x,size.z,15);
   poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.62,span*1.13)),t:center.clone()};
   if(courtyard||scaleStudy)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
@@ -287,6 +310,11 @@ function frameFamily(){
     poses.medium={p:new THREE.Vector3(...plant.p),t:new THREE.Vector3(...plant.t)};
     poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.7,span*1.1)),t:center.clone()};
   }
+  if(nightShop){
+    const street=nightShop.getStreetView(),counter=nightShop.getCounterView();
+    poses.street={p:new THREE.Vector3(...street.p),t:new THREE.Vector3(...street.t)};
+    poses.medium={p:new THREE.Vector3(...counter.p),t:new THREE.Vector3(...counter.t)};
+  }
   if(transit){
     const view=transit.getStreetView();
     poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
@@ -313,6 +341,22 @@ for(const mode of ['stop','loop'] as const)document.getElementById(`transit-${mo
   const extent=mode==='stop'?24:44;
   Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent});sun.shadow.camera.updateProjectionMatrix();
 });
+function setShopNight(night:boolean){
+  if(!nightShop)return;
+  nightShop.setNight(night);
+  ambient.intensity=night?.65:2;sun.intensity=night?.45:3.1;
+  sun.color.setHex(night?0xb4c6ed:0xffedc9);
+  scene.background=new THREE.Color(night?0x293440:0xe9e4d7);
+  document.body.toggleAttribute('data-art-night',night);
+  document.getElementById('transit-stop')!.setAttribute('aria-pressed',String(!night));
+  document.getElementById('transit-loop')!.setAttribute('aria-pressed',String(night));
+  samples.reset();
+}
+if(nightShop){
+  document.getElementById('transit-stop')!.addEventListener('click',()=>setShopNight(false));
+  document.getElementById('transit-loop')!.addEventListener('click',()=>setShopNight(true));
+  setShopNight(true);
+}
 for(const [id,count] of [['one',1],['three',3]] as const){
   document.getElementById(`scale-${id}`)!.addEventListener('click',()=>{
     scaleStudy?.setCount(count);samples.reset();frameFamily();
@@ -343,7 +387,7 @@ const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);heating?.update(elapsed);
+  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);heating?.update(elapsed);nightShop?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();

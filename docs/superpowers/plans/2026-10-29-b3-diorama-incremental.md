@@ -5,7 +5,7 @@ bramka urządzeń pozostaje otwarta. **Decyzja autora: przed składaniem całej 
 przygotowujemy bibliotekę miejsc charakterystycznych; pawilony i supermarket są
 w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyldu.
 Kolejka miejska i szkoła zaakceptowane; wieża RTV w podglądzie bez szyldu.
-Duża ciepłownia gotowa do odbioru w osobnym podglądzie; następny będzie osobny sklep nocny.**
+Duża ciepłownia zaakceptowana po naprawie rur i podpór. Osobny sklep „Ćma” w podglądzie do odbioru.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -485,6 +485,40 @@ rzeczywiste końce renderowanych rur i ciągłość sieci, kontakt podpór oraz
 osadzenie odbojnic. Kontrola podglądu: kadr Instalacje, brak błędów konsoli.
 Po korekcie: 111/111 testów art-lab, typecheck i osobny build przechodzą.
 
+### 5h. Ćma — osiedlowy sklep z nocnym charakterem
+
+Decyzja autora: własna nazwa i logo zamiast szyldu „sklep nocny”; asortyment
+to alkohol (w tym wódka), papierosy i przekąski. Robocza identyfikacja: **ĆMA**,
+znak ćmy i ciepła witryna. Bez marek prawdziwych sklepów lub produktów.
+Osobny podgląd `art-lab.html?study=night-shop`, nie zmiana istniejącego
+spożywczego, jego godzin otwarcia ani scenki UFO.
+
+- Kameralny pawilon w zatwierdzonym stylu B3, nie budka wielkości drzwi.
+- Rzeczywiste otwory drzwi i witryn, lada ze sprzedawcą, butelki na półkach,
+  papierosy za ladą, osobny regał przekąsek; dostępne przejście klienta i obsługi.
+- Czytelny szyld i własny znak, daszek poniżej szyldu bez przycinania liter.
+- Chodnik doprowadzony do drzwi, dostawy od zaplecza, zieleń poza dojściami.
+- Dzień/noc jako ręczne oświetlenie podglądu, nie nowy zegar ani system pogody.
+- Odbiór skali, witryny i wyposażenia przed osadzeniem na dużej mapie.
+
+Wykonano pawilon 8 × 6 m, ściany 3,5 m, drzwi 1,2 × 2,4 m, teren podglądu
+22 × 18 m. Znak ćmy jest geometrią, napis i kategorie asortymentu teksturą
+o naturalnych proporcjach. Szyld ma ok. 5,9 cm prześwitu nad daszkiem.
+Półki z butelkami, papierosy za ladą i przekąski są geometrią, nie obrazkiem
+wnętrza. Klient i sprzedawca mają skalę 175 cm. Poprawiono metrowy korytarz
+dostaw przy lodówce i tylnych drzwiach. Noc korzysta z lokalnych materiałów
+i jednego światła bez cieni; nie jest integracją cyklu dobowego produktu.
+
+Osiem testów modelu obejmuje otwory w ścianach, prześwity, asortyment na półkach,
+przejście, stopy ludzi, roślinność i izolację nocnych materiałów.
+W IAB sprawdzono panoramę, witrynę, ladę, dostawy i dzień/noc oraz układ
+390 × 844 bez przewijania poziomego i nakładania sterowania. Jedna istniejąca
+karta, jeden renderer, bez błędów konsoli. Fizyczny telefon i pełna mapa nadal
+poza tym odbiorem. Żadnych zmian w produkcyjnym spożywczym lub scenkach UFO.
+Kontrola końcowa: 119/119 testów art-lab (17 plików), typecheck i oba buildy
+przechodzą. Produkcyjne wejście nadal `index-vUnzvOvy.js`; ostrzeżenie o dużej
+paczce osobnego laboratorium pozostaje jawne, limitów produktu nie zmieniano.
+
 ## 6. Życie miasta i końcowy odbiór
 
 - [ ] Stopniowe podłączanie istniejących mieszkańców i transportu.
@@ -495,7 +529,6 @@ Po korekcie: 111/111 testów art-lab, typecheck i osobny build przechodzą.
 
 ## Bieżący następny krok
 
-Odebrać ciepłownię (5g), następnie osobny sklep nocny (nie zmiana godzin
-istniejącego spożywczego); później jezioro/park. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
+Odebrać Ćmę (5h); później jezioro/park. Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
 grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
 samych statycznych miejsc ani pojedynczego pomiaru panoramy.

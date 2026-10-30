@@ -142,6 +142,19 @@ http://127.0.0.1:4190/art-lab.html. Jedna karta, jeden renderer.
 Widoki: dziedziniec, ulica, tył, góra; ręczna kamera natychmiast przerywa zmianę kadru.
 Przycisk szkicu otwiera oryginalne B3, nie kolejną wygenerowaną koncepcję.
 
+Ćma: http://127.0.0.1:4190/art-lab.html?study=night-shop — osobny osiedlowy
+pawilon 8 × 6 m, ściany 3,5 m, drzwi klienta i dostaw 1,2 × 2,4 m.
+Własny geometryczny znak ćmy i szyld o naturalnych proporcjach; alkohol na
+półkach, papierosy za ladą, regał przekąsek, lodówka, sprzedawca i klienci.
+`nightShopParts()` i `nightShopEntrances()` opisują geometrię; metrowy
+`nightShopWalkPaths()` omija wyposażenie i prowadzi przez oba wejścia.
+`createNightShop()` nie zawiera terenu, `createNightShopStudy()` dodaje
+pokazowy fragment 22 × 18 m. Obie funkcje przyjmują `withSigns=false` do testów.
+Ręczny podgląd dzień/noc zmienia oświetlenie i lokalne materiały modelu;
+jedno światło bez cieni. Nie określa godzin otwarcia i nie zmienia sklepu z UFO.
+Bez osadzenia na mapie i publikacji. Estetyka jest kontynuacją B3, nie nową
+koncepcją obrazkową; nazwa i znak pozostają do odbioru autora.
+
 Zakres: teren 16 × 16 m, fragment kremowo-żółtego bloku, mały osobny zielony
 sklepik, zaokrąglone warstwowe drzewa, krzewy, ścieżki i ławka. Wymiary elewacji
 są interpretacją 3D poglądowego rzutu B3, nie dokumentacją budowlaną z książki.
@@ -179,4 +192,4 @@ Teren 84 × 70 m, hala 34 × 20 × 13 m, komin 46 m, 12 miejsc i sześć aut.
 Dym to stała pula 18 instancji z demonstracyjnym dryfem, nie integracja pogody.
 Testy obejmują rzeczywiste obwiednie aut, kontakt kół i stóp z podłożem,
 dostępność bram i powtarzalność animacji. Fizyczny telefon i wydajność pełnej
-mapy pozostają osobnymi zadaniami; sklep nocny jeszcze nie powstał.
+mapy pozostają osobnymi zadaniami; ta kontrola dotyczyła ciepłowni, nie Ćmy.
