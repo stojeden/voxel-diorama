@@ -22,9 +22,26 @@ import { createHeatingStudy } from './HeatingStudy';
 import { createNightShopStudy } from './NightShopStudy';
 import { createPavilionStudy } from './PavilionStudy';
 import { createMeadowStudy } from './MeadowStudy';
+import { createRibbonStudy } from './RibbonStudy';
 
 const study=new URLSearchParams(location.search).get('study');
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isHeating=study==='heating',isNightShop=study==='night-shop',isPavilion=study==='pavilion',isMeadow=study==='meadow',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion||isMeadow;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isHeating=study==='heating',isNightShop=study==='night-shop',isPavilion=study==='pavilion',isMeadow=study==='meadow',isRibbon=study==='ribbons',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion||isMeadow||isRibbon;
+if(isRibbon){
+  document.title='Miasto · Łamańce B3';
+  document.getElementById('study-description')!.textContent='B3 · wieloklatkowe łamańce · inspiracja Ratajami';
+  document.getElementById('view-garden')!.textContent='Całość';
+  document.getElementById('view-street')!.textContent='Elewacja';
+  document.getElementById('view-rear')!.textContent='Tyły';
+  document.getElementById('family-variants')!.hidden=false;
+  document.getElementById('family-variants')!.setAttribute('aria-label','Wariant łamańca');
+  document.getElementById('family-all')!.textContent='Oba';
+  document.getElementById('family-short')!.textContent='Niski';
+  document.getElementById('family-long')!.textContent='Wysoki';
+  document.getElementById('family-corner')!.hidden=true;
+  for(const id of ['all','short','long'])document.getElementById(`family-${id}`)!.setAttribute('aria-pressed',String(id==='long'));
+  document.getElementById('places-link')!.textContent='Łąka i rosa →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=meadow';
+}
 if(isMeadow){
   document.body.dataset.artMeadow='';
   document.title='Miasto · Łąka i krople rosy B3';
@@ -159,7 +176,7 @@ if(isCourtyard){
 // This entry is deliberately not imported by the city: no production renderer changes.
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xe9e4d7);
-const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,isMeadow?.12:.5,isMeadow?2400:isScale?1400:isExpanded?500:140);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,isMeadow?.12:.5,isMeadow?2400:isScale?1400:isRibbon?1200:isExpanded?500:140);
 const start=new THREE.Vector3(23,19,28), target=new THREE.Vector3(0,3.4,0);
 let family:ReturnType<typeof createFamilyStudy>|null=null;
 let courtyard:ReturnType<typeof createCourtyardStudy>|null=null;
@@ -174,15 +191,16 @@ let heating:ReturnType<typeof createHeatingStudy>|null=null;
 let nightShop:ReturnType<typeof createNightShopStudy>|null=null;
 let pavilion:ReturnType<typeof createPavilionStudy>|null=null;
 let meadow:ReturnType<typeof createMeadowStudy>|null=null;
+let ribbon:ReturnType<typeof createRibbonStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
   // Meadow framing is intentional: its distant continuation must not shrink the near scene.
-  if(isMeadow&&currentView!=='plan')return p.clone();
+  if((isMeadow&&currentView!=='plan')||(isRibbon&&currentView==='rear'))return p.clone();
   if((isExpanded&&!isFamily&&currentView==='street')||((isScale||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&currentView==='medium')||((isSchool||isTower||isHeating||isPavilion)&&currentView==='rear'))return p.clone();
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow;
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -208,6 +226,7 @@ const controls=new OrbitControls(camera,renderer.domElement);
 controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=.08;
 controls.minDistance=7;controls.maxDistance=isScale?1100:isExpanded?330:110;controls.maxPolarAngle=Math.PI*.48;
 if(isMeadow){controls.minDistance=.7;controls.maxDistance=700;}
+if(isRibbon)controls.maxDistance=700;
 controls.enablePan=true;controls.update();
 const ambient=new THREE.HemisphereLight(0xe9f2fa,0xb6b28f,2.0);scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffedc9,3.1);
@@ -259,6 +278,10 @@ if(isPavilion){
   sun.position.set(-36,58,42);sun.target.position.set(-2,2,0);scene.add(sun.target);
   Object.assign(sun.shadow.camera,{left:-42,right:42,top:34,bottom:-34,far:190});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isRibbon){
+  sun.position.set(-70,135,90);sun.target.position.set(40,10,0);scene.add(sun.target);
+  Object.assign(sun.shadow.camera,{left:-130,right:130,top:115,bottom:-115,far:420});sun.shadow.camera.updateProjectionMatrix();
+}
 if(isMeadow){
   const mist=new THREE.Color(0xdfe5d9);
   scene.background=mist;scene.fog=new THREE.Fog(mist,160,760);
@@ -292,6 +315,7 @@ heating=isHeating?createHeatingStudy():null;
 nightShop=isNightShop?createNightShopStudy():null;
 pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
+ribbon=isRibbon?createRibbonStudy():null;
 const greenery=isExpanded?null:createGreenery();
 if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
@@ -306,6 +330,7 @@ else if(heating)world.add(heating.group);
 else if(nightShop)world.add(nightShop.group);
 else if(pavilion)world.add(pavilion.group);
 else if(meadow)world.add(meadow.group);
+else if(ribbon)world.add(ribbon.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
@@ -329,11 +354,11 @@ for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('cli
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow;
+  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
-  if(!tower)center.y=heating?10:services||supermarket||transit||rail||nightShop?1.7:pavilion?2.5:4;
+  if(!tower&&!ribbon)center.y=heating?10:services||supermarket||transit||rail||nightShop?1.7:pavilion?2.5:4;
   const span=Math.max(size.x,size.z,15);
   poses.garden={p:center.clone().add(new THREE.Vector3(span*.85,span*.62,span*1.13)),t:center.clone()};
   if(courtyard||scaleStudy)poses.garden={p:center.clone().add(new THREE.Vector3(-span*.9,span*.9,span*1.05)),t:center.clone()};
@@ -382,6 +407,7 @@ function frameFamily(){
     poses.street={p:new THREE.Vector3(...dew.p),t:new THREE.Vector3(...dew.t)};
     poses.medium={p:new THREE.Vector3(...puddle.p),t:new THREE.Vector3(...puddle.t)};
   }
+  if(ribbon){const view=ribbon.getStreetView();poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};}
   if(transit){
     const view=transit.getStreetView();
     poses.street={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
@@ -394,6 +420,7 @@ function frameFamily(){
   if(heating)poses.rear={p:new THREE.Vector3(-8,9,31),t:new THREE.Vector3(-17,1,20)};
   if(pavilion){const club=pavilion.getClubView();poses.rear={p:new THREE.Vector3(...club.p),t:new THREE.Vector3(...club.t)};}
   if(meadow){const windowView=meadow.getWindowView();poses.rear={p:new THREE.Vector3(...windowView.p),t:new THREE.Vector3(...windowView.t)};}
+  if(ribbon){const view=ribbon.getRearView();poses.rear={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};}
   if(transit){
     const approach=poses.garden.p.clone().sub(center);
     poses.rear={p:center.clone().add(new THREE.Vector3(-approach.x,approach.y,-approach.z)),t:center.clone()};
@@ -441,8 +468,17 @@ for(const value of ['high','low'])document.getElementById(`quality-${value}`)!.a
 });
 for(const value of ['all','short','long','corner'] as FamilySelection[]){
   document.getElementById(`family-${value}`)!.addEventListener('click',()=>{
+    if(!family)return;
     family?.select(value);frameFamily();
     for(const id of ['all','short','long','corner'])document.getElementById(`family-${id}`)!.setAttribute('aria-pressed',String(id===value));
+  });
+}
+if(ribbon)for(const [id,selection] of [['all','all'],['short','low'],['long','high']] as const){
+  document.getElementById(`family-${id}`)!.addEventListener('click',()=>{
+    ribbon!.select(selection);currentView=debug.view='garden';controls.maxPolarAngle=Math.PI*.48;
+    for(const view of ids)document.getElementById(`view-${view}`)!.setAttribute('aria-pressed',String(view==='garden'));
+    for(const key of ['all','short','long'])document.getElementById(`family-${key}`)!.setAttribute('aria-pressed',String(key===id));
+    frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();destination=null;samples.reset();
   });
 }
 if(isExpanded){frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();}

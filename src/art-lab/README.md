@@ -225,3 +225,26 @@ Dym to stała pula 18 instancji z demonstracyjnym dryfem, nie integracja pogody.
 Testy obejmują rzeczywiste obwiednie aut, kontakt kół i stóp z podłożem,
 dostępność bram i powtarzalność animacji. Fizyczny telefon i wydajność pełnej
 mapy pozostają osobnymi zadaniami; ta kontrola dotyczyła ciepłowni, nie Ćmy.
+
+### Łamańce inspirowane Ratajami — 2026-10-31
+
+Podgląd: `art-lab.html?study=ribbons`. Wariant niski ma 5 kondygnacji / 15 m,
+wysoki 11 / 33 m; grubość obu 9 m, długość osi w rzucie około 72 / 96 m.
+To interpretacja typologii, nie rekonstrukcja konkretnego budynku. Jeden ciągły
+korpus, wielokrotne załamania, elewacje zewnętrzne, klatki, okna i nadbudówki.
+Obudowane projekcje loggii nie są fizycznymi wycięciami w ścianach.
+
+Sprawdzone: oba warianty, wspólny widok i rzut, elewacja i tył, obrót kamery,
+390 × 844 bez poziomego przepełnienia; jeden canvas, bez błędów/ostrzeżeń konsoli
+i nakładki błędu. 143/143 testów art-lab, typecheck i oba buildy przechodzą.
+Końcowy przebieg testów wykonano z `--maxWorkers=1`; równoległa powtórka
+przekroczyła 5-sekundowy timeout istniejącego testu animacji łąki (bez zmiany
+jego asercji ani limitu). To ograniczenie tej sesji, nie zaliczony pomiar GPU.
+Niezależny przegląd geometrii doprowadził do korekt cokołu, pasa klatki
+i odstępów przy załamaniach; po oględzinach uzupełniono rytm okien niskiej bryły.
+Build art-lab nadal ostrzega o paczce ponad 500 kB; limitu nie zmieniano.
+Entry zwykłego miasta nadal `index-vUnzvOvy.js` (245 364 B).
+
+Nie jest to jeszcze całe osiedle ani dowód jego wydajności. Następny krok:
+rozmieszczenie w większym terenie zgodnie z B3, następnie jeden złożony kwartał.
+Fizyczny telefon i profilowanie pełnej mapy nadal otwarte. Bez main/push/deploy.

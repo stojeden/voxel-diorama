@@ -168,6 +168,41 @@ tym dowodem. Etap 4 nie został rozpoczęty.
 
 ## 4. Zabudowa całego B3
 
+Decyzja autora 2026-10-31: rozszerzyć rodzinę o wieloklatkowe, wielokrotnie
+łamane bloki inspirowane przekazanymi zdjęciami Rataj w Poznaniu, następnie
+realizować kolejny główny etap. Obecny narożnik 24 × 16 m nie zastępuje takiej
+wstęgi. Najpierw osobny podgląd `?study=ribbons`, bez zmiany zaakceptowanych
+modeli oraz domyślnego miasta. To interpretacja typologii, nie rekonstrukcja
+konkretnego poznańskiego adresu ani pomiar budynku z fotografii.
+
+- Dwa uzupełniające warianty: niski, rozległy łamaniec i wysoka wstęga.
+- Wielokrotne, łagodniejsze załamania zamiast powielania jednego narożnika L.
+- Jedna ciągła bryła i dach, elewacje tylko po zewnętrznym obwodzie.
+- Rytm klatek, piony loggii, spokojniejsze tyły, nadbudówki i wentylacja dachowa.
+- Kondygnacje i okna w stałej skali; wyższy model przez kolejne piętra,
+  nie rozciąganie niskiego. Bez kopiowania współczesnych jaskrawych termomodernizacji.
+- Osobny odbiór wariantów, zanim zastąpią konkretne bryły w geografii B3.
+
+Zlecenie przejścia do następnego etapu nie jest zgodą na main ani wdrożenie.
+Otwartej bramki fizycznego telefonu nie oznaczamy jako zaliczonej. Przygotowanie
+kompozycji i danych rozmieszczenia oddzielamy od pełnego uruchomienia całej mapy.
+
+Decyzja autora: osiedle będzie większe od wcześniejszej dioramy. Powiększamy teren,
+nie zmniejszamy budynków, okien ani odległości tylko po to, by zmieścić modele
+w starym obrysie. B3 zachowuje relacje miejsc, a granice metryczne wyznaczamy
+z rzeczywistych, obróconych obwiedni modeli, dojazdów i rezerw zieleni.
+
+Kolejne porcje etapu 4:
+1. Wspólny opis rozmieszczenia: identyfikator modelu, transformacja w skali 1:1,
+   obrys, kotwice wejść oraz rezerwy dojazdu i dojścia. Jedno źródło dla renderu,
+   ruchu i kontroli kolizji; bez odziedziczonego mnożnika wysokości starego layoutu.
+2. Północ świata pozostaje +Z, łąka na południu (−Z). Studium łąki wymaga jawnego
+   obrotu i użycia samego krajobrazu, bez powielania demonstracyjnego bloku.
+3. Najpierw jeden złożony kwartał: łamaniec, pojedynczy blok, droga, dojścia,
+   sklepik i widok na łąkę. Zachować relacje 21F, pętli i północnej kolejki.
+4. Sprawdzić wspólne instancjonowanie między obiektami, nie samo clone(true),
+   następnie wydajność i fizyczny telefon. Dopiero później składać resztę osiedla.
+
 - [ ] Łamańce, pojedyncze bloki i 21F według zatwierdzonej geografii.
 - [ ] Wspólne elementy, ale zróżnicowane wnętrza kwartałów, nie kopie trawników.
 - [ ] Odbiór kompozycji i dostępności całego osiedla.
@@ -181,11 +216,14 @@ Kolejność biblioteki: pawilony/plac → przystanek i pętla → przystanek kol
 szkoła/boisko → ciepłownia i RTV → jezioro/park. Pozostałe miejsca są planem,
 nie zgodą na ich równoczesną implementację.
 
-- [ ] Szkoła i boisko.
-- [ ] Pas usługowy i osiedlowe sklepy.
-- [ ] Jezioro i park.
-- [ ] Pętla i kolejka.
-- [ ] RTV i ciepłownia.
+Odbiór samodzielnych modeli (nie osadzenie na całej mapie):
+
+- [x] Szkoła i boisko.
+- [x] Pas usługowy i osiedlowe sklepy, uzupełnione o pawilony z POZ i Ćmę.
+- [ ] Duże jezioro i park — bajorko łąki nie zamyka tego punktu.
+- [x] Pętla i kolejka.
+- [x] RTV i ciepłownia.
+- [x] Południowa łąka; ścieżka przyjęta po korekcie migotania.
 
 Każde miejsce najpierw osobno, potem w relacji z otoczeniem; bez zmiany stylu B3.
 
@@ -643,7 +681,8 @@ podgląd IAB bez błędów konsoli. Bez zmian produktu i publikacji.
 
 ## Bieżący następny krok
 
-Odebrać łąkę z rosą (5j); duże jezioro/park pozostaje osobnym modelem, nie bajorkiem łąki.
-Równolegle pozostaje do zamknięcia fizyczny telefon i strategia
-grupowania obiektów przed większą mapą. Nie budować całego B3 na podstawie
-samych statycznych miejsc ani pojedynczego pomiaru panoramy.
+Łąka i ścieżka przyjęte. Uzupełnić/odebrać wieloklatkowe łamańce inspirowane
+Ratajami (etap 4), następnie przygotować kompozycję B3 i grupowanie powtarzalnych
+elementów. Duże jezioro/park pozostaje osobnym modelem, nie bajorkiem łąki.
+Fizyczny telefon i strategia grupowania nadal wymagają dowodu przed pełną mapą;
+nie budować całego B3 na podstawie samych statycznych miejsc i jednej panoramy.
