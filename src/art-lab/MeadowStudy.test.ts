@@ -102,7 +102,18 @@ describe('B3 southern meadow and dew',()=>{
     const before=meshes.map(m=>({g:m.geometry,material:m.material,count:m instanceof THREE.InstancedMesh?m.count:null,buffer:m.geometry.getAttribute('position').array}));
     for(const t of [0,1,10,10000])landscape.update(t);
     const after:number[]=[];landscape.group.traverse(o=>{after.push(o.id);expect(o instanceof THREE.Light).toBe(false);});expect(after).toEqual(nodes);
-    meshes.forEach((m,i)=>{expect(m.geometry).toBe(before[i].g);expect(m.material).toBe(before[i].material);expect(m.geometry.getAttribute('position').array).toBe(before[i].buffer);expect(m instanceof THREE.InstancedMesh?m.count:null).toBe(before[i].count);for(const name of ['position','normal']){const a=m.geometry.getAttribute(name);for(let k=0;k<a.count;k++)expect(Number.isFinite(a.getX(k)+a.getY(k)+a.getZ(k))).toBe(true);}});
+    meshes.forEach((m,i)=>{
+      expect(m.geometry).toBe(before[i].g);expect(m.material).toBe(before[i].material);
+      expect(m.geometry.getAttribute('position').array).toBe(before[i].buffer);
+      expect(m instanceof THREE.InstancedMesh?m.count:null).toBe(before[i].count);
+      for(const name of ['position','normal']){
+        const a=m.geometry.getAttribute(name);let firstInvalid=-1;
+        // Inspect every vertex, but avoid hundreds of thousands of assertion
+        // objects. The fixed 5 s timeout must measure work, not matcher overhead.
+        for(let k=0;k<a.count;k++)if(!Number.isFinite(a.getX(k)+a.getY(k)+a.getZ(k))){firstInvalid=k;break;}
+        expect(firstInvalid,`${m.name}/${name}: first non-finite vertex`).toBe(-1);
+      }
+    });
     const grass=landscape.group.getObjectByName('Meadow / grass clumps') as THREE.InstancedMesh,dew=landscape.group.getObjectByName('Meadow / dew droplets') as THREE.InstancedMesh;expect(grass.count).toBe(MEADOW.grassCount);expect(dew.count).toBe(MEADOW.dewCount);
     const uniforms:Record<string,{value:unknown}>={},shader={uniforms,vertexShader:'#include <begin_vertex>'} as unknown as THREE.WebGLProgramParametersWithUniforms;
     const material=grass.material as THREE.Material;material.onBeforeCompile(shader,{} as THREE.WebGLRenderer);expect(uniforms.meadowTime.value).toBe(10000);landscape.update(2.5);expect(uniforms.meadowTime.value).toBe(2.5);

@@ -248,3 +248,38 @@ Entry zwykłego miasta nadal `index-vUnzvOvy.js` (245 364 B).
 Nie jest to jeszcze całe osiedle ani dowód jego wydajności. Następny krok:
 rozmieszczenie w większym terenie zgodnie z B3, następnie jeden złożony kwartał.
 Fizyczny telefon i profilowanie pełnej mapy nadal otwarte. Bez main/push/deploy.
+
+### Pierwszy złożony kwartał — 2026-10-31
+
+Podgląd: `art-lab.html?study=quarter`. Dwa zaakceptowane modele mieszkalne
+(niski łamaniec i krótszy względem niego blok 24 m), sklepik, 18 miejsc
+parkingowych (9 zajętych), pętla dojazdowa, droga wyprowadzona na oba boki,
+27 drzew, ławki i południowe przejście w łąkę. Skala modeli 1:1; teren próbki
+143 × 172 m nie określa rozmiaru całego przyszłego osiedla.
+
+`QuarterLayout.ts` jest wspólnym źródłem rozmieszczenia, kotwic drzwi, obrysów
+i komunikacji. `StaticBoxBatch.ts` scala identyczne pudełkowe detale różnych
+modeli z tym samym materiałem; nie przenosi szkła ani animowanej roślinności.
+`QuarterPaving.ts` odejmuje przecinające się fragmenty przed scaleniem nawierzchni.
+Grunt ma jedną poziomą powierzchnię; podstawa zawiera tylko boki, co usunęło
+widoczne z dużej odległości na małym ekranie migotanie trawnika.
+
+Oględziny: panorama, podwórko, sklepik, kierunek łąki, rzut, obrót/przerwanie
+kadrowania, pełny/lżejszy obraz oraz 390 × 844 i powrót do 1100 × 853.
+Jedna karta i canvas, bez błędów/ostrzeżeń konsoli, nakładki błędu i poziomego
+przepełnienia. Chodnik przy sklepie skorygowany tak, by pełną szerokością
+omijał auta i ściany; parkingi stykają się z drogą bez pasków trawy.
+
+160/160 testów art-lab (`--maxWorkers=1`), typecheck i oba buildy przechodzą.
+Istniejący test łąki przekroczył wcześniej 5 s: zachowano kontrolę każdego
+wierzchołka, zastępując kosztowny matcher per wierzchołek jednym wynikiem na
+atrybut. Nie zwiększono timeoutu ani nie pominięto geometrii. Testy nowego kwartału
+obejmują rzeczywiste powierzchnie, pełne szerokości dojść, parkowanie, nasadzenia,
+kontakt z gruntem i brak poziomego dekla pod trawą. Utility batchingu ma osobne
+testy transformacji świata, materiałów, warstw i wykluczeń.
+
+Build art-lab: 800,64 kB JS, znane ostrzeżenie ponad 500 kB pozostaje. Produkt
+nadal buduje entry `index-vUnzvOvy.js` (245 364 B); nowy kwartał nie jest importowany
+przez produkt. Bez main/push/deploy. To odbiór kompozycji próbki, nie pomiar FPS/GPU,
+fizyczny telefon, pełne B3 ani powrót pogody, ruchu i scenek. Pełna zaakceptowana
+łąka z rosą/bajorkiem pozostaje w `?study=meadow`; tutaj tylko pas przejściowy.

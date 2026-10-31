@@ -7,7 +7,9 @@ w podglądzie; wiata i pętla autobusowa zaakceptowane po korekcie drzwi i szyld
 Kolejka miejska i szkoła zaakceptowane; wieża RTV w podglądzie bez szyldu.
 Duża ciepłownia zaakceptowana po naprawie rur i podpór. Osobny sklep „Ćma” w podglądzie.
 Zespół pawilonów z przychodnią POZ zaakceptowany, balustrada galerii uzupełniona.
-Południowa łąka z rosą jest w osobnym podglądzie do odbioru.**
+Południowa łąka z rosą i poprawioną ścieżką zaakceptowana.
+Łamańce inspirowane Ratajami są w podglądzie; składamy pierwszy reprezentatywny
+kwartał, nie całą mapę.**
 Gałąź: `codex/miasto-art-lab`. Bez merge'a, pushu i publikacji.
 Podstawa: zatwierdzony [szkic B3](../specs/assets/2026-10-28-osiedle-sloneczne-b3.png)
 i zaakceptowana estetyka próbki 3D (`42bcb0e`, cztery elewacje `220d139`).
@@ -164,7 +166,7 @@ nakładki błędów i poziomego przepełnienia; jeden canvas. Obejrzano równie�
 390 × 844 (emulacja rozmiaru, **nie fizyczny telefon**). Niezależny przegląd
 integracji nie znalazł blokera. Fizyczny telefon, dłuższy profil GPU, pamięć/start,
 docelowe zróżnicowanie kwartałów i powrót wszystkich efektów miasta pozostają poza
-tym dowodem. Etap 4 nie został rozpoczęty.
+tym dowodem. W chwili zamknięcia próby skali etap 4 nie był rozpoczęty.
 
 ## 4. Zabudowa całego B3
 
@@ -207,11 +209,46 @@ Kolejne porcje etapu 4:
 - [ ] Wspólne elementy, ale zróżnicowane wnętrza kwartałów, nie kopie trawników.
 - [ ] Odbiór kompozycji i dostępności całego osiedla.
 
+### 4a. Pierwszy złożony kwartał — 2026-10-31
+
+Zlecenie autora: „no to składaj”. Osobny podgląd `?study=quarter`, bez zmiany
+domyślnego miasta, maina i produkcji. To pierwsza porcja etapu 4, nie odbiór mapy.
+
+- Łamaniec pięciokondygnacyjny w skali 1:1, mniejszy blok z wejściami do podwórka,
+  zaakceptowany sklepik, dojazd w pętli, parkingi, ławki i grupy zieleni.
+- `QuarterLayout.ts`: jedno źródło transformacji, rzeczywistych obrysów,
+  kotwic drzwi, sieci dojazdów/dojść i rezerw nasadzeń. Północ +Z, łąka na −Z.
+- Wycinek 143 × 172 m. **Nie jest granicą całego nowego osiedla** ani twierdzeniem,
+  że już zbudowano mapę większą od poprzedniej dioramy 320 × 320 m.
+- Południowy pas traw to przejście krajobrazowe do kompozycji. Pełne studium
+  łąki z rosą i bajorkiem pozostaje osobno; nie zastępujemy go tym uproszczeniem.
+- Powtarzalne pudełkowe detale architektury scalane między modelami, ze
+  zachowaniem transformacji, materiałów, cieni i warstw; szkło pomijane.
+  Scalanie małego kwartału nie dowodzi wydajności całego B3.
+- Nawierzchnie dzielone na rozłączne fragmenty i łączone materiałami; brak
+  konkurujących, współpłaszczyznowych łat na skrzyżowaniach ścieżek.
+- Bez pogody, scenek, ruchu pojazdów i AR. Urządzenie fizyczne oraz profilowanie
+  pełnej mapy pozostają otwartą bramką przed składaniem całego osiedla.
+
+Odbiór autora dotyczy teraz relacji przestrzennych i odczucia skali tego kwartału.
+Po nim dopiero kolejne wnętrza osiedla i rozmieszczenie pozostałych miejsc B3;
+duże jezioro z parkiem nadal pozostaje niezamkniętym elementem biblioteki.
+
+Kontrole porcji: 160 testów art-lab, typecheck i oba buildy przechodzą; oględziny
+1100 × 853 i 390 × 844, pełny/lżejszy obraz, pięć kadrów i ręczny obrót. Jedna
+karta/canvas, brak błędów konsoli. Usunięto kolizję chodnika z autem/ścianą sklepu,
+pasy trawy odcinające parking od asfaltu i poziomy dekiel powodujący migotanie
+gruntu. Testy obejmują pełne szerokości dojść i rzeczywiste trójkąty powierzchni.
+Stary test łąki przyspieszono bez zmiany zakresu kontroli ani timeoutu; ograniczono
+narzut osobnych matcherów dla każdego wierzchołka. Brak pomiaru fizycznego telefonu
+lub GPU — nie oznaczamy tych bramek jako zaliczonych.
+
 ## 5. Miejsca charakterystyczne — osobne porcje
 
 Zmiana kolejności zaakceptowana 2026-10-29: najpierw opracowujemy i odbieramy
 samodzielne miejsca, tak jak rodzinę bloków. Dopiero potem osadzamy je w geografii
-B3. To nie znosi bramki wydajności przed całym osiedlem i nie rozpoczyna etapu 4.
+B3. To nie znosi bramki wydajności przed całym osiedlem; samodzielne modele
+nie są wdrożeniem pełnej mapy etapu 4.
 Kolejność biblioteki: pawilony/plac → przystanek i pętla → przystanek kolejki →
 szkoła/boisko → ciepłownia i RTV → jezioro/park. Pozostałe miejsca są planem,
 nie zgodą na ich równoczesną implementację.

@@ -23,9 +23,27 @@ import { createNightShopStudy } from './NightShopStudy';
 import { createPavilionStudy } from './PavilionStudy';
 import { createMeadowStudy } from './MeadowStudy';
 import { createRibbonStudy } from './RibbonStudy';
+import { createQuarterStudy } from './QuarterStudy';
 
 const study=new URLSearchParams(location.search).get('study');
+const isQuarter=study==='quarter';
 const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isHeating=study==='heating',isNightShop=study==='night-shop',isPavilion=study==='pavilion',isMeadow=study==='meadow',isRibbon=study==='ribbons',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion||isMeadow||isRibbon;
+if(isQuarter){
+  document.body.dataset.artQuarter='';
+  document.title='Miasto · Pierwszy kwartał B3';
+  document.getElementById('study-description')!.textContent='B3 · pierwszy kwartał · osiedle otwarte na łąkę';
+  document.getElementById('view-garden')!.textContent='Kwartał';
+  document.getElementById('view-street')!.textContent='Podwórko';
+  document.getElementById('view-medium')!.hidden=false;
+  document.getElementById('view-medium')!.textContent='Sklepik';
+  document.getElementById('view-rear')!.textContent='Na łąkę';
+  document.getElementById('places-link')!.textContent='Łamańce →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=ribbons';
+  const qualityTools=document.getElementById('scale-tools')!;
+  qualityTools.hidden=false;qualityTools.setAttribute('aria-label','Jakość podglądu');
+  document.getElementById('scale-one')!.parentElement!.hidden=true;
+  document.getElementById('scale-stats')!.style.display='none';
+}
 if(isRibbon){
   document.title='Miasto · Łamańce B3';
   document.getElementById('study-description')!.textContent='B3 · wieloklatkowe łamańce · inspiracja Ratajami';
@@ -176,7 +194,7 @@ if(isCourtyard){
 // This entry is deliberately not imported by the city: no production renderer changes.
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xe9e4d7);
-const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,isMeadow?.12:.5,isMeadow?2400:isScale?1400:isRibbon?1200:isExpanded?500:140);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,isMeadow?.12:.5,isMeadow?2400:isScale?1400:isQuarter||isRibbon?1200:isExpanded?500:140);
 const start=new THREE.Vector3(23,19,28), target=new THREE.Vector3(0,3.4,0);
 let family:ReturnType<typeof createFamilyStudy>|null=null;
 let courtyard:ReturnType<typeof createCourtyardStudy>|null=null;
@@ -192,15 +210,16 @@ let nightShop:ReturnType<typeof createNightShopStudy>|null=null;
 let pavilion:ReturnType<typeof createPavilionStudy>|null=null;
 let meadow:ReturnType<typeof createMeadowStudy>|null=null;
 let ribbon:ReturnType<typeof createRibbonStudy>|null=null;
+let quarter:ReturnType<typeof createQuarterStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
   // Meadow framing is intentional: its distant continuation must not shrink the near scene.
-  if((isMeadow&&currentView!=='plan')||(isRibbon&&currentView==='rear'))return p.clone();
+  if((isMeadow&&currentView!=='plan')||(isRibbon&&currentView==='rear')||(isQuarter&&currentView!=='garden'&&currentView!=='plan'))return p.clone();
   if((isExpanded&&!isFamily&&currentView==='street')||((isScale||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&currentView==='medium')||((isSchool||isTower||isHeating||isPavilion)&&currentView==='rear'))return p.clone();
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
+  const bounded=quarter??family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -227,6 +246,7 @@ controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=
 controls.minDistance=7;controls.maxDistance=isScale?1100:isExpanded?330:110;controls.maxPolarAngle=Math.PI*.48;
 if(isMeadow){controls.minDistance=.7;controls.maxDistance=700;}
 if(isRibbon)controls.maxDistance=700;
+if(isQuarter){controls.minDistance=2;controls.maxDistance=950;}
 controls.enablePan=true;controls.update();
 const ambient=new THREE.HemisphereLight(0xe9f2fa,0xb6b28f,2.0);scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffedc9,3.1);
@@ -282,6 +302,10 @@ if(isRibbon){
   sun.position.set(-70,135,90);sun.target.position.set(40,10,0);scene.add(sun.target);
   Object.assign(sun.shadow.camera,{left:-130,right:130,top:115,bottom:-115,far:420});sun.shadow.camera.updateProjectionMatrix();
 }
+if(isQuarter){
+  sun.position.set(-85,140,95);sun.target.position.set(0,0,-15);scene.add(sun.target);
+  Object.assign(sun.shadow.camera,{left:-120,right:120,top:110,bottom:-110,far:420});sun.shadow.camera.updateProjectionMatrix();
+}
 if(isMeadow){
   const mist=new THREE.Color(0xdfe5d9);
   scene.background=mist;scene.fog=new THREE.Fog(mist,160,760);
@@ -316,8 +340,10 @@ nightShop=isNightShop?createNightShopStudy():null;
 pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy():null;
-const greenery=isExpanded?null:createGreenery();
-if(family)world.add(family.group);
+quarter=isQuarter?createQuarterStudy():null;
+const greenery=isExpanded||isQuarter?null:createGreenery();
+if(quarter)world.add(quarter.group);
+else if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
 else if(scaleStudy)world.add(scaleStudy.group);
 else if(services)world.add(services.group);
@@ -348,13 +374,13 @@ const ids=['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=isMeadow||(isExpanded&&!isFamily&&id==='street')||((isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&id==='medium')||((isSchool||isTower||isHeating||isPavilion)&&id==='rear')?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=isMeadow||isQuarter||(isExpanded&&!isFamily&&id==='street')||((isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&id==='medium')||((isSchool||isTower||isHeating||isPavilion)&&id==='rear')?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
+  const bounded=quarter??family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
@@ -426,6 +452,10 @@ function frameFamily(){
     poses.rear={p:center.clone().add(new THREE.Vector3(-approach.x,approach.y,-approach.z)),t:center.clone()};
   }
   poses.plan={p:center.clone().add(new THREE.Vector3(.1,span*1.65,span*.45)),t:center.clone()};
+  if(quarter){
+    const views=quarter.getViews();
+    for(const id of ['garden','street','medium','rear'] as const)poses[id]={p:new THREE.Vector3(...views[id].p),t:new THREE.Vector3(...views[id].t)};
+  }
   destination=poses[debug.view as keyof typeof poses];
 }
 for(const mode of ['stop','loop'] as const)document.getElementById(`transit-${mode}`)!.addEventListener('click',()=>{
@@ -481,7 +511,7 @@ if(ribbon)for(const [id,selection] of [['all','all'],['short','low'],['long','hi
     frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();destination=null;samples.reset();
   });
 }
-if(isExpanded){frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();}
+if(isExpanded||isQuarter){frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();}
 const dialog=document.getElementById('reference') as HTMLDialogElement;
 document.getElementById('reference-open')!.addEventListener('click',()=>dialog.showModal());
 document.getElementById('reference-close')!.addEventListener('click',()=>dialog.close());
@@ -492,7 +522,7 @@ const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);heating?.update(elapsed);nightShop?.update(elapsed);pavilion?.update(elapsed);meadow?.update(elapsed);
+  controls.update();greenery?.update(elapsed);quarter?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);heating?.update(elapsed);nightShop?.update(elapsed);pavilion?.update(elapsed);meadow?.update(elapsed);
   renderer.info.reset();composer.render();debug.frames++;
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();
