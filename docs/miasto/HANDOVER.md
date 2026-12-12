@@ -6,7 +6,9 @@ To nie jest wydanie produkcyjne. Piotr zatwierdza każdy etap osobno po obejrzen
 
 ## Prompt do wklejenia
 
-> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. Realizuj tylko wizualne P1 z ROADMAP.md w sunny-quarter. Pokaż mi działający fragment w jednej karcie oraz porównanie przed/po. Po P1 zatrzymaj się do mojej oceny. Bez merge, push i deployu.
+> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. Realizuj tylko wizualne P2 z ROADMAP.md w sunny-quarter. Pokaż mi działający fragment w jednej karcie oraz porównanie przed/po. Po P2 zatrzymaj się do mojej oceny. Bez merge, push i deployu.
+
+Zaakceptowany pilot `pilot=1` obejmuje tylną elewację bloku 27 i fragment podwórka. Bez parametru pozostaje P0.
 
 ## Jak wejść w projekt
 

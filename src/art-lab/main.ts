@@ -24,6 +24,7 @@ import { createPavilionStudy } from './PavilionStudy';
 import { createMeadowStudy } from './MeadowStudy';
 import { createRibbonStudy } from './RibbonStudy';
 import { createQuarterStudy } from './QuarterStudy';
+import {createFilmPilot} from './FilmPilot';
 import { createSunnyQuarterStudy } from './SunnyQuarterStudy';
 import {createSunnyJourney} from './SunnyJourney';
 import { SUNNY_QUARTER } from './SunnyQuarterLayout';
@@ -404,7 +405,8 @@ nightShop=isNightShop?createNightShopStudy():null;
 pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy(isBlock21):null;
-quarter=isSunnyQuarter?createSunnyQuarterStudy():isQuarter?createQuarterStudy():null;
+const pilot=isSunnyQuarter&&params.get('pilot')==='1'?createFilmPilot():undefined;
+quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot):isQuarter?createQuarterStudy():null;
 actors=isActors?createActorsStudy():null;
 if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
 if(isSunnyQuarter&&quarter)fitQuarterShadow(sun,quarter.getBounds());
@@ -428,7 +430,7 @@ else if(ribbon)world.add(ribbon.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
-const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds()):null;
+const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot):null;
 const sunnyQuarter=isSunnyQuarter?quarter as ReturnType<typeof createSunnyQuarterStudy>:null;
 const journey=sunnyQuarter&&!(isSunnyReview&&params.get('fastClock')==='1')
   ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract()):null;

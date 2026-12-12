@@ -29,7 +29,7 @@ import {DAY_SECONDS} from '../world/WorldLayout';
 export type {SunnyMoment} from './SunnyEnvironmentPreset';
 
 /** Adapter, not a second simulation. All controllers are the original product controllers. */
-export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3){
+export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3,pilot?:import('./FilmPilot').FilmPilot){
   const landmarks=createSunnyWorldLandmarks(),b=landmarks.bounds;
   const seed=normalizeSeed(new URLSearchParams(location.search).get('seed'));
   const random=createWorldRandom(seed),windUniforms={uTime:{value:0},uWind:{value:0},uWindDir:{value:new THREE.Vector2(1,0)}};
@@ -197,7 +197,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       renderer.toneMappingExposure=sceneExposure(light.night,light.golden,.74-.35*light.night,light.eclipse,highSun,artAdaptation);
       scene.environmentIntensity*=(.42+.58*highSun)*(1-.7*light.night);
       grade.parameters.time.value=frame.elapsedSimulation;grade.parameters.golden.value=light.golden;grade.parameters.night.value=light.eclipse>.001?Math.min(light.night,.25):light.night;
-      sunDirectionAt(state.t01,declination,sunDirection);sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);
+      sunDirectionAt(state.t01,declination,sunDirection);pilot?.update(sunDirection,light.directSun);sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);
       Object.assign(rainbowFrame,{sunElevation:light.sunElevation,directSun:light.directSun,cloudCover:weather.getCloudCover(),rainIntensity:weather.getRainIntensity(),airborneMoisture:weather.getAirborneMoisture(),wind:wind.strength,realDelta:delta,elapsed:frame.elapsedSimulation});
       if(!rainbowLoading&&rainbowFrame.airborneMoisture>0)void ensureRainbow();rainbow?.update(rainbowFrame);
       if(rainbowPass){rainbowPass.enabled=rainbow!.isEffectActive()||warmFrames>0;if(warmFrames>0)warmFrames--;}

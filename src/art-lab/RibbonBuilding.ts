@@ -124,13 +124,16 @@ export function ribbonParts(plan:RibbonPlan):RibbonPart[]{
 const unitBox=new THREE.BoxGeometry(1,1,1),geometryCache=new WeakMap<RibbonPlan,{body:THREE.BufferGeometry;plinth:THREE.BufferGeometry;roof:THREE.BufferGeometry}>();
 export function offsetRibbonOutline(outline:readonly Point[],distance:number):Point[]{return outline.map((p,i)=>{const a=outline[(i+outline.length-1)%outline.length],b=outline[(i+1)%outline.length],al=Math.hypot(p[0]-a[0],p[1]-a[1]),bl=Math.hypot(b[0]-p[0],b[1]-p[1]),n1:Point=[(p[1]-a[1])/al,-(p[0]-a[0])/al],n2:Point=[(b[1]-p[1])/bl,-(b[0]-p[0])/bl],den=1+n1[0]*n2[0]+n1[1]*n2[1];return [p[0]+distance*(n1[0]+n2[0])/den,p[1]+distance*(n1[1]+n2[1])/den] as Point;});}
 function extrude(plan:RibbonPlan,depth:number,bevel:number,offset=0){const shape=new THREE.Shape(offsetRibbonOutline(plan.outline,offset).map(([x,z])=>new THREE.Vector2(x,-z)));shape.closePath();const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1,curveSegments:1});geometry.rotateX(-Math.PI/2);return geometry;}
-export function createRibbonBuilding(input:RibbonVariant|RibbonDefinition){
+export function createRibbonBuilding(input:RibbonVariant|RibbonDefinition, rear?: (group:THREE.Group,plan:RibbonPlan)=>void){
   const plan=getRibbonPlan(input),group=new THREE.Group(),m=getArtMaterials();group.name=`B3 / ribbon ${plan.variant}`;group.userData.plan=plan;
   if(!geometryCache.has(plan))geometryCache.set(plan,{body:extrude(plan,plan.height,.045),plinth:extrude(plan,.45,.035,.075),roof:extrude(plan,.18,.025)});
   const geometries=geometryCache.get(plan)!;
   for(const [name,geometry,finish,y]of [['continuous-body',geometries.body,'cream',0],['continuous-plinth',geometries.plinth,'concrete',0],['single-roof-cap',geometries.roof,'concrete',plan.height+.02]] as const){const mesh=new THREE.Mesh(geometry,m[finish]);mesh.name=name;mesh.position.y=y;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);}
   const batches=new Map<ArtFinish,RibbonPart[]>(),dummy=new THREE.Object3D();
-  for(const p of ribbonParts(plan)){const list=batches.get(p.finish)??[];list.push(p);batches.set(p.finish,list);}
+  rear?.(group,plan);
+  for(const p of ribbonParts(plan)){
+    if(rear&&p.edgeId==='rear-0')continue;
+    const list=batches.get(p.finish)??[];list.push(p);batches.set(p.finish,list);}
   for(const [finish,parts]of batches){const mesh=new THREE.InstancedMesh(unitBox,m[finish],parts.length);mesh.name=`ribbon fittings / ${finish}`;parts.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.rotation,0);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);}
   return group;
 }

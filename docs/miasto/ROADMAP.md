@@ -6,7 +6,7 @@ Stan 12.12.2026. Każdy etap kończy się pokazem i pauzą do wyraźnej decyzji 
 
 Ujednolicono format buforów głębi, rozdzielono wygaszanie cieni kontaktowych i poświaty, usunięto owalne przyciemnienie mokrej łąki bez ukrywania tęczy. [Zakres dowodów](TECHNICAL_CONSTRAINTS.md). Nie oznacza braku wszystkich błędów w dowolnym kadrze.
 
-## P1 · Filmowe Miasto — pierwszy fragment, następne zadanie
+## P1 · Filmowe Miasto — pierwszy fragment, zaakceptowany 12.12.2026
 
 1. W prawdziwym U4 znajdź początkowy widok z placem zabaw, wysokim blokiem po lewej, parkingiem i łąką w głębi. Ustal faktyczny adres w kodzie; nie zakładaj, że to 21. Zapisz poranek i południe przed zmianą.
 2. Ogranicz pilota do jednego bloku i kawałka podwórka. Zachowaj istniejący wariant do porównań, np. przez parametr URL tylko w laboratorium. Bez nowego panelu. Nie zmieniaj planu ulic ani pozostałych bloków.
@@ -14,7 +14,7 @@ Ujednolicono format buforów głębi, rozdzielono wygaszanie cieni kontaktowych 
 4. Pokaż próbę światła ze wzorca 03: ciepła fasada, chłodniejszy dół, czytelna dal. Użyj rzeczywistego kierunku słońca. Nie zamrażaj artystycznego cienia w teksturze. Bez pełnej przebudowy pogody, tłumu, symulacji czy materiałów całego świata.
 5. Odbiór: lokalny link, prawdziwe kadry A/B z tymi samymi ustawieniami, krótki obrót i zoom, różnica kosztu, co nadal odbiega od wzorca. Zachować powtarzalność, płynność i czytelność z dystansu. **Stop.** Nie rozprowadzać pilota na całe osiedle przed decyzją.
 
-## P2 · Materiały i ślady mieszkańców
+## P2 · Materiały i ślady mieszkańców — w toku
 
 Rozwinąć udane rozwiązania w rodzinach elewacji: beton, remonty, lokalna pasteloza, dachy, balkony i szyby. Detal zależy od adresu, nie od kolejności rysowania. Odbiór: łamaniec, narożnik i niższy blok z obu stron, bez pustych styków, regularnej szachownicy firan i migotania.
 
