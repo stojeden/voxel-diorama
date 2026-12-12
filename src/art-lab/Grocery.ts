@@ -82,7 +82,7 @@ export function groceryParts():GroceryPart[]{
   return parts;
 }
 
-export function createGrocery():THREE.Group{
+export function createGrocery(withSigns=true):THREE.Group{
   const group=new THREE.Group();group.name='B3 / pełnowymiarowy spożywczy';
   group.userData.shop=SHOP;
   const shared=getArtMaterials(),parts=groceryParts();
@@ -108,12 +108,14 @@ export function createGrocery():THREE.Group{
   }
   const roofGeometry=new THREE.BufferGeometry();roofGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));roofGeometry.computeVertexNormals();
   const roof=new THREE.Mesh(roofGeometry,shared.roof);roof.castShadow=roof.receiveShadow=true;group.add(roof);
-  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=160;
-  const ctx=canvas.getContext('2d')!;ctx.fillStyle='#305b49';ctx.fillRect(0,0,1536,160);
-  ctx.strokeStyle='#c0c798';ctx.lineWidth=6;ctx.strokeRect(4,4,1528,152);
-  ctx.fillStyle='#fff1ca';ctx.font='600 88px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SKLEP SPOŻYWCZY',768,83,1450);
-  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(GROCERY_SIGN.width,GROCERY_SIGN.height),new THREE.MeshStandardMaterial({map,roughness:.85}));
-  sign.name='shop / sign';sign.position.set(GROCERY_SIGN.x,GROCERY_SIGN.y,GROCERY_SIGN.z);group.add(sign);
+  if(withSigns){
+    const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=160;
+    const ctx=canvas.getContext('2d')!;ctx.fillStyle='#305b49';ctx.fillRect(0,0,1536,160);
+    ctx.strokeStyle='#c0c798';ctx.lineWidth=6;ctx.strokeRect(4,4,1528,152);
+    ctx.fillStyle='#fff1ca';ctx.font='600 88px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SKLEP SPOŻYWCZY',768,83,1450);
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(GROCERY_SIGN.width,GROCERY_SIGN.height),new THREE.MeshStandardMaterial({map,roughness:.85}));
+    sign.name='shop / sign';sign.position.set(GROCERY_SIGN.x,GROCERY_SIGN.y,GROCERY_SIGN.z);group.add(sign);
+  }
   return group;
 }

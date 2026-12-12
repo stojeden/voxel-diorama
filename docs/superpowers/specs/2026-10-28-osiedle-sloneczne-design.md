@@ -1,5 +1,10 @@
 # Osiedle Słoneczne Specyfikacja przebudowy
 
+Aktualizacja 2026-11-02: geografię rozwija zatwierdzony [U2](2026-11-02-sloneczne-urban-plan-u2.md),
+a kontrakt autobusów zastępuje [poprawka U3](2026-11-02-sloneczne-transport-u3.md).
+**Nie realizować opisanej niżej historycznej linii przez P1/P2/P3 i południowej
+pętli. Autobusy pozostają przy Słonecznej; wewnętrzne drogi są dla samochodów.**
+
 Status: **specyfikacja zatwierdzona przez Piotra 2026-10-28**.
 Potwierdzenie autora: „Zatwierdzam specyfikację.” Wcześniej zaakceptowano układ B3.
 Dokument stanowi uzgodnioną podstawę developmentu. Pierwsza implementacja jest

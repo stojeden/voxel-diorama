@@ -50,8 +50,12 @@ export function nightShopParts():NightShopPart[]{
   add('delivery-header','frame','copper',back.x,2.56,-3.06,1.36,.08,.08);
   add('delivery-handle','frame','steel',b-.14,1.3,-3.09,.035,.3,.055);
   add('ceiling','trim','pale',0,3.655,0,7.64,.07,5.64);
-  add('roof','trim','plum',0,3.77,0,8.42,.16,6.42);
-  add('roof-coping','trim','copper',0,3.87,0,8.48,.04,6.48);
+  // The copper top is the roof itself, not a second full plate4cm above it.
+  add('roof','trim','copper',0,3.77,0,8.42,.16,6.42);
+  for(const side of [-1,1]){
+    add('roof-coping','trim','copper',side*4.2,3.87,0,.08,.04,6.48);
+    add('roof-coping','trim','copper',0,3.87,side*3.2,8.32,.04,.08);
+  }
   add('sign-fascia','sign','plum',0,3.17,3.105,8.1,.78,.17);
   add('canopy','canopy','plum',0,NIGHT_SHOP.canopy.y,3.54,8.3,.12,1.32);
   add('canopy-front-edge','trim','copper',0,2.69,4.215,8.32,.13,.03);
@@ -91,7 +95,7 @@ export function nightShopParts():NightShopPart[]{
 
 function mothLogo():THREE.Group{
   const group=new THREE.Group();group.name='ĆMA / moth emblem';
-  const material=new THREE.MeshStandardMaterial({color:0xe6bf80,emissive:0xe6a85b,emissiveIntensity:.25,roughness:.6,side:THREE.DoubleSide});
+  const material=new THREE.MeshStandardMaterial({color:0xe6bf80,emissive:0xe6a85b,emissiveIntensity:.25,roughness:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   const wing=(side:number)=>{const shape=new THREE.Shape();shape.moveTo(0,.06);shape.bezierCurveTo(side*.17,.13,side*.25,.29,side*.46,.28);shape.lineTo(side*.38,.02);shape.lineTo(side*.27,-.04);shape.lineTo(side*.21,-.22);shape.lineTo(side*.06,-.09);shape.closePath();const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);group.add(mesh);};
   wing(-1);wing(1);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.22,3,8),material);group.add(body);
   for(const side of [-1,1]){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.16,5),material);antenna.position.set(side*.04,.2,0);antenna.rotation.z=-side*.45;group.add(antenna);}
@@ -123,7 +127,8 @@ export function createNightShop(withSigns=true):THREE.Group{
     ctx.font='600 96px Georgia, serif';ctx.fillText('ĆMA',335,77);
     ctx.font='500 28px sans-serif';ctx.fillStyle='#d3bb95';ctx.fillText('ALKOHOL · TYTOŃ · PRZEKĄSKI',725,80);
     const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
-    const material=new THREE.MeshStandardMaterial({map,color:0xffffff,roughness:.85,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.2});
+    // A real sign decal: local depth ordering against its supporting fascia.
+    const material=new THREE.MeshStandardMaterial({map,color:0xffffff,roughness:.85,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.2,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
     const s=NIGHT_SHOP.sign,sign=new THREE.Mesh(new THREE.PlaneGeometry(s.w,s.h),material);sign.position.set(s.x,s.y,s.z);sign.name='ĆMA / wordmark';group.add(sign);
   }
   const light=new THREE.PointLight(0xffcf94,3,8,2);light.position.set(0,2.9,1.7);light.name='ĆMA / interior light';group.add(light);

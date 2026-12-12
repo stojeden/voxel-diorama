@@ -1,6 +1,6 @@
 import {describe,expect,test} from 'vitest';
 import * as THREE from 'three';
-import {SCHOOL,canPlantSchool,createSchoolBuilding,createSchoolStudy,schoolCourtParts,schoolEntrances,schoolParts,schoolPaving} from './SchoolStudy';
+import {SCHOOL,SCHOOL_BENCHES,canPlantSchool,createSchoolBuilding,createSchoolStudy,schoolCourtParts,schoolEntrances,schoolParts,schoolPaving,schoolBenchParts} from './SchoolStudy';
 
 const boundsOf=(p:{x:number;y:number;z:number;w:number;h:number;d:number})=>new THREE.Box3(
   new THREE.Vector3(p.x-p.w/2,p.y-p.h/2,p.z-p.d/2),
@@ -9,6 +9,47 @@ const boundsOf=(p:{x:number;y:number;z:number;w:number;h:number;d:number})=>new 
 const overlapXZ=(a:THREE.Box3,b:THREE.Box3)=>Math.min(a.max.x,b.max.x)-Math.max(a.min.x,b.min.x)>1e-6&&Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z)>1e-6;
 
 describe('B3 large estate school',()=>{
+  test('perpendicular walks meet at their outer edges instead of stepped centreline stubs',()=>{
+    const paths=schoolPaving(),b=(name:string)=>boundsOf(paths.find(p=>p.name===name)!);
+    const main=b('entrance-walk'),wing=b('wing-walk'),wingLink=b('wing-connection'),gym=b('gym-walk'),gymLink=b('gym-connection'),courtLink=b('court-connection'),gate=b('court-gate-walk');
+    expect(wingLink.min.x).toBe(wing.min.x);expect(wingLink.max.x).toBe(main.max.x);
+    expect(wing.max.z).toBe(wingLink.max.z);
+    expect(gymLink.min.x).toBe(main.max.x);expect(gymLink.max.x).toBe(gym.max.x);
+    expect(gym.max.z).toBe(gymLink.max.z);
+    expect(courtLink.min.x).toBe(main.max.x);expect(courtLink.max.x).toBe(gate.max.x);
+    expect(gate.max.z).toBe(courtLink.max.z);
+    const court=boundsOf(schoolCourtParts().find(p=>p.name==='court-base')!);
+    expect(gate.min.z).toBe(court.max.z);
+  });
+  test('three benches face a shared sitting court and stay off the main walk and cycle rack',()=>{
+    const paths=schoolPaving(),court=boundsOf(paths.find(p=>p.name==='seating-court')!),main=boundsOf(paths.find(p=>p.name==='entrance-walk')!),cycle=boundsOf(paths.find(p=>p.name==='cycle-pad')!);
+    expect(paths.some(p=>p.name==='bench-pad'||p.name==='bench-walk'||p.name==='wing-bench-walk')).toBe(false);
+    expect(court.max.x).toBe(main.min.x);expect(court.min.z).toBe(cycle.max.z);
+    expect(SCHOOL_BENCHES).toHaveLength(3);
+    const seats=schoolBenchParts().filter(p=>p.name==='bench-seat');expect(seats).toHaveLength(3);
+    expect(new Set(SCHOOL_BENCHES.map(b=>b.quarterTurn)).size).toBe(3);
+    for(const bench of SCHOOL_BENCHES){
+      const c=[1,0,-1,0][bench.quarterTurn],s=[0,1,0,-1][bench.quarterTurn];
+      expect((-s)*(-17-bench.x)+(-c)*(23-bench.z)).toBeGreaterThan(0);
+    }
+    for(const p of schoolBenchParts()){
+      const b=boundsOf(p);expect(b.min.x).toBeGreaterThan(court.min.x);expect(b.max.x).toBeLessThan(court.max.x);
+      expect(b.min.z).toBeGreaterThan(court.min.z);expect(b.max.z).toBeLessThan(court.max.z);
+      expect(overlapXZ(b,main)||overlapXZ(b,cycle),p.name).toBe(false);
+      expect(b.min.y).toBeGreaterThanOrEqual(.04-1e-8);
+    }
+    for(const leg of schoolBenchParts().filter(p=>p.name==='bench-leg'))expect(boundsOf(leg).min.y).toBeCloseTo(court.max.y,6);
+  });
+  test('window panes occupy real open frames without near-depth backing plates or bars behind glass',()=>{
+    const parts=schoolParts(),panes=parts.filter(p=>p.name.endsWith('-window'));
+    expect(panes.length).toBeGreaterThan(100);
+    for(const pane of panes){
+      const prefix=pane.name.replace(/-(left|right)-window$/,''),bars=parts.filter(p=>p.name===`${prefix}-frame`||p.name===`${prefix}-mullion`);
+      expect(bars).toHaveLength(5);
+      const axis=pane.w===.025?'z':'x',p=boundsOf(pane);
+      for(const bar of bars){const b=boundsOf(bar);expect(Math.min(p.max[axis],b.max[axis])-Math.max(p.min[axis],b.min[axis])>1e-7&&Math.min(p.max.y,b.max.y)-Math.max(p.min.y,b.min.y)>1e-7,`${pane.name}/${bar.name}`).toBe(false);}
+    }
+  });
   test('three classroom storeys have coherent window rows on all exposed sides',()=>{
     const parts=schoolParts(),rows=new Set<number>();
     expect(SCHOOL.storeys).toBe(3);

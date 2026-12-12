@@ -7,6 +7,13 @@ const bounds=(p:{x:number;y:number;z:number;w:number;h:number;d:number})=>new TH
 const overlaps=(a:THREE.Box3,b:THREE.Box3)=>['x','y','z'].every(axis=>{const k=axis as 'x'|'y'|'z';return Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>1e-6;});
 
 describe('B3 ĆMA night shop',()=>{
+  test('roof coping is an open perimeter, not a near-coplanar second roof plate',()=>{
+    const parts=nightShopParts(),coping=parts.filter(p=>p.name==='roof-coping');expect(coping).toHaveLength(4);
+    for(const p of coping)expect(Math.abs(p.x)>3||Math.abs(p.z)>2).toBe(true);
+    expect(coping.some(p=>Math.abs(p.x)<1&&Math.abs(p.z)<1)).toBe(false);
+    const shop=createNightShop(false),emblem=shop.getObjectByName('ĆMA / moth emblem')!;
+    emblem.traverse(o=>{if(o instanceof THREE.Mesh)expect((o.material as THREE.MeshStandardMaterial).polygonOffset).toBe(true);});
+  });
   test('both human-scale entrances are genuine wall openings with grounded doors',()=>{
     expect(NIGHT_SHOP.name).toBe('ĆMA');
     expect((NIGHT_SHOP.width-2*NIGHT_SHOP.wallThickness)*(NIGHT_SHOP.depth-2*NIGHT_SHOP.wallThickness)).toBeGreaterThan(40);

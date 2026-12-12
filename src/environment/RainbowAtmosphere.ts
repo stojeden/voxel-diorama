@@ -19,7 +19,6 @@ import {
 import {
   DormantRainbow,
   RAINBOW_SOURCE_REST,
-  rainbowZoneIndex,
   type RainbowDebugState,
   type RainbowFrameInput,
   type RainbowHandle,
@@ -33,6 +32,11 @@ export type { RainbowDebugState, RainbowFrameInput, RainbowHandle };
 export { DormantRainbow };
 
 const SPECTRAL_LUT_WIDTH = 1024;
+export interface RainbowSpatialDomain {
+  minX:number;maxX:number;
+  zones:readonly {id:string;x:number;z:number;baseY:number;jitterX:number;jitterZ:number}[];
+}
+const DEFAULT_RAINBOW_DOMAIN:RainbowSpatialDomain={minX:-WORLD_HALF_SIZE,maxX:WORLD_HALF_SIZE,zones:RAINBOW_MOISTURE_ZONES};
 const SPECTRAL_LUT_HEIGHT = 2;
 const SPECTRAL_LUT_MIN_ANGLE_RAD = 0 as Radians;
 const SPECTRAL_LUT_MAX_ANGLE_RAD = (Math.PI * 0.5) as Radians;
@@ -316,6 +320,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec2 uSpectralMuRange;
   uniform float uStrength;
   uniform float uExtinction;
+  uniform float uLocalAttenuation;
   uniform float uRadianceScale;
   uniform float uSecondary;
   uniform float uTime;
@@ -381,8 +386,11 @@ const FRAGMENT_SHADER = /* glsl */ `
     float transmission = exp(
       -pathLength * 0.006 * uExtinction
     );
+    // Fogged scenes already attenuate the background. Keep the full
+    // droplet path for spectral scattering without applying fog twice.
+    float backgroundTransmission = mix(1.0, transmission, uLocalAttenuation);
     if (uStrength <= 0.0005) {
-      outputColor = vec4(inputColor.rgb * transmission, inputColor.a);
+      outputColor = vec4(inputColor.rgb * backgroundTransmission, inputColor.a);
       return;
     }
 
@@ -428,7 +436,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     // Alexander's band is the naturally unlit interval between the two ray
     // families. We do not fake it by absorbing or darkening the background.
     outputColor = vec4(
-      inputColor.rgb * transmission + spectralRadiance,
+      inputColor.rgb * backgroundTransmission + spectralRadiance,
       inputColor.a
     );
   }
@@ -472,6 +480,7 @@ class RainbowRenderEffect extends Effect {
         ['uSpectralMuRange', new THREE.Uniform(spectralLut.muRange)],
         ['uStrength', new THREE.Uniform(0)],
         ['uExtinction', new THREE.Uniform(0)],
+        ['uLocalAttenuation', new THREE.Uniform(1)],
         ['uRadianceScale', new THREE.Uniform(0)],
         ['uSecondary', new THREE.Uniform(1)],
         ['uTime', new THREE.Uniform(0)],
@@ -510,11 +519,16 @@ export class RainbowAtmosphere implements RainbowHandle {
   private geometryCanContribute = false;
   private rainbowGeometryCanContribute = false;
 
-  constructor(random: RandomSource = fallbackRandom('rainbow-source')) {
+  constructor(random: RandomSource = fallbackRandom('rainbow-source'), private readonly domain: RainbowSpatialDomain = DEFAULT_RAINBOW_DOMAIN) {
+    if(!domain.zones.length || !Number.isFinite(domain.minX) || !Number.isFinite(domain.maxX) || domain.maxX-domain.minX<16 || domain.zones.some(z=>!z.id.trim()||z.jitterX<0||z.jitterZ<0||![z.x,z.z,z.baseY,z.jitterX,z.jitterZ].every(Number.isFinite)))throw new Error('Invalid rainbow spatial domain');
     this.random = random;
     this.selectSource(0, false);
     this.renderEffect = new RainbowRenderEffect(this.sourceCenter, this.sourceRadii);
     this.effect = this.renderEffect;
+  }
+
+  setLocalAttenuation(enabled: boolean): void {
+    this.renderEffect.uniforms.get('uLocalAttenuation')!.value = enabled ? 1 : 0;
   }
 
   setQuality(level: QualityLevel): void {
@@ -539,8 +553,8 @@ export class RainbowAtmosphere implements RainbowHandle {
     ) {
       this.sourceCenter.x = THREE.MathUtils.clamp(
         this.sourceCenter.x + input.wind * input.realDelta * 0.24,
-        -WORLD_HALF_SIZE + 8,
-        WORLD_HALF_SIZE - 8
+        this.domain.minX + 8,
+        this.domain.maxX - 8
       );
     }
 
@@ -654,7 +668,7 @@ export class RainbowAtmosphere implements RainbowHandle {
 
   /** Id of the moisture zone the current arc is reconstructed from. */
   getSourceId(): string {
-    return RAINBOW_MOISTURE_ZONES[this.sourceIndex].id;
+    return this.domain.zones[this.sourceIndex].id;
   }
 
   /** Freeze only the natural source selection; irradiance remains physical. */
@@ -668,7 +682,7 @@ export class RainbowAtmosphere implements RainbowHandle {
   }
 
   getDebugState(): RainbowDebugState {
-    const zone = RAINBOW_MOISTURE_ZONES[this.sourceIndex];
+    const zone = this.domain.zones[this.sourceIndex];
     return {
       visible: this.isVisible(),
       effectActive: this.isEffectActive(),
@@ -682,11 +696,11 @@ export class RainbowAtmosphere implements RainbowHandle {
   }
 
   private selectSource(requestedIndex?: number, jitter = true): void {
-    const count = RAINBOW_MOISTURE_ZONES.length;
+    const count = this.domain.zones.length;
     const index = requestedIndex === undefined
       ? Math.min(count - 1, Math.floor(this.random() * count))
-      : rainbowZoneIndex(requestedIndex);
-    const zone = RAINBOW_MOISTURE_ZONES[index];
+      : Number.isFinite(requestedIndex)?((Math.round(requestedIndex)%count)+count)%count:0;
+    const zone = this.domain.zones[index];
     const jitterX = jitter ? (this.random() - 0.5) * zone.jitterX * 2 : 0;
     const jitterZ = jitter ? (this.random() - 0.5) * zone.jitterZ * 2 : 0;
     const height = jitter ? 26 + this.random() * 4 : RAINBOW_SOURCE_REST.height;

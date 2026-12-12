@@ -1,0 +1,1442 @@
+{
+  "id": "sloneczne-urban-proposal-v4",
+  "status": "proposal-for-owner-approval-not-runtime-layout",
+  "bounds": {
+    "minX": -260,
+    "maxX": 430,
+    "minZ": -240,
+    "maxZ": 220
+  },
+  "north": "+Z",
+  "buildings": [
+    {
+      "number": 1,
+      "type": "slab",
+      "x": -155,
+      "z": 135,
+      "length": 40,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 4,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 2,
+      "type": "slab",
+      "x": -100,
+      "z": 135,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 3,
+      "type": "slab",
+      "x": -47,
+      "z": 135,
+      "length": 24,
+      "depth": 16,
+      "floors": 5,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW",
+      "shape": "corner",
+      "outline": [
+        [
+          -35,
+          143
+        ],
+        [
+          -59,
+          143
+        ],
+        [
+          -59,
+          127
+        ],
+        [
+          -54,
+          127
+        ],
+        [
+          -54,
+          138
+        ],
+        [
+          -35,
+          138
+        ]
+      ],
+      "entryPoints": [
+        {
+          "letter": "A",
+          "point": [
+            -54,
+            130.95
+          ],
+          "normal": [
+            1,
+            0
+          ]
+        },
+        {
+          "letter": "B",
+          "point": [
+            -42.05,
+            138
+          ],
+          "normal": [
+            0,
+            -1
+          ]
+        },
+        {
+          "letter": "C",
+          "point": [
+            -50.05,
+            138
+          ],
+          "normal": [
+            0,
+            -1
+          ]
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "type": "slab",
+      "x": -155,
+      "z": 106,
+      "length": 24,
+      "depth": 16,
+      "floors": 12,
+      "stairs": 3,
+      "front": "east",
+      "axis": "NS",
+      "shape": "corner",
+      "outline": [
+        [
+          -163,
+          118
+        ],
+        [
+          -163,
+          94
+        ],
+        [
+          -147,
+          94
+        ],
+        [
+          -147,
+          99
+        ],
+        [
+          -158,
+          99
+        ],
+        [
+          -158,
+          118
+        ]
+      ],
+      "entryPoints": [
+        {
+          "letter": "A",
+          "point": [
+            -150.95,
+            99
+          ],
+          "normal": [
+            0,
+            1
+          ]
+        },
+        {
+          "letter": "B",
+          "point": [
+            -158,
+            110.95
+          ],
+          "normal": [
+            1,
+            0
+          ]
+        },
+        {
+          "letter": "C",
+          "point": [
+            -158,
+            102.95
+          ],
+          "normal": [
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "type": "slab",
+      "x": -88,
+      "z": 105,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "north",
+      "axis": "EW"
+    },
+    {
+      "number": 6,
+      "type": "slab",
+      "x": -35,
+      "z": 106,
+      "length": 24,
+      "depth": 5,
+      "floors": 5,
+      "stairs": 3,
+      "front": "north",
+      "axis": "EW"
+    },
+    {
+      "number": 7,
+      "type": "ribbon",
+      "spine": [
+        [
+          -146,
+          68
+        ],
+        [
+          -122,
+          68
+        ],
+        [
+          -99,
+          76
+        ],
+        [
+          -76,
+          67
+        ],
+        [
+          -50,
+          69
+        ]
+      ],
+      "depth": 9,
+      "floors": 12,
+      "stairs": 8,
+      "front": "south"
+    },
+    {
+      "number": 8,
+      "type": "slab",
+      "x": -225,
+      "z": 32,
+      "length": 24,
+      "depth": 5,
+      "floors": 12,
+      "stairs": 3,
+      "front": "east",
+      "axis": "NS"
+    },
+    {
+      "number": 9,
+      "type": "slab",
+      "x": -181,
+      "z": 30,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "north",
+      "axis": "EW"
+    },
+    {
+      "number": 10,
+      "type": "slab",
+      "x": -138,
+      "z": 25,
+      "length": 24,
+      "depth": 5,
+      "floors": 12,
+      "stairs": 3,
+      "front": "west",
+      "axis": "NS"
+    },
+    {
+      "number": 11,
+      "type": "slab",
+      "x": -90,
+      "z": 26,
+      "length": 24,
+      "depth": 16,
+      "floors": 12,
+      "stairs": 3,
+      "front": "north",
+      "axis": "EW",
+      "shape": "corner",
+      "outline": [
+        [
+          -102,
+          18
+        ],
+        [
+          -78,
+          18
+        ],
+        [
+          -78,
+          34
+        ],
+        [
+          -83,
+          34
+        ],
+        [
+          -83,
+          23
+        ],
+        [
+          -102,
+          23
+        ]
+      ],
+      "entryPoints": [
+        {
+          "letter": "A",
+          "point": [
+            -83,
+            30.05
+          ],
+          "normal": [
+            -1,
+            0
+          ]
+        },
+        {
+          "letter": "B",
+          "point": [
+            -94.95,
+            23
+          ],
+          "normal": [
+            0,
+            1
+          ]
+        },
+        {
+          "letter": "C",
+          "point": [
+            -86.95,
+            23
+          ],
+          "normal": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "type": "slab",
+      "x": -235,
+      "z": -27,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "north",
+      "axis": "EW"
+    },
+    {
+      "number": 13,
+      "type": "slab",
+      "x": 45,
+      "z": 102,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 14,
+      "type": "ribbon",
+      "spine": [
+        [
+          36,
+          -16
+        ],
+        [
+          60,
+          -16
+        ],
+        [
+          83,
+          -9
+        ],
+        [
+          106,
+          -17
+        ],
+        [
+          132,
+          -15
+        ]
+      ],
+      "depth": 9,
+      "floors": 12,
+      "stairs": 8,
+      "front": "north"
+    },
+    {
+      "number": 15,
+      "type": "slab",
+      "x": 95,
+      "z": 100,
+      "length": 24,
+      "depth": 5,
+      "floors": 12,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 16,
+      "type": "slab",
+      "x": 40,
+      "z": 62,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 17,
+      "type": "slab",
+      "x": -225,
+      "z": -65.5,
+      "length": 24,
+      "depth": 16,
+      "floors": 5,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW",
+      "shape": "corner",
+      "outline": [
+        [
+          -213,
+          -57.5
+        ],
+        [
+          -237,
+          -57.5
+        ],
+        [
+          -237,
+          -73.5
+        ],
+        [
+          -232,
+          -73.5
+        ],
+        [
+          -232,
+          -62.5
+        ],
+        [
+          -213,
+          -62.5
+        ]
+      ],
+      "entryPoints": [
+        {
+          "letter": "A",
+          "point": [
+            -232,
+            -69.55
+          ],
+          "normal": [
+            1,
+            0
+          ]
+        },
+        {
+          "letter": "B",
+          "point": [
+            -220.05,
+            -62.5
+          ],
+          "normal": [
+            0,
+            -1
+          ]
+        },
+        {
+          "letter": "C",
+          "point": [
+            -228.05,
+            -62.5
+          ],
+          "normal": [
+            0,
+            -1
+          ]
+        }
+      ]
+    },
+    {
+      "number": 18,
+      "type": "slab",
+      "x": -170,
+      "z": -63,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 19,
+      "type": "slab",
+      "x": 45,
+      "z": -65,
+      "length": 24,
+      "depth": 5,
+      "floors": 12,
+      "stairs": 3,
+      "front": "east",
+      "axis": "NS"
+    },
+    {
+      "number": 20,
+      "type": "slab",
+      "x": 95,
+      "z": -60,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "north",
+      "axis": "EW"
+    },
+    {
+      "number": 21,
+      "type": "ribbon",
+      "spine": [
+        [
+          -226,
+          -109
+        ],
+        [
+          -202,
+          -109
+        ],
+        [
+          -179,
+          -101
+        ],
+        [
+          -156,
+          -110
+        ],
+        [
+          -130,
+          -108
+        ]
+      ],
+      "depth": 9,
+      "floors": 12,
+      "stairs": 8,
+      "front": "north"
+    },
+    {
+      "number": 22,
+      "type": "slab",
+      "x": -45,
+      "z": -108,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "east",
+      "axis": "NS"
+    },
+    {
+      "number": 23,
+      "type": "slab",
+      "x": 104,
+      "z": 62,
+      "length": 32,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 3,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 24,
+      "type": "slab",
+      "x": 80,
+      "z": 25,
+      "length": 40,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 4,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 25,
+      "type": "slab",
+      "x": 175,
+      "z": 77,
+      "length": 48,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 5,
+      "front": "south",
+      "axis": "EW"
+    },
+    {
+      "number": 26,
+      "type": "slab",
+      "x": 175,
+      "z": 22,
+      "length": 48,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 5,
+      "front": "north",
+      "axis": "EW"
+    },
+    {
+      "number": 27,
+      "type": "slab",
+      "x": -110,
+      "z": -63,
+      "length": 48,
+      "depth": 9,
+      "floors": 12,
+      "stairs": 5,
+      "front": "south",
+      "axis": "EW"
+    }
+  ],
+  "roads": [
+    {
+      "id": "sloneczna",
+      "label": "Słoneczna",
+      "width": 8,
+      "points": [
+        [
+          -260,
+          165
+        ],
+        [
+          430,
+          165
+        ]
+      ]
+    },
+    {
+      "id": "estate-spine",
+      "label": "Ulica osiedlowa",
+      "width": 7,
+      "points": [
+        [
+          10,
+          165
+        ],
+        [
+          10,
+          -87
+        ]
+      ]
+    },
+    {
+      "id": "west-north",
+      "width": 5.5,
+      "points": [
+        [
+          -165,
+          122
+        ],
+        [
+          10,
+          122
+        ]
+      ]
+    },
+    {
+      "id": "west-middle",
+      "width": 6,
+      "points": [
+        [
+          -240,
+          55
+        ],
+        [
+          10,
+          55
+        ]
+      ]
+    },
+    {
+      "id": "west-collector",
+      "width": 5.5,
+      "points": [
+        [
+          -240,
+          55
+        ],
+        [
+          -240,
+          -5
+        ],
+        [
+          -255,
+          -5
+        ],
+        [
+          -255,
+          -45
+        ],
+        [
+          -240,
+          -45
+        ],
+        [
+          -240,
+          -87
+        ],
+        [
+          10,
+          -87
+        ]
+      ]
+    },
+    {
+      "id": "west-central",
+      "width": 5.5,
+      "points": [
+        [
+          -240,
+          -5
+        ],
+        [
+          10,
+          -5
+        ]
+      ]
+    },
+    {
+      "id": "south-cross",
+      "width": 6,
+      "points": [
+        [
+          -240,
+          -45
+        ],
+        [
+          145,
+          -45
+        ]
+      ]
+    },
+    {
+      "id": "east-north",
+      "width": 5.5,
+      "points": [
+        [
+          10,
+          88
+        ],
+        [
+          145,
+          88
+        ]
+      ]
+    },
+    {
+      "id": "east-middle",
+      "width": 5.5,
+      "points": [
+        [
+          10,
+          5
+        ],
+        [
+          145,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "east-collector",
+      "width": 6,
+      "points": [
+        [
+          145,
+          165
+        ],
+        [
+          145,
+          -110
+        ]
+      ]
+    },
+    {
+      "id": "bus-terminal-access",
+      "label": "Wjazd na pętlę",
+      "width": 7,
+      "points": [
+        [
+          282,
+          165
+        ],
+        [
+          282,
+          157
+        ]
+      ]
+    },
+    {
+      "id": "east-central",
+      "label": "Łącznik środkowy",
+      "width": 6,
+      "points": [
+        [
+          10,
+          51
+        ],
+        [
+          145,
+          51
+        ]
+      ]
+    },
+    {
+      "id": "rtv-connector",
+      "label": "Dojazd do części RTV",
+      "width": 6,
+      "points": [
+        [
+          145,
+          55
+        ],
+        [
+          248,
+          55
+        ]
+      ]
+    },
+    {
+      "id": "west-entry",
+      "label": "Wjazd między blokami1 i2",
+      "width": 5.5,
+      "points": [
+        [
+          -127,
+          122
+        ],
+        [
+          -127,
+          165
+        ]
+      ]
+    },
+    {
+      "id": "12-access",
+      "label": "Dojazd do bloku 12",
+      "width": 3.5,
+      "points": [
+        [
+          -213,
+          -5
+        ],
+        [
+          -213,
+          -27
+        ]
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "school",
+      "label": "Szkoła + boisko",
+      "x": -215,
+      "z": 95,
+      "width": 84,
+      "depth": 64,
+      "entry": [
+        -196,
+        118
+      ],
+      "access": [
+        [
+          -196,
+          165
+        ],
+        [
+          -196,
+          118
+        ]
+      ]
+    },
+    {
+      "id": "pavilion",
+      "label": "Pawilony · POZ",
+      "x": 60,
+      "z": 133,
+      "width": 64,
+      "depth": 40,
+      "entry": [
+        60,
+        153
+      ],
+      "access": [
+        [
+          60,
+          165
+        ],
+        [
+          60,
+          153
+        ]
+      ]
+    },
+    {
+      "id": "supermarket",
+      "label": "Supermarket",
+      "x": 205,
+      "z": 132,
+      "width": 54,
+      "depth": 54,
+      "entry": [
+        211.45,
+        105
+      ],
+      "access": [
+        [
+          145,
+          94
+        ],
+        [
+          211.45,
+          94
+        ],
+        [
+          211.45,
+          105
+        ]
+      ],
+      "deliveryAccess": [
+        [
+          145,
+          139
+        ],
+        [
+          178,
+          139
+        ],
+        [
+          185,
+          139
+        ]
+      ]
+    },
+    {
+      "id": "night",
+      "label": "Ćma",
+      "x": 133,
+      "z": 29,
+      "width": 16,
+      "depth": 14,
+      "entry": [
+        141,
+        29
+      ],
+      "access": [
+        [
+          145,
+          29
+        ],
+        [
+          141,
+          29
+        ]
+      ]
+    },
+    {
+      "id": "grocery",
+      "label": "Spożywczy 06–23",
+      "x": 120,
+      "z": 138,
+      "width": 16,
+      "depth": 14,
+      "entry": [
+        120,
+        145
+      ],
+      "access": [
+        [
+          120,
+          165
+        ],
+        [
+          120,
+          145
+        ]
+      ]
+    },
+    {
+      "id": "inner-shop",
+      "label": "Sklepik w klombie",
+      "x": -65,
+      "z": -26,
+      "width": 12,
+      "depth": 12,
+      "entry": [
+        -65,
+        -20
+      ],
+      "access": [
+        [
+          -65,
+          -5
+        ],
+        [
+          -65,
+          -20
+        ]
+      ]
+    },
+    {
+      "id": "rtv",
+      "label": "RTV",
+      "x": 330,
+      "z": -30,
+      "width": 48,
+      "depth": 40,
+      "entry": [
+        354,
+        -30
+      ],
+      "access": [
+        [
+          248,
+          55
+        ],
+        [
+          370,
+          55
+        ],
+        [
+          370,
+          -30
+        ],
+        [
+          354,
+          -30
+        ]
+      ]
+    },
+    {
+      "id": "heating",
+      "label": "Ciepłownia",
+      "x": 370,
+      "z": 122,
+      "width": 84,
+      "depth": 70,
+      "entry": [
+        388,
+        151
+      ],
+      "access": [
+        [
+          388,
+          165
+        ],
+        [
+          388,
+          151
+        ]
+      ]
+    },
+    {
+      "id": "guarded-parking",
+      "label": "Parking strzeżony",
+      "x": 274,
+      "z": -22,
+      "width": 42,
+      "depth": 36,
+      "entry": [
+        274,
+        -4
+      ],
+      "access": [
+        [
+          248,
+          55
+        ],
+        [
+          274,
+          55
+        ],
+        [
+          274,
+          -4
+        ]
+      ]
+    }
+  ],
+  "busLoop": {
+    "x": 282,
+    "z": 139,
+    "radius": 18,
+    "roadWidth": 7
+  },
+  "rail": {
+    "z": 195,
+    "stationX": 10,
+    "platformWidth": 58,
+    "platformDepth": 16,
+    "platformZ": 184
+  },
+  "stops": [
+    {
+      "id": "P0",
+      "x": 28,
+      "z": 165
+    },
+    {
+      "id": "PT",
+      "x": 300,
+      "z": 139
+    }
+  ],
+  "lakePark": {
+    "minX": 125,
+    "maxX": 229,
+    "minZ": -226,
+    "maxZ": -140,
+    "lake": {
+      "x": 177,
+      "z": -183,
+      "rx": 38,
+      "rz": 31
+    }
+  },
+  "meadow": {
+    "minX": -260,
+    "maxX": 430,
+    "minZ": -240,
+    "maxZ": -127,
+    "cow": [
+      100,
+      -163
+    ],
+    "pond": [
+      -85,
+      -170
+    ]
+  },
+  "accessRoadsByAddress": {
+    "1": 122,
+    "2": 122,
+    "3": 122,
+    "4": 122,
+    "5": 122,
+    "6": 122,
+    "7": 55,
+    "8": 55,
+    "9": 55,
+    "10": 55,
+    "11": 55,
+    "12": -5,
+    "13": 88,
+    "14": 5,
+    "15": 88,
+    "16": 51,
+    "17": -45,
+    "18": -45,
+    "19": -45,
+    "20": -45,
+    "21": -87,
+    "22": -87,
+    "23": 51,
+    "24": 5,
+    "25": 55,
+    "26": 55,
+    "27": -45
+  },
+  "variant": "U4",
+  "landscapeMode": "continuous",
+  "walks": [
+    {
+      "id": "fisherman",
+      "points": [
+        [
+          10,
+          -35
+        ],
+        [
+          30,
+          -74
+        ],
+        [
+          55,
+          -119
+        ],
+        [
+          76,
+          -144
+        ],
+        [
+          116,
+          -157
+        ],
+        [
+          137,
+          -169
+        ],
+        [
+          137,
+          -181
+        ]
+      ]
+    },
+    {
+      "id": "meadow-21",
+      "points": [
+        [
+          -125,
+          -87
+        ],
+        [
+          -115,
+          -113
+        ],
+        [
+          -109,
+          -135
+        ],
+        [
+          -70,
+          -145
+        ],
+        [
+          20,
+          -150
+        ],
+        [
+          76,
+          -144
+        ]
+      ]
+    },
+    {
+      "id": "rtv-green",
+      "label": "Ścieżka przez zieleń do wieży RTV",
+      "points": [
+        [
+          248,
+          55
+        ],
+        [
+          248,
+          -60
+        ],
+        [
+          300,
+          -60
+        ],
+        [
+          300,
+          -30
+        ],
+        [
+          306,
+          -30
+        ]
+      ]
+    },
+    {
+      "id": "parking-walk",
+      "label": "Furtka piesza parkingu strzeżonego",
+      "points": [
+        [
+          248,
+          -22
+        ],
+        [
+          253,
+          -22
+        ]
+      ]
+    },
+    {
+      "id": "rtv-meadow",
+      "label": "Spacer od wieży w stronę łąki",
+      "points": [
+        [
+          300,
+          -60
+        ],
+        [
+          300,
+          -90
+        ],
+        [
+          250,
+          -120
+        ],
+        [
+          235,
+          -140
+        ],
+        [
+          220,
+          -146
+        ]
+      ]
+    }
+  ],
+  "busOnMainRoadOnly": true,
+  "terminalWalk": {
+    "points": [
+      [
+        136,
+        100
+      ],
+      [
+        151,
+        100
+      ],
+      [
+        252,
+        100
+      ],
+      [
+        306,
+        110
+      ],
+      [
+        306,
+        139
+      ]
+    ],
+    "width": 2
+  },
+  "approved": false,
+  "revision": "high-rise-12-storeys",
+  "parkingReserve": [
+    {
+      "minX": -136.25,
+      "maxX": -123.75,
+      "minZ": -42,
+      "maxZ": -37,
+      "count": 5
+    },
+    {
+      "minX": -115,
+      "maxX": -85,
+      "minZ": -42,
+      "maxZ": -37,
+      "count": 12
+    }
+  ],
+  "hub": {
+    "minX": 175,
+    "maxX": 307,
+    "minZ": 98,
+    "maxZ": 161,
+    "marketPose": {
+      "x": 203,
+      "z": 132,
+      "rotation": 1.5707963267948966
+    },
+    "body": {
+      "minX": 185,
+      "maxX": 199,
+      "minZ": 120,
+      "maxZ": 144
+    },
+    "aisle": {
+      "minX": 208.2,
+      "maxX": 214.7,
+      "minZ": 105,
+      "maxZ": 159
+    },
+    "parking": [
+      {
+        "minX": 203,
+        "maxX": 208.2,
+        "minZ": 110,
+        "maxZ": 128
+      },
+      {
+        "minX": 203,
+        "maxX": 208.2,
+        "minZ": 136,
+        "maxZ": 154
+      },
+      {
+        "minX": 214.7,
+        "maxX": 219.9,
+        "minZ": 110,
+        "maxZ": 128
+      },
+      {
+        "minX": 214.7,
+        "maxX": 219.9,
+        "minZ": 136,
+        "maxZ": 154
+      }
+    ],
+    "customerWalk": {
+      "points": [
+        [
+          199,
+          132
+        ],
+        [
+          232,
+          132
+        ],
+        [
+          250,
+          132
+        ],
+        [
+          250,
+          110
+        ],
+        [
+          306,
+          110
+        ],
+        [
+          306,
+          139
+        ]
+      ],
+      "width": 2
+    }
+  }
+}

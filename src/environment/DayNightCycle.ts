@@ -1087,6 +1087,15 @@ function buildAuroraMaterial(phaseOffset: number): THREE.ShaderMaterial {
 }
 
 export class DayNightCycle {
+  private shadowAdapter:((light:THREE.DirectionalLight)=>void)|null=null;
+  private overviewShadowMapSize=512;
+  /** Optional larger-world shadow fitting; default product rig stays unchanged. */
+  setShadowAdapter(adapter:((light:THREE.DirectionalLight)=>void)|null,overviewMapSize=512):void {
+    if(!Number.isInteger(overviewMapSize)||overviewMapSize<256||overviewMapSize>4096||(overviewMapSize&(overviewMapSize-1))!==0)throw new Error('Invalid overview shadow resolution');
+    this.shadowAdapter=adapter;this.overviewShadowMapSize=overviewMapSize;this.syncShadowMapResolution();
+  }
+  /** Explicit clock seeks must also be usable while presentation time is paused. */
+  snapLightingOnNextUpdate():void {this.lightingInitialized=false;}
   private readonly random: RandomSource;
   private readonly eventRandom: RandomSource;
   private readonly scene: THREE.Scene;
@@ -1521,7 +1530,7 @@ export class DayNightCycle {
   }
 
   private syncShadowMapResolution(force = false): void {
-    const targetSize = this.wideView ? Math.min(512, this.shadowMapSize) : this.shadowMapSize;
+    const targetSize = this.wideView ? Math.min(this.overviewShadowMapSize, this.shadowMapSize) : this.shadowMapSize;
     if (!force && targetSize === this.appliedShadowMapSize) return;
     const shadow = this.sunLight.shadow;
     if (force) {
@@ -1783,6 +1792,7 @@ export class DayNightCycle {
     const directShadowStrength = sunStrength * eclipseState.irradiance * cloudLight.beam;
     this.sunLight.castShadow = this.shadowsEnabled && directShadowStrength > 0.05;
     this.sunLight.shadow.radius = cloudLight.penumbra;
+    this.shadowAdapter?.(this.sunLight);
 
     // ── Moon (opposite side of the sky) ──
     /**

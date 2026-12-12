@@ -1,5 +1,11 @@
 # Fragment B3 — lokalne studium 3D
 
+Nowi mieszkańcy i ptaki: http://127.0.0.1:4190/art-lab.html?study=actors.
+Wybór sześciu ról, chód, czekanie, siedzenie i próba stopnia18cm; osobny widok
+ptaków. To studium modelu i szkieletu, nie gotowa podróż ani scena powieściowa.
+Istniejąca populacja i produkcyjne efekty nie zostały jeszcze podmienione.
+Kontrakt zachowania środowiska i kolejne porcje: [Żywe Słoneczne](../../docs/superpowers/plans/2026-11-04-sloneczne-living-world.md).
+
 Łąka: http://127.0.0.1:4190/art-lab.html?study=meadow — południowe tyły osiedla,
 rozległy teren z rosą i nieregularnym bajorkiem. Szczegółowy fragment 220 × 255 m
 przechodzi w tani daleki teren, zamknięty wizualnie poranną mgiełką, nie krawędzią
@@ -283,3 +289,12 @@ nadal buduje entry `index-vUnzvOvy.js` (245 364 B); nowy kwartał nie jest impor
 przez produkt. Bez main/push/deploy. To odbiór kompozycji próbki, nie pomiar FPS/GPU,
 fizyczny telefon, pełne B3 ani powrót pogody, ruchu i scenek. Pełna zaakceptowana
 łąka z rosą/bajorkiem pozostaje w `?study=meadow`; tutaj tylko pas przejściowy.
+## Poranny dojazd 21/F → P0 → centrum
+
+W `art-lab.html?study=sunny-quarter` bohater idzie z 21/F do północnego P0.
+Autobus do centrum otwiera drzwi o 08:00 i odjeżdża poza zachodnią krawędź.
+Południowy P0 pozostaje przystankiem w kierunku pętli. Scena jest częścią
+zegara osiedla: nie ma odtwarzacza i nie steruje kamerą. Normalny podgląd
+liczy minuty w rzeczywistym tempie, a `review=1&fastClock=1` przywraca
+krótki cykl do testów oświetlenia, bez porannego przejazdu.
+Do oglądania podjazdu użyj `&view=stops&clock=07:59:52&weather=clear`.

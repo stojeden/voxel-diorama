@@ -25,6 +25,13 @@ const CRUISE_Y = 46;
 const ENTRY_Y = 16;
 const EDGE = 115;
 
+export interface BalloonDomain {
+  bounds:{minX:number;maxX:number;minZ:number;maxZ:number};
+  /** Whole-crossing clearance profile, supplied by the actual world. */
+  entryY?:number;
+  cruiseY?:number;
+}
+
 function smoothstep(a: number, b: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -121,7 +128,28 @@ export function planBalloonCrossing(
   };
 }
 
+/** The same wind track through an arbitrary rectangular map, not an enlarged square. */
+export function planBalloonCrossingInBounds(dirX:number,dirZ:number,lateral:number,bounds:BalloonDomain['bounds']):BalloonCrossing {
+  const values=[bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ];
+  if(!values.every(Number.isFinite)||bounds.maxX<=bounds.minX||bounds.maxZ<=bounds.minZ)throw new Error('Balloon requires finite, non-empty bounds');
+  const norm=Math.hypot(dirX,dirZ),dx=Number.isFinite(norm)&&norm>0?dirX/norm:1,dz=Number.isFinite(norm)&&norm>0?dirZ/norm:0;
+  const hx=(bounds.maxX-bounds.minX)/2,hz=(bounds.maxZ-bounds.minZ)/2;
+  // A lateral point must remain inside both slabs even for a caller's excessive offset.
+  const reach=Math.min(Math.abs(dz)>1e-10?hx/Math.abs(dz):Infinity,Math.abs(dx)>1e-10?hz/Math.abs(dx):Infinity)*.95;
+  const offset=THREE.MathUtils.clamp(Number.isFinite(lateral)?lateral:0,-reach,reach);
+  const cx=(bounds.minX+bounds.maxX)/2-dz*offset,cz=(bounds.minZ+bounds.maxZ)/2+dx*offset;
+  let enter=-Infinity,exit=Infinity;
+  for(const [c,d,min,max]of [[cx,dx,bounds.minX,bounds.maxX],[cz,dz,bounds.minZ,bounds.maxZ]]){
+    if(d===0)continue;
+    const a=(min-c)/d,b=(max-c)/d;enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+  }
+  return {entryX:cx+dx*enter,entryZ:cz+dz*enter,exitX:cx+dx*exit,exitZ:cz+dz*exit,length:exit-enter,dirX:dx,dirZ:dz};
+}
+
 export class Balloon {
+  private readonly domain?:BalloonDomain;
+  private readonly entryY:number;
+  private readonly cruiseY:number;
   private readonly random: RandomSource;
   private readonly scene: THREE.Scene;
   private readonly group = new THREE.Group();
@@ -156,7 +184,11 @@ export class Balloon {
   private crossLength = EDGE * 2;
   private travelled = 0;
 
-  constructor(scene: THREE.Scene, random = fallbackRandom('balloon')) {
+  constructor(scene: THREE.Scene, random = fallbackRandom('balloon'), domain?:BalloonDomain) {
+    if(domain)planBalloonCrossingInBounds(1,0,0,domain.bounds);
+    if(domain&&[domain.entryY??ENTRY_Y,domain.cruiseY??CRUISE_Y].some(v=>!Number.isFinite(v)||v<6))throw new Error('Balloon flight heights must be finite and above its basket');
+    this.domain=domain?{...domain,bounds:{...domain.bounds}}:undefined;
+    this.entryY=domain?.entryY??ENTRY_Y;this.cruiseY=domain?.cruiseY??CRUISE_Y;
     this.scene = scene;
     this.random = random;
     this.group.name = 'balloon-flight';
@@ -307,12 +339,13 @@ export class Balloon {
       const weatherOk = this.cyber || (night < 0.8 && cloudCover < 0.4);
       if (this.cooldown <= 0 && weatherOk) {
         this.flying = true;
-        this.lateral = (this.random() - 0.5) * 90;
+        const lateralSpan=this.domain?Math.min(this.domain.bounds.maxX-this.domain.bounds.minX,this.domain.bounds.maxZ-this.domain.bounds.minZ)*.39:90;
+        this.lateral = (this.random() - 0.5) * lateralSpan;
         this.bobPhase = this.random() * Math.PI * 2;
         // The jet is under power and keeps its old west-to-east pass; handing the planner
         // (1, 0) reproduces the previous entry and exit exactly rather than special-casing
         // the geometry twice.
-        const crossing = planBalloonCrossing(
+        const crossing = this.domain?planBalloonCrossingInBounds(this.cyber?1:windDirX,this.cyber?0:windDirZ,this.lateral,this.domain.bounds):planBalloonCrossing(
           this.cyber ? 1 : windDirX,
           this.cyber ? 0 : windDirZ,
           this.lateral,
@@ -333,7 +366,7 @@ export class Balloon {
         this.group.rotation.set(0, this.cyber ? Math.atan2(-this.dirZ, this.dirX) : 0, 0);
         this.group.position.set(
           this.entryX,
-          this.cyber ? CRUISE_Y - 6 : ENTRY_Y,
+          this.cyber ? this.cruiseY - 6 : this.entryY,
           this.entryZ
         );
         this.group.visible = true;
@@ -360,7 +393,7 @@ export class Balloon {
 
     if (this.cyber) {
       // Fast, flat pass with a slight bank.
-      this.group.position.y = CRUISE_Y - 6 + Math.sin(elapsed * 0.9 + this.bobPhase) * 1.2;
+      this.group.position.y = this.cruiseY - 6 + Math.sin(elapsed * 0.9 + this.bobPhase) * 1.2;
       const sway = Math.sin(elapsed * 0.5 + this.bobPhase) * 8;
       this.group.position.x += acrossX * sway;
       this.group.position.z += acrossZ * sway;
@@ -372,7 +405,7 @@ export class Balloon {
       // Graceful profile: climb in, cruise, descend out.
       const lift = smoothstep(0, 0.22, progress) * (1 - smoothstep(0.78, 1, progress));
       this.group.position.y =
-        ENTRY_Y + (CRUISE_Y - ENTRY_Y) * lift + Math.sin(elapsed * 0.35 + this.bobPhase) * 2;
+        this.entryY + (this.cruiseY - this.entryY) * lift + Math.sin(elapsed * 0.35 + this.bobPhase) * 2;
       const sway = Math.sin(elapsed * 0.2 + this.bobPhase) * 5;
       this.group.position.x += acrossX * sway;
       this.group.position.z += acrossZ * sway;

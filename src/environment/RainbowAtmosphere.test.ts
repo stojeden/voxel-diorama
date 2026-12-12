@@ -25,6 +25,18 @@ function frame(overrides: Partial<RainbowFrameInput> = {}): RainbowFrameInput {
 }
 
 describe('RainbowAtmosphere', () => {
+  it('lets estate fog handle attenuation without losing the spectral source', () => {
+    const rainbow = new RainbowAtmosphere(() => 0.25);
+    rainbow.debugSetSource(0);
+    rainbow.update(frame({realDelta:0}));
+    const attenuation = rainbow.effect.uniforms.get('uLocalAttenuation')!;
+    expect(attenuation.value).toBe(1);
+    rainbow.setLocalAttenuation(false);
+    rainbow.update(frame({realDelta:0}));
+    expect(attenuation.value).toBe(0);
+    expect(rainbow.getDebugState()).toMatchObject({visible:true, extinction:1});
+  });
+
   it('renders only when lit droplets and a physically valid sun elevation coexist', () => {
     const rainbow = new RainbowAtmosphere(() => 0.25);
     rainbow.debugSetSource(0);

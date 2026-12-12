@@ -5,7 +5,7 @@ import { createGreenery } from './Greenery';
 import { createScalePeople } from './ScalePeople';
 
 type Finish=ArtFinish|'blue'|'brick'|'clear'|'privacy'|'apple'|'carrot';
-export interface PavilionPart {name:string;unit:string;role:'wall'|'floor'|'glass'|'frame'|'roof'|'sign'|'canopy'|'stair'|'railing'|'support'|'furniture'|'goods';finish:Finish;x:number;y:number;z:number;w:number;h:number;d:number;shape?:'sphere'|'cylinder';rx?:number}
+export interface PavilionPart {name:string;unit:string;role:'wall'|'floor'|'glass'|'frame'|'roof'|'sign'|'canopy'|'stair'|'railing'|'support'|'furniture'|'goods';finish:Finish;x:number;y:number;z:number;w:number;h:number;d:number;shape?:'sphere'|'cylinder';rx?:number;surface?:'without-top'|'coping'}
 const retail=[
   {id:'pharmacy',label:'APTEKA',finish:'green'},
   {id:'produce',label:'WARZYWA I OWOCE',finish:'awning'},
@@ -14,6 +14,7 @@ const retail=[
   {id:'milkbar',label:'BAR MLECZNY',finish:'blue'},
   {id:'toys',label:'ZABAWKI',finish:'brick'},
 ] as const;
+const clubRoofSize={baseW:14.4,baseD:11.4,capW:14.5,capD:11.5} as const;
 export const PAVILION={floorY:.12,upperY:3.72,wallHeight:3.5,front:4,tile:{w:64,d:40},
   clinic:{minX:-23,maxX:-9,rear:-7},
   units:retail.map((u,i)=>({...u,x:-9+5.4*(i+.5),width:5.4,depth:8})),
@@ -81,8 +82,10 @@ export function pavilionParts():PavilionPart[]{
   front('club',-23,-9,3.72,'blue',-21,1.3,-19.9);
   for(const x of [-22.91,-9.09])wall('club-end-wall','club',x,5.47,-1.5,.18,3.5,10.64);
   wall('club-rear-wall','club',-16,5.47,-6.91,14,3.5,.18);
-  add('club-roof','club','roof','concrete',-16,7.32,-1.5,14.4,.2,11.4);
-  add('club-roof-coping','club','roof','pale',-16,7.445,-1.5,14.5,.05,11.5);
+  add('club-roof','club','roof','concrete',-16,7.32,-1.5,clubRoofSize.baseW,.2,clubRoofSize.baseD);
+  out[out.length-1].surface='without-top';
+  add('club-roof-coping','club','roof','pale',-16,7.445,-1.5,clubRoofSize.capW,.05,clubRoofSize.capD);
+  out[out.length-1].surface='coping';
   // Retail has one floor, one roof, and a single owner for every party wall.
   add('retail-floor','retail','floor','concrete',7.2,.06,0,32.4,.12,8);
   for(const u of PAVILION.units){
@@ -93,8 +96,9 @@ export function pavilionParts():PavilionPart[]{
     add('counter-top',u.id,'furniture','wood',u.x+.65,1.23,.2,2.2,.1,.75);
   }
   wall('retail-east-wall','retail',23.31,1.87,0,.18,3.5,7.64);
-  add('retail-roof','retail','roof','concrete',7.2,3.72,0,32.4,.2,8.35);
-  add('retail-roof-front-trim','retail','roof','pale',7.2,3.845,4.1,32.4,.05,.15);
+  // The pale front coping owns this strip; no concrete top beneath it.
+  add('retail-roof','retail','roof','concrete',7.2,3.72,-.075,32.4,.2,8.2);
+  add('retail-roof-front-trim','retail','roof','pale',7.2,3.745,4.1,32.4,.25,.15);
   add('retail-canopy','retail','canopy','concrete',7.2,2.79,4.9,32.4,.18,1.8);
   for(const x of [-8.9,1.8,12.6,23.2])add('arcade-column','retail','support','concrete',x,1.41,5.65,.22,2.58,.22);
   // Gallery at the clinic wing, directly supported instead of a floating balcony.
@@ -167,6 +171,26 @@ export function pavilionParts():PavilionPart[]{
   return out;
 }
 
+/** Remove buried roof contact faces, retaining only the cap's exposed underside rim. */
+export function pavilionRoofGeometry(surface:'without-top'|'coping'){
+  const source=new THREE.BoxGeometry(1,1,1),box=source.toNonIndexed();source.dispose();
+  const position=box.getAttribute('position'),normal=box.getAttribute('normal'),uv=box.getAttribute('uv');
+  const positions:number[]=[],normals:number[]=[],uvs:number[]=[];
+  for(let i=0;i<position.count;i+=3){
+    if(surface==='without-top'?normal.getY(i)>.5:normal.getY(i)<-.5)continue;
+    for(let j=i;j<i+3;j++){positions.push(position.getX(j),position.getY(j),position.getZ(j));normals.push(normal.getX(j),normal.getY(j),normal.getZ(j));uvs.push(uv.getX(j),uv.getY(j));}
+  }
+  if(surface==='coping'){
+    const a=clubRoofSize.baseW/clubRoofSize.capW/2,b=clubRoofSize.baseD/clubRoofSize.capD/2;
+    for(const [x1,x2,z1,z2]of [[-.5,-a,-.5,.5],[a,.5,-.5,.5],[-a,a,-.5,-b],[-a,a,b,.5]]){
+      for(const [x,z]of [[x1,z1],[x2,z1],[x2,z2],[x1,z1],[x2,z2],[x1,z2]]){positions.push(x,-.5,z);normals.push(0,-1,0);uvs.push(x+.5,z+.5);}
+    }
+  }
+  box.dispose();const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  return geometry;
+}
+
 export function createPavilion(withSigns=true){
   const group=new THREE.Group();group.name='B3 / pawilon usługowy do osadzenia';
   const shared=getArtMaterials(),materials:Record<Finish,THREE.MeshStandardMaterial>={...shared,
@@ -175,9 +199,9 @@ export function createPavilion(withSigns=true){
     privacy:new THREE.MeshStandardMaterial({color:0xd4dfcc,transparent:true,opacity:.68,depthWrite:false,roughness:.8,side:THREE.DoubleSide}),
     apple:new THREE.MeshStandardMaterial({color:0x8d9c49,roughness:.8}),carrot:new THREE.MeshStandardMaterial({color:0xb67e41,roughness:.85}),
   };
-  const batches=new Map<string,PavilionPart[]>();for(const p of pavilionParts()){const key=`${p.finish}/${p.shape??'box'}`;if(!batches.has(key))batches.set(key,[]);batches.get(key)!.push(p);}
-  const geometries={box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.SphereGeometry(.5,10,7),cylinder:new THREE.CylinderGeometry(.5,.5,1,10)},dummy=new THREE.Object3D();
-  for(const [key,parts]of batches){const mesh=new THREE.InstancedMesh(geometries[parts[0].shape??'box'],materials[parts[0].finish],parts.length);mesh.name=`Pawilon / ${key}`;parts.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx??0,0,0);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=!['clear','privacy'].includes(parts[0].finish);mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);}
+  const batches=new Map<string,PavilionPart[]>();for(const p of pavilionParts()){const key=`${p.finish}/${p.surface??p.shape??'box'}`;if(!batches.has(key))batches.set(key,[]);batches.get(key)!.push(p);}
+  const geometries={box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.SphereGeometry(.5,10,7),cylinder:new THREE.CylinderGeometry(.5,.5,1,10),'without-top':pavilionRoofGeometry('without-top'),coping:pavilionRoofGeometry('coping')},dummy=new THREE.Object3D();
+  for(const [key,parts]of batches){const mesh=new THREE.InstancedMesh(geometries[parts[0].surface??parts[0].shape??'box'],materials[parts[0].finish],parts.length);mesh.name=`Pawilon / ${key}`;parts.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx??0,0,0);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.castShadow=!['clear','privacy'].includes(parts[0].finish);mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);}
   if(withSigns){
     const signs=[{id:'clinic',label:'PRZYCHODNIA POZ',x:-16,width:13.2,y:3.23,color:'#537c89'},{id:'club',label:'KLUB OSIEDLOWY SŁONECZNY',x:-16,width:13.2,y:6.83,color:'#537c89'},...PAVILION.units.map(u=>({id:u.id,label:u.label,x:u.x,width:4.95,y:3.23,color:u.id==='pharmacy'?'#386958':u.id==='toys'?'#a37359':u.id==='milkbar'||u.id==='kiosk'?'#537c89':'#66765b'}))];
     for(const s of signs){const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=Math.round(1536*.36/s.width);const ctx=canvas.getContext('2d')!;ctx.fillStyle=s.color;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff0cc';ctx.font=`600 ${Math.floor(canvas.height*.68)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.label,768,canvas.height*.53,1450);const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;const sign=new THREE.Mesh(new THREE.PlaneGeometry(s.width,s.width*canvas.height/canvas.width),new THREE.MeshStandardMaterial({map,roughness:.85}));sign.name=`Pawilon / szyld ${s.id}`;sign.position.set(s.x,s.y,4.198);group.add(sign);}

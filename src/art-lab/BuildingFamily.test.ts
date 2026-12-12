@@ -7,6 +7,48 @@ function area(points: readonly (readonly [number,number])[]) {
   return Math.abs(points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2);
 }
 describe('B3 reusable building family',()=>{
+  test('twelve storeys add real facade rows and move the roof, never stretch the approved details',()=>{
+    for(const variant of variants){
+      const legacy=getFamilyPlan(variant),plan=getFamilyPlan({variant,floors:12});
+      expect(plan.height).toBe(36);expect(plan.floors).toBe(12);
+      expect(plan.outline).toEqual(legacy.outline);expect(plan.entrances).toEqual(legacy.entrances);
+      expect(getFamilyPlan({variant,floors:4})).toEqual(legacy);
+      for(let floor=0;floor<12;floor++)expect(plan.openings.some(o=>o.y>=floor*3&&o.y<(floor+1)*3)).toBe(true);
+      expect(plan.openings.filter(o=>o.kind==='stair')).toHaveLength(plan.entrances.length*12);
+      for(const opening of plan.openings){
+        expect(opening.y-opening.height/2).toBeGreaterThan(.4);
+        expect(opening.y+opening.height/2).toBeLessThan(plan.height);
+      }
+      expect(plan.openings.filter(o=>o.kind==='balcony').every(o=>o.width===1.75&&o.height===2.4)).toBe(true);
+      const parts=familyParts(plan);
+      expect(parts.filter(p=>p.purpose==='roof').every(p=>p.y-p.h/2>=36)).toBe(true);
+      expect(parts.every(p=>[p.x,p.y,p.z,p.w,p.h,p.d].every(Number.isFinite)&&p.w>0&&p.h>0&&p.d>0)).toBe(true);
+      const model=createFamilyBuilding({variant,floors:12});
+      expect((model.getObjectByName('single-roof-cap') as Mesh).position.y).toBeCloseTo(36.02);
+      const body=(model.getObjectByName('continuous-body') as Mesh).geometry;
+      body.computeBoundingBox();expect(body.boundingBox!.max.y).toBeCloseTo(36.055,4);
+      expect(model.scale.toArray()).toEqual([1,1,1]);
+    }
+  });
+  test('floor-aware cache shares identical bodies but never reuses the wrong height',()=>{
+    const first=createFamilyBuilding({variant:'long',floors:12}),second=createFamilyBuilding({variant:'long',floors:12});
+    const low=createFamilyBuilding({variant:'long',floors:5}),legacy=createFamilyBuilding('long'),explicitLegacy=createFamilyBuilding({variant:'long',floors:4});
+    for(const name of ['continuous-body','continuous-plinth','single-roof-cap']){
+      const geometry=(model:typeof first)=>(model.getObjectByName(name) as Mesh).geometry;
+      expect(geometry(first)).toBe(geometry(second));
+      expect(geometry(first)).not.toBe(geometry(low));expect(geometry(first)).not.toBe(geometry(legacy));
+      expect(geometry(legacy)).toBe(geometry(explicitLegacy));
+    }
+    expect(getFamilyPlan({variant:'long',floors:5}).height).toBe(15);
+  });
+  test('floor counts must be finite integers within the supported range',()=>{
+    for(const floors of [0,-1,1.5,17,NaN,Infinity])expect(()=>getFamilyPlan({variant:'long',floors})).toThrow('Invalid family dimensions');
+    for(const floors of [1,16]){
+      const plan=getFamilyPlan({variant:'long',floors});
+      expect(plan.floors).toBe(floors);expect(plan.openings.filter(o=>o.kind==='stair')).toHaveLength(3*floors);
+      expect(familyParts(plan).filter(p=>p.purpose==='trim'&&p.finish==='olive')).toHaveLength(3);
+    }
+  });
   test('long and corner are actual larger footprints, never stretched windows',()=>{
     expect(area(getFamilyPlan('short').outline)).toBe(40);
     expect(area(getFamilyPlan('long').outline)).toBe(120);

@@ -24,10 +24,24 @@ import { createPavilionStudy } from './PavilionStudy';
 import { createMeadowStudy } from './MeadowStudy';
 import { createRibbonStudy } from './RibbonStudy';
 import { createQuarterStudy } from './QuarterStudy';
+import { createSunnyQuarterStudy } from './SunnyQuarterStudy';
+import {createSunnyJourney} from './SunnyJourney';
+import { SUNNY_QUARTER } from './SunnyQuarterLayout';
+import { fitQuarterShadow,tuneQuarterShadowBias } from './QuarterShadow';
+import {quarterNearPlane} from './QuarterCamera';
+import {createActorsStudy} from './ActorsStudy';
+import type {PersonRole} from './MiniaturePeople';
+import {createSunnyEnvironment,type SunnyMoment} from './SunnyEnvironment';
+import type {WeatherSetting} from '../environment/Weather';
 
-const study=new URLSearchParams(location.search).get('study');
-const isQuarter=study==='quarter';
-const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isHeating=study==='heating',isNightShop=study==='night-shop',isPavilion=study==='pavilion',isMeadow=study==='meadow',isRibbon=study==='ribbons',isExpanded=isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion||isMeadow||isRibbon;
+const params=new URLSearchParams(location.search);
+const study=params.get('study');
+const isBlock21=study==='block21';
+const isSunnyQuarter=study==='sunny-quarter';
+const isSunnyReview=isSunnyQuarter&&params.get('review')==='1';
+const isActors=study==='actors';
+const isQuarter=study==='quarter'||isSunnyQuarter;
+const isFamily=study==='family',isCourtyard=study==='courtyard',isScale=study==='scale',isServices=study==='services',isSupermarket=study==='supermarket',isTransit=study==='transit',isRail=study==='rail',isSchool=study==='school',isTower=study==='tower',isHeating=study==='heating',isNightShop=study==='night-shop',isPavilion=study==='pavilion',isMeadow=study==='meadow',isRibbon=study==='ribbons'||isBlock21,isExpanded=isActors||isFamily||isCourtyard||isScale||isServices||isSupermarket||isTransit||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion||isMeadow||isRibbon;
 if(isQuarter){
   document.body.dataset.artQuarter='';
   document.title='Miasto · Pierwszy kwartał B3';
@@ -36,6 +50,10 @@ if(isQuarter){
   document.getElementById('view-street')!.textContent='Podwórko';
   document.getElementById('view-medium')!.hidden=false;
   document.getElementById('view-medium')!.textContent='Sklepik';
+  const playgroundButton=document.createElement('button');
+  playgroundButton.id='view-playground';playgroundButton.type='button';
+  playgroundButton.textContent='Plac zabaw';playgroundButton.setAttribute('aria-pressed','false');
+  document.getElementById('view-garden')!.parentElement!.appendChild(playgroundButton);
   document.getElementById('view-rear')!.textContent='Na łąkę';
   document.getElementById('places-link')!.textContent='Łamańce →';
   (document.getElementById('places-link') as HTMLAnchorElement).href='?study=ribbons';
@@ -43,6 +61,34 @@ if(isQuarter){
   qualityTools.hidden=false;qualityTools.setAttribute('aria-label','Jakość podglądu');
   document.getElementById('scale-one')!.parentElement!.hidden=true;
   document.getElementById('scale-stats')!.style.display='none';
+}
+if(isSunnyQuarter){
+  document.body.setAttribute('data-art-sunny-quarter','');
+  document.body.toggleAttribute('data-art-sunny-clean',!isSunnyReview);
+  document.title='Miasto · Słoneczne · pełna makieta U4';
+  const count=SUNNY_QUARTER.buildings.length;
+  const category=new Intl.PluralRules('pl').select(count);
+  const noun=category==='one'?'blok':category==='few'?'bloki':'bloków';
+  document.getElementById('study-description')!.textContent=`U4 · ${count} ${noun} · pełna kompozycja osiedla`;
+  document.getElementById('view-street')!.textContent='Klatka F';
+  document.getElementById('view-medium')!.textContent='Sklepik';
+  for(const [id,label] of [['school','Szkoła'],['pavilion','Pawilony'],['market','Market'],['terminal','Pętla'],['heating','Ciepłownia'],['tower','RTV'],['night','Ćma'],['rail','Kolejka'],['parking','Parking'],['lake','Jezioro']] as const){
+    const button=document.createElement('button');button.id=`view-${id}`;button.type='button';
+    button.textContent=label;button.setAttribute('aria-pressed','false');
+    document.getElementById('view-garden')!.parentElement!.appendChild(button);
+  }
+  document.getElementById('places-link')!.textContent='Sam blok 21 →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=block21';
+}
+if(isActors){
+  document.body.dataset.artActors='';document.title='Miasto · mieszkańcy i ptaki · próba modeli';
+  document.getElementById('study-description')!.textContent='Nowi mieszkańcy · 175 cm · próba ruchu';
+  for(const [id,label]of [['garden','Chód'],['street','Czekanie'],['medium','Siedzenie'],['rear','Stopień'],['plan','Ptaki']]){const button=document.getElementById(`view-${id}`)!;button.hidden=false;button.textContent=label;}
+  const roleTools=document.createElement('label');roleTools.id='actor-tools';roleTools.textContent='Postać: ';
+  const select=document.createElement('select');select.setAttribute('aria-label','Model mieszkańca');
+  for(const [value,label]of [['all','Wszyscy'],['hero','Bohater — próba'],['student','Studentka — próba'],['postman','Listonosz'],['farmer','Rolnik'],['fisherman','Wędkarz'],['resident','Mieszkaniec']]){const option=document.createElement('option');option.value=value;option.textContent=label;select.appendChild(option);}select.value='hero';roleTools.appendChild(select);document.body.appendChild(roleTools);
+  select.addEventListener('change',()=>{actors?.selectRole(select.value==='all'?null:select.value as PersonRole);frameFamily();});
+  document.getElementById('places-link')!.textContent='Całe osiedle →';(document.getElementById('places-link') as HTMLAnchorElement).href='?study=sunny-quarter';
 }
 if(isRibbon){
   document.title='Miasto · Łamańce B3';
@@ -59,6 +105,15 @@ if(isRibbon){
   for(const id of ['all','short','long'])document.getElementById(`family-${id}`)!.setAttribute('aria-pressed',String(id==='long'));
   document.getElementById('places-link')!.textContent='Łąka i rosa →';
   (document.getElementById('places-link') as HTMLAnchorElement).href='?study=meadow';
+}
+if(isBlock21){
+  document.body.dataset.artQuarter='';
+  document.title='Miasto · Osiedle Słoneczne 21';
+  document.getElementById('study-description')!.textContent='Blok 21 · 8 klatek A–H · 5 kondygnacji · zatwierdzony obrys U4';
+  document.getElementById('family-variants')!.hidden=true;
+  document.getElementById('view-street')!.textContent='Klatka F';
+  document.getElementById('places-link')!.textContent='Poprzedni kwartał →';
+  (document.getElementById('places-link') as HTMLAnchorElement).href='?study=quarter';
 }
 if(isMeadow){
   document.body.dataset.artMeadow='';
@@ -194,7 +249,7 @@ if(isCourtyard){
 // This entry is deliberately not imported by the city: no production renderer changes.
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xe9e4d7);
-const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,isMeadow?.12:.5,isMeadow?2400:isScale?1400:isQuarter||isRibbon?1200:isExpanded?500:140);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,isMeadow?.12:.5,isSunnyQuarter?4000:isMeadow?2400:isScale?1400:isQuarter||isRibbon?1200:isExpanded?500:140);
 const start=new THREE.Vector3(23,19,28), target=new THREE.Vector3(0,3.4,0);
 let family:ReturnType<typeof createFamilyStudy>|null=null;
 let courtyard:ReturnType<typeof createCourtyardStudy>|null=null;
@@ -210,16 +265,24 @@ let nightShop:ReturnType<typeof createNightShopStudy>|null=null;
 let pavilion:ReturnType<typeof createPavilionStudy>|null=null;
 let meadow:ReturnType<typeof createMeadowStudy>|null=null;
 let ribbon:ReturnType<typeof createRibbonStudy>|null=null;
-let quarter:ReturnType<typeof createQuarterStudy>|null=null;
+let quarter:ReturnType<typeof createQuarterStudy>|ReturnType<typeof createSunnyQuarterStudy>|null=null;
+let actors:ReturnType<typeof createActorsStudy>|null=null;
 let cachedBounds:THREE.Box3|null=null;
 const samples=new FrameSamples();
 let quality='high';
 let currentView='garden';
 const fitPosition=(p:THREE.Vector3,t:THREE.Vector3)=>{
+  if(isSunnyQuarter&&!isSunnyReview&&currentView==='garden')return p.clone().sub(t).multiplyScalar(THREE.MathUtils.clamp(.75/camera.aspect,1,1.45)).add(t);
+  if(isActors)return p.clone().sub(t).multiplyScalar(Math.max(1,.75/camera.aspect)).add(t);
+  // Keep the complete small storefront readable in the portrait close-up,
+  // without fitting the bounds of the entire expanded neighbourhood.
+  if(isSunnyQuarter&&currentView==='medium'&&camera.aspect<1)return p.clone().sub(t).multiplyScalar(1/camera.aspect).add(t);
+  if(isSunnyQuarter&&currentView==='playground'&&camera.aspect<1)return p.clone().sub(t).multiplyScalar(1.2/camera.aspect).add(t);
+  if(isSunnyQuarter&&['school','pavilion','market','terminal','heating','tower','night','rail','parking','lake'].includes(currentView)&&camera.aspect<1)return p.clone().sub(t).multiplyScalar(1.65/camera.aspect).add(t);
   // Meadow framing is intentional: its distant continuation must not shrink the near scene.
-  if((isMeadow&&currentView!=='plan')||(isRibbon&&currentView==='rear')||(isQuarter&&currentView!=='garden'&&currentView!=='plan'))return p.clone();
+  if((isMeadow&&currentView!=='plan')||(isRibbon&&(currentView==='rear'||(isBlock21&&currentView==='street')))||(isQuarter&&currentView!=='garden'&&currentView!=='plan'))return p.clone();
   if((isExpanded&&!isFamily&&currentView==='street')||((isScale||isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&currentView==='medium')||((isSchool||isTower||isHeating||isPavilion)&&currentView==='rear'))return p.clone();
-  const bounded=quarter??family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
+  const bounded=actors??quarter??family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
   if(!bounded)return p.clone().sub(t).multiplyScalar(Math.max(1,.95/camera.aspect)).add(t);
   // Fit all eight real bounds corners; long and L-shaped blocks need more than width-only zoom.
   const bounds=cachedBounds??=bounded.getBounds(),direction=p.clone().sub(t).normalize();
@@ -246,7 +309,8 @@ controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=
 controls.minDistance=7;controls.maxDistance=isScale?1100:isExpanded?330:110;controls.maxPolarAngle=Math.PI*.48;
 if(isMeadow){controls.minDistance=.7;controls.maxDistance=700;}
 if(isRibbon)controls.maxDistance=700;
-if(isQuarter){controls.minDistance=2;controls.maxDistance=950;}
+if(isQuarter){controls.minDistance=2;controls.maxDistance=isSunnyQuarter?3200:950;}
+if(isActors){controls.minDistance=1.2;controls.maxDistance=100;}
 controls.enablePan=true;controls.update();
 const ambient=new THREE.HemisphereLight(0xe9f2fa,0xb6b28f,2.0);scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffedc9,3.1);
@@ -339,10 +403,14 @@ heating=isHeating?createHeatingStudy():null;
 nightShop=isNightShop?createNightShopStudy():null;
 pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
-ribbon=isRibbon?createRibbonStudy():null;
-quarter=isQuarter?createQuarterStudy():null;
+ribbon=isRibbon?createRibbonStudy(isBlock21):null;
+quarter=isSunnyQuarter?createSunnyQuarterStudy():isQuarter?createQuarterStudy():null;
+actors=isActors?createActorsStudy():null;
+if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
+if(isSunnyQuarter&&quarter)fitQuarterShadow(sun,quarter.getBounds());
 const greenery=isExpanded||isQuarter?null:createGreenery();
-if(quarter)world.add(quarter.group);
+if(actors)world.add(actors.group);
+else if(quarter)world.add(quarter.group);
 else if(family)world.add(family.group);
 else if(courtyard)world.add(courtyard.group);
 else if(scaleStudy)world.add(scaleStudy.group);
@@ -360,18 +428,40 @@ else if(ribbon)world.add(ribbon.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
-const renderTarget=new THREE.WebGLRenderTarget(size.x,size.y,{samples:4});
-const composer=new EffectComposer(renderer,renderTarget);composer.addPass(new RenderPass(scene,camera));
-const ao=new SSAOPass(scene,camera,innerWidth,innerHeight);
-ao.kernelRadius=.65;ao.minDistance=.0008;ao.maxDistance=.055;
-composer.addPass(ao);composer.addPass(new OutputPass());
+const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds()):null;
+const sunnyQuarter=isSunnyQuarter?quarter as ReturnType<typeof createSunnyQuarterStudy>:null;
+const journey=sunnyQuarter&&!(isSunnyReview&&params.get('fastClock')==='1')
+  ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract()):null;
+if(sunnyEnvironment){scene.remove(ambient,sun,sun.target);backdrop.visible=false;}
+const renderTarget=sunnyEnvironment?null:new THREE.WebGLRenderTarget(size.x,size.y,{samples:4});
+const composer=renderTarget?new EffectComposer(renderer,renderTarget):null;
+const ao=composer?new SSAOPass(scene,camera,innerWidth,innerHeight):null;
+if(composer&&ao){composer.addPass(new RenderPass(scene,camera));ao.kernelRadius=.65;ao.minDistance=.0008;ao.maxDistance=.055;composer.addPass(ao);composer.addPass(new OutputPass());}
 const debug={ready:true,frames:0,view:'garden',getMetrics:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,camera:camera.position.toArray(),target:controls.target.toArray(),canvases:document.querySelectorAll('canvas').length,quality,quarters:scaleStudy?.count??1,pixelRatio:renderer.getPixelRatio(),viewport:[innerWidth,innerHeight],visibility:document.visibilityState,...samples.summary()})};
 Object.assign(window,{__ART_LAB__:debug});
+if(sunnyEnvironment){
+  Object.assign(debug,{environment:sunnyEnvironment});
+  const tools=document.createElement('section');tools.id='environment-tools';tools.setAttribute('aria-label','Pora dnia i pogoda');
+  const addSelect=(label:string,options:readonly (readonly [string,string])[],initial:string,onChange:(value:string)=>void)=>{
+    const row=document.createElement('label');row.textContent=label;const select=document.createElement('select');select.setAttribute('aria-label',label);
+    for(const [value,text]of options){const option=document.createElement('option');option.value=value;option.textContent=text;select.appendChild(option);}select.value=initial;select.addEventListener('change',()=>onChange(select.value));row.appendChild(select);tools.appendChild(row);
+  };
+  const initialEnvironment=sunnyEnvironment.getState();
+  addSelect('Pora dnia',[['dawn','Świt'],['morning','Poranek'],['day','Dzień'],['golden','Złota godzina'],['night','Noc']],initialEnvironment.moment,v=>sunnyEnvironment.setMoment(v as SunnyMoment));
+  addSelect('Pogoda',[['auto','Automatyczna'],['clear','Pogodnie'],['cloudy','Pochmurno'],['rain','Deszcz'],['snow','Śnieg'],['fog','Mgła']],initialEnvironment.weatherSetting,v=>sunnyEnvironment.setWeather(v as WeatherSetting));
+  if(isSunnyReview){
+  addSelect('Pora roku',[['summer','Lato'],['winter','Zima']],initialEnvironment.season,v=>sunnyEnvironment.setSeason(v as 'summer'|'winter'));
+  const eclipseButton=document.createElement('button');eclipseButton.textContent='Zaćmienie';eclipseButton.addEventListener('click',()=>sunnyEnvironment.startEclipse());tools.appendChild(eclipseButton);
+  const pause=document.createElement('button');pause.textContent=initialEnvironment.paused?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(initialEnvironment.paused));pause.addEventListener('click',()=>{const stopped=!sunnyEnvironment.getState().paused;sunnyEnvironment.setPaused(stopped);pause.textContent=stopped?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(stopped));});tools.appendChild(pause);
+  }
+  const status=document.createElement('output');status.id='environment-status';tools.appendChild(status);document.body.appendChild(tools);
+}
 document.getElementById('loading')!.remove();
-const poses={garden:{p:start,t:target},street:{p:new THREE.Vector3(15,7.8,19),t:new THREE.Vector3(-.5,4,-1.5)},medium:{p:new THREE.Vector3(-45,28,50),t:new THREE.Vector3(-3,4,0)},rear:{p:new THREE.Vector3(-23,20,-28),t:new THREE.Vector3(-2,4,-3)},plan:{p:new THREE.Vector3(.1,45,20),t:new THREE.Vector3(0,3.4,0)}};
+const poses={garden:{p:start,t:target},street:{p:new THREE.Vector3(15,7.8,19),t:new THREE.Vector3(-.5,4,-1.5)},medium:{p:new THREE.Vector3(-45,28,50),t:new THREE.Vector3(-3,4,0)},rear:{p:new THREE.Vector3(-23,20,-28),t:new THREE.Vector3(-2,4,-3)},plan:{p:new THREE.Vector3(.1,45,20),t:new THREE.Vector3(0,3.4,0)},playground:{p:new THREE.Vector3(),t:new THREE.Vector3()},school:{p:new THREE.Vector3(),t:new THREE.Vector3()},pavilion:{p:new THREE.Vector3(),t:new THREE.Vector3()},market:{p:new THREE.Vector3(),t:new THREE.Vector3()},terminal:{p:new THREE.Vector3(),t:new THREE.Vector3()},heating:{p:new THREE.Vector3(),t:new THREE.Vector3()},tower:{p:new THREE.Vector3(),t:new THREE.Vector3()},night:{p:new THREE.Vector3(),t:new THREE.Vector3()},rail:{p:new THREE.Vector3(),t:new THREE.Vector3()},parking:{p:new THREE.Vector3(),t:new THREE.Vector3()},lake:{p:new THREE.Vector3(),t:new THREE.Vector3()}};
 let destination:typeof poses.garden|null=null;
-const ids=['garden','street','medium','rear','plan'] as const;
+const ids=isSunnyQuarter?['garden','street','medium','rear','plan','playground','school','pavilion','market','terminal','heating','tower','night','rail','parking','lake'] as const:['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
+  actors?.selectView(id);
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
   controls.maxPolarAngle=isMeadow||isQuarter||(isExpanded&&!isFamily&&id==='street')||((isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&id==='medium')||((isSchool||isTower||isHeating||isPavilion)&&id==='rear')?Math.PI*.499:Math.PI*.48;
@@ -380,7 +470,7 @@ for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('cli
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
 controls.addEventListener('end',()=>samples.reset());
 function frameFamily(){
-  const bounded=quarter??family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
+  const bounded=actors??quarter??family??courtyard??scaleStudy??services??supermarket??transit??rail??school??tower??heating??nightShop??pavilion??meadow??ribbon;
   if(!bounded)return;
   cachedBounds=bounded.getBounds();
   const bounds=cachedBounds,center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
@@ -455,7 +545,33 @@ function frameFamily(){
   if(quarter){
     const views=quarter.getViews();
     for(const id of ['garden','street','medium','rear'] as const)poses[id]={p:new THREE.Vector3(...views[id].p),t:new THREE.Vector3(...views[id].t)};
+    const play=quarter.getPlaygroundView();
+    if(play)poses.playground={p:new THREE.Vector3(...play.p),t:new THREE.Vector3(...play.t)};
+    if(play&&isSunnyQuarter&&!isSunnyReview){
+      const focus=poses.playground.t.clone().add(new THREE.Vector3(42,10,0));
+      const position=poses.playground.p.clone();position.y=18;
+      poses.garden={p:position,t:focus};
+    }
+    if('getSchoolView' in quarter && 'getPavilionView' in quarter){
+      const schoolView=quarter.getSchoolView(),pavilionView=quarter.getPavilionView();
+      poses.school={p:new THREE.Vector3(...schoolView.p),t:new THREE.Vector3(...schoolView.t)};
+      poses.pavilion={p:new THREE.Vector3(...pavilionView.p),t:new THREE.Vector3(...pavilionView.t)};
+    }
+    if('getMarketView' in quarter && 'getTerminalView' in quarter){
+      const marketView=quarter.getMarketView(),terminalView=quarter.getTerminalView();
+      poses.market={p:new THREE.Vector3(...marketView.p),t:new THREE.Vector3(...marketView.t)};
+      poses.terminal={p:new THREE.Vector3(...terminalView.p),t:new THREE.Vector3(...terminalView.t)};
+    }
+    if('getHeatingView' in quarter && 'getTowerView' in quarter){
+      const heatingView=quarter.getHeatingView(),towerView=quarter.getTowerView();
+      poses.heating={p:new THREE.Vector3(...heatingView.p),t:new THREE.Vector3(...heatingView.t)};
+      poses.tower={p:new THREE.Vector3(...towerView.p),t:new THREE.Vector3(...towerView.t)};
+    }
+    if('getNightShopView' in quarter){
+      for(const [id,view] of [['night',quarter.getNightShopView()],['rail',quarter.getRailView()],['parking',quarter.getParkingView()],['lake',quarter.getLakeView()]] as const)poses[id]={p:new THREE.Vector3(...view.p),t:new THREE.Vector3(...view.t)};
+    }
   }
+  if(actors){const views=actors.getViews();for(const id of ['garden','street','medium','rear','plan'] as const)poses[id]={p:new THREE.Vector3(...views[id].p),t:new THREE.Vector3(...views[id].t)};}
   destination=poses[debug.view as keyof typeof poses];
 }
 for(const mode of ['stop','loop'] as const)document.getElementById(`transit-${mode}`)!.addEventListener('click',()=>{
@@ -490,9 +606,10 @@ for(const [id,count] of [['one',1],['three',3]] as const){
   });
 }
 for(const value of ['high','low'])document.getElementById(`quality-${value}`)!.addEventListener('click',()=>{
-  quality=value;ao.enabled=value==='high';renderer.setPixelRatio(value==='high'?Math.min(devicePixelRatio,1.75):1);
-  renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+  quality=value;if(ao)ao.enabled=value==='high';renderer.setPixelRatio(value==='high'?Math.min(devicePixelRatio,1.75):1);
+  renderer.setSize(innerWidth,innerHeight);composer?.setPixelRatio(renderer.getPixelRatio());composer?.setSize(innerWidth,innerHeight);sunnyEnvironment?.setQuality(value as 'high'|'low');sunnyEnvironment?.resize();
   sun.shadow.mapSize.setScalar(value==='high'?2048:1024);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;
+  if(isSunnyQuarter&&quarter)tuneQuarterShadowBias(sun);
   samples.reset();
   for(const key of ['high','low'])document.getElementById(`quality-${key}`)!.setAttribute('aria-pressed',String(key===value));
 });
@@ -512,18 +629,27 @@ if(ribbon)for(const [id,selection] of [['all','all'],['short','low'],['long','hi
   });
 }
 if(isExpanded||isQuarter){frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();}
+if(isSunnyQuarter&&params.get('view')==='stops'){
+  controls.target.set(208,1.3,255);camera.position.set(232,9.5,248);controls.update();destination=null;
+}
 const dialog=document.getElementById('reference') as HTMLDialogElement;
 document.getElementById('reference-open')!.addEventListener('click',()=>dialog.showModal());
 document.getElementById('reference-close')!.addEventListener('click',()=>dialog.close());
-const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);destination=poses[debug.view as keyof typeof poses];samples.reset();};
+const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer?.setSize(innerWidth,innerHeight);sunnyEnvironment?.resize();if(!isSunnyQuarter)destination=poses[debug.view as keyof typeof poses];samples.reset();};
 addEventListener('resize',resize);
 let previous=performance.now();let elapsed=0;let frame=0;
 const render=()=>{
   frame=requestAnimationFrame(render);
   const now=performance.now(),interval=now-previous,dt=Math.min(interval/1000,.05);previous=now;elapsed+=dt;
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
-  controls.update();greenery?.update(elapsed);quarter?.update(elapsed);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);heating?.update(elapsed);nightShop?.update(elapsed);pavilion?.update(elapsed);meadow?.update(elapsed);
-  renderer.info.reset();composer.render();debug.frames++;
+  const worldTime=sunnyEnvironment?.getElapsed()??elapsed;
+  controls.update();greenery?.update(elapsed);quarter?.update(worldTime);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);heating?.update(elapsed);nightShop?.update(elapsed);pavilion?.update(elapsed);meadow?.update(elapsed);
+  actors?.update(elapsed);
+  if(isSunnyQuarter){const near=quarterNearPlane(camera.position.distanceTo(controls.target));if(Math.abs(near-camera.near)>.005){camera.near=near;camera.updateProjectionMatrix();}}
+  sunnyEnvironment?.update(dt,controls.target);
+  if(journey&&sunnyEnvironment)journey.update(sunnyEnvironment.getClockSeconds());
+  renderer.info.reset();if(sunnyEnvironment)sunnyEnvironment.render(dt);else composer!.render();debug.frames++;
+  if(sunnyEnvironment&&(debug.frames===1||debug.frames%30===0)){const state=sunnyEnvironment.getState(),minutes=Math.floor(state.hour*60),clock=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;document.getElementById('environment-status')!.textContent=clock;document.body.toggleAttribute('data-art-night',state.night>.6);}
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();
   if(isScale&&debug.frames%20===0){
@@ -539,5 +665,5 @@ if(import.meta.hot)import.meta.hot.dispose(()=>{
   const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
   scene.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const v of Object.values(m))if(v instanceof THREE.Texture)textures.add(v);}}});
   for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
-  composer.dispose();ao.dispose();renderer.dispose();renderer.domElement.remove();
+  sunnyEnvironment?.dispose();composer?.dispose();ao?.dispose();renderer.dispose();renderer.domElement.remove();document.getElementById('environment-tools')?.remove();
 });

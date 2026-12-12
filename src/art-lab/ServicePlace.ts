@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { getArtMaterials, type ArtFinish } from './ArtMaterials';
 import { createGreenery } from './Greenery';
 import { createScalePeople } from './ScalePeople';
+import {benchFrameParts,type BenchFramePart} from './BenchFrame';
 
 type Finish=ArtFinish|'brick'|'bread';
 export interface ServicePart {unit:string;role:'wall'|'frame'|'glass'|'floor'|'awning'|'sign-board'|'furniture'|'goods';finish:Finish;x:number;y:number;z:number;w:number;h:number;d:number;rx?:number}
@@ -19,6 +20,15 @@ export const SERVICE_PLACE={
   benches:[{x:-6.5,z:6.2},{x:6.5,z:6.2}],
   trees:[{x:-10.25,z:6.1,h:6.4,r:1.6},{x:10.25,z:6.1,h:6.8,r:1.7},{x:-14.8,z:-1,h:7,r:1.6},{x:14.8,z:-2,h:6.2,r:1.6}],
 } as const;
+
+export function serviceBenchParts():(BenchFramePart&{role:'seat'|'back'|'leg'|'support';color:number})[]{
+  return SERVICE_PLACE.benches.flatMap(bench=>[
+    ...Array.from({length:4},(_,i)=>({role:'seat' as const,color:0x987650,x:bench.x,y:.49,z:bench.z-.2+i*.12,w:1.8,h:.07,d:.105})),
+    ...Array.from({length:4},(_,i)=>({role:'back' as const,color:0x987650,x:bench.x,y:.78+i*.105,z:bench.z-.27,w:1.8,h:.085,d:.065})),
+    ...[-.66,.66].map(dx=>({role:'leg' as const,color:0x45594d,x:bench.x+dx,y:.28,z:bench.z,w:.065,h:.5,d:.45})),
+    ...benchFrameParts(bench.x,bench.z,[-.66,.66],.455,-.27,1.1375).map(p=>({...p,role:'support' as const,color:0x45594d})),
+  ]);
+}
 
 /** One owner per paved patch. Adjacent materials share edges, never surface area. */
 export function servicePaving(){
@@ -203,13 +213,7 @@ export function createServicePlace(){
   // Large paving joints remain quiet from afar, unlike a noisy miniature checkerboard.
   const joints=new THREE.InstancedMesh(new THREE.BoxGeometry(.014,.003,10.3),mat(0xbdb59d),23),dummy=new THREE.Object3D();
   for(let i=0;i<23;i++){dummy.position.set(-11+i,.053,4.15);dummy.updateMatrix();joints.setMatrixAt(i,dummy.matrix);}site.add(joints);
-  for(const bench of SERVICE_PLACE.benches){
-    for(let i=0;i<4;i++){
-      box(bench.x,.49,bench.z-.2+i*.12,1.8,.07,.105,0x987650);
-      box(bench.x,.78+i*.105,bench.z-.27,1.8,.085,.065,0x987650);
-    }
-    for(const x of [bench.x-.66,bench.x+.66])box(x,.28,bench.z,.065,.5,.45,0x45594d);
-  }
+  for(const p of serviceBenchParts())box(p.x,p.y,p.z,p.w,p.h,p.d,p.color);
   for(const tree of SERVICE_PLACE.trees.slice(0,2)){
     const bed=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.08,40),mat(0x7a7454));bed.position.set(tree.x,.065,tree.z);site.add(bed);
     const edge=new THREE.Mesh(new THREE.TorusGeometry(1.5,.05,6,40),mat(0xbdb08c));edge.rotation.x=-Math.PI/2;edge.position.set(tree.x,.1,tree.z);site.add(edge);

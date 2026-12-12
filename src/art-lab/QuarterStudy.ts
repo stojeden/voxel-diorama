@@ -1,38 +1,69 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createFamilyBuilding } from './BuildingFamily';
-import { createRibbonBuilding } from './RibbonBuilding';
+import { createFamilyBuilding,getFamilyPlan } from './BuildingFamily';
+import { createRibbonBuilding,getRibbonPlan } from './RibbonBuilding';
 import { createGrocery } from './Grocery';
-import { createGreenery } from './Greenery';
+import { createGreenery,type GreeneryOptions } from './Greenery';
 import { createScalePeople } from './ScalePeople';
 import { SHOP } from './ShopLayout';
 import { batchStaticBoxes } from './StaticBoxBatch';
-import { QUARTER, canPlantQuarter, canPlaceQuarterTree, getQuarterEntrances, transformQuarterPoint } from './QuarterLayout';
-import { createQuarterPaving, pavingRectangle, pavingStrip, type PavingPatch } from './QuarterPaving';
+import { QUARTER, canPlantQuarter, canPlaceQuarterTree, getQuarterEntrances, transformQuarterPoint,type QuarterBuilding,type QuarterPose,type QuarterPath,type QuarterEntrance,type QuarterParking,type QuarterBench,type QuarterPoint } from './QuarterLayout';
+import { createQuarterPaving, pavingRectangle, pavingNetwork, type PavingPatch } from './QuarterPaving';
+import {createPlayground} from './Playground';
+import {createPlaygroundFence} from './PlaygroundFence';
+import {createBuildingAddresses} from './BuildingAddresses';
+import {quarterBenchParts} from './QuarterBench';
 
-export function quarterPavingPatches():PavingPatch[]{
+export interface QuarterSceneLayout {
+  bounds:{minX:number;maxX:number;minZ:number;maxZ:number};
+  buildings:readonly QuarterBuilding[];shop:QuarterPose|null;
+  roads:readonly QuarterPath[];paths:readonly QuarterPath[];parking:readonly QuarterParking[];
+  carSlots:readonly (QuarterPose&{id:string})[];benches:readonly QuarterBench[];
+  trees:NonNullable<GreeneryOptions['trees']>;plantClusters:readonly QuarterPoint[];flowerPatches:readonly QuarterPoint[];hedges:NonNullable<GreeneryOptions['hedges']>;
+  meadow:{minX:number;maxX:number;minZ:number;maxZ:number};
+  playgrounds?:readonly (QuarterPose&{id:string;width:number;depth:number})[];
+  crossings:readonly {x:number;z:number;rotation:number;width:number;length:number}[];
+}
+type View={p:readonly [number,number,number];t:readonly [number,number,number]};
+export interface QuarterStudyOptions {
+  layout:QuarterSceneLayout;entrances:()=>QuarterEntrance[];
+  canPlant:typeof canPlantQuarter;canPlaceTree:typeof canPlaceQuarterTree;
+  name?:string;views?:Record<'garden'|'street'|'medium'|'rear',View>;withSigns?:boolean;
+  /** Composed service plots share the same disjoint surface owner as estate paths. */
+  extraPavingPatches?:readonly PavingPatch[];
+  /** Optional integrated terrain relief; still one owner of the ground surface. */
+  groundHeight?:(x:number,z:number)=>number;
+}
+export function quarterPavingPatches(layout:QuarterSceneLayout=QUARTER):PavingPatch[]{
   return [
-    ...QUARTER.roads.flatMap(p=>pavingStrip(p.id,p.points,p.width,0x777e78)),
-    ...QUARTER.parking.map(p=>({id:p.id,points:pavingRectangle(p.x,p.z,p.width,p.depth,p.rotation),color:0x909082})),
-    ...QUARTER.paths.flatMap(p=>pavingStrip(p.id,p.points,p.width,p.id.startsWith('meadow-')?0xaea17d:0xd5cbb0)),
-    ...QUARTER.benches.map(p=>({id:p.id,points:pavingRectangle(p.x,p.z,2.4,1.9,p.rotation),color:0xd5cbb0})),
+    ...pavingNetwork(layout.roads.map(p=>({...p,color:0x777e78}))),
+    ...layout.parking.map(p=>({id:p.id,points:pavingRectangle(p.x,p.z,p.width,p.depth,p.rotation),color:0x909082})),
+    ...(layout.playgrounds??[]).map(p=>({id:p.id,points:pavingRectangle(p.x,p.z,p.width,p.depth,p.rotation),color:0xc9b98e})),
+    ...pavingNetwork(layout.paths.map(p=>({...p,color:p.id.startsWith('meadow-')?0xaea17d:0xd5cbb0}))),
+    ...layout.benches.map(p=>({id:p.id,points:pavingRectangle(p.x,p.z,2.4,1.9,p.rotation),color:0xd5cbb0})),
   ];
 }
 
 /** A composed, metric-scale quarter, not the final B3 geography or production world. */
-export function createQuarterStudy(){
-  const group=new THREE.Group();group.name='B3 / pierwszy większy kwartał';
+export function createQuarterStudy(options?:QuarterStudyOptions){
+  const layout:QuarterSceneLayout=options?.layout??QUARTER;
+  const entrances=options?.entrances??getQuarterEntrances,canPlant=options?.canPlant??canPlantQuarter,canPlaceTree=options?.canPlaceTree??canPlaceQuarterTree;
+  const group=new THREE.Group();group.name=options?.name??'B3 / pierwszy większy kwartał';
   const architecture=new THREE.Group();architecture.name='Quarter / static architecture';group.add(architecture);
-  for(const placement of QUARTER.buildings){
+  for(const placement of layout.buildings){
     const building=placement.kind==='ribbon'?createRibbonBuilding(placement.variant):createFamilyBuilding(placement.variant);
     building.name=placement.id;building.position.set(placement.x,0,placement.z);building.rotation.y=placement.rotation;architecture.add(building);
+    if(options&&options.withSigns!==false){const plan=placement.kind==='ribbon'?getRibbonPlan(placement.variant):getFamilyPlan(placement.variant);building.add(createBuildingAddresses(Number(placement.id),plan.entrances));}
   }
-  const shop=createGrocery();shop.name='quarter-grocery';shop.position.set(QUARTER.shop.x,0,QUARTER.shop.z);shop.rotation.y=QUARTER.shop.rotation;architecture.add(shop);
+  if(layout.shop){const shop=createGrocery(options?.withSigns??true);shop.name='quarter-grocery';shop.position.set(layout.shop.x,0,layout.shop.z);shop.rotation.y=layout.shop.rotation;architecture.add(shop);}
   group.userData.batching=batchStaticBoxes(architecture);
 
   const palette=new Map<number,THREE.MeshStandardMaterial>();
-  const material=(color:number)=>{let m=palette.get(color);if(!m){m=new THREE.MeshStandardMaterial({color,roughness:.96});palette.set(color,m);}return m;};
-  const b=QUARTER.bounds,width=b.maxX-b.minX,depth=b.maxZ-b.minZ,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+  const material=(color:number)=>{let m=palette.get(color);if(!m){
+    const paint=color===0xe2dcc7||color===0xeee5cd;
+    m=new THREE.MeshStandardMaterial({color,roughness:.96,polygonOffset:paint,polygonOffsetFactor:paint?-2:0,polygonOffsetUnits:paint?-4:0});palette.set(color,m);
+  }return m;};
+  const b=layout.bounds,width=b.maxX-b.minX,depth=b.maxZ-b.minZ,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
   // The lawn is the sole horizontal ground owner. A near-coplanar slab cap
   // underneath it would z-fight at the much longer mobile overview distance.
   const baseGeometry=new THREE.BoxGeometry(width,.6,depth),baseIndices=baseGeometry.getIndex()!,baseNormals=baseGeometry.getAttribute('normal'),sideIndices:number[]=[];
@@ -43,11 +74,19 @@ export function createQuarterStudy(){
   const positions=groundGeometry.getAttribute('position'),colors:number[]=[],color=new THREE.Color();
   for(let i=0;i<positions.count;i++){
     const x=positions.getX(i),z=positions.getZ(i),noise=Math.sin(x*.12+Math.sin(z*.09))*Math.cos(z*.17+x*.025);
-    color.setHex(z<QUARTER.meadow.maxZ?0x84964f:0x8e9b58).multiplyScalar(.96+noise*.09);colors.push(color.r,color.g,color.b);
+    if(options?.groundHeight)positions.setY(i,options.groundHeight(x,z));
+    color.setHex(z<layout.meadow.maxZ?0x84964f:0x8e9b58).multiplyScalar(.96+noise*.09);colors.push(color.r,color.g,color.b);
   }
   groundGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  if(options?.groundHeight)groundGeometry.computeVertexNormals();
   const ground=new THREE.Mesh(groundGeometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.name='Quarter / continuous ground';ground.receiveShadow=true;group.add(ground);
-  const paving=createQuarterPaving(quarterPavingPatches());group.add(paving);group.userData.paving=paving.userData.surfaces;
+  const paving=createQuarterPaving([...quarterPavingPatches(layout),...(options?.extraPavingPatches??[])]);group.add(paving);group.userData.paving=paving.userData.surfaces;
+  for(const placement of layout.playgrounds??[]){
+    const playground=createPlayground();playground.name=placement.id;
+    const fence=createPlaygroundFence(placement.width,placement.depth);
+    playground.add(fence);
+    playground.position.set(placement.x,0,placement.z);playground.rotation.y=placement.rotation;group.add(playground);
+  }
 
   const batches=new Map<number,THREE.Matrix4[]>(),dummy=new THREE.Object3D();
   const box=(finish:number,x:number,y:number,z:number,w:number,h:number,d:number,rotation=0)=>{
@@ -55,28 +94,28 @@ export function createQuarterStudy(){
     const list=batches.get(finish)??[];list.push(dummy.matrix.clone());batches.set(finish,list);
   };
   // Road markings are raised paint, never another full competing asphalt face.
-  for(let x=b.minX+4;x<b.maxX-2;x+=7)if(Math.abs(x+49)>5)box(0xe2dcc7,x,.057,55,2.7,.012,.1);
-  for(const crossing of QUARTER.crossings){
+  const mainRoad=layout.roads[0];
+  const roadMinX=Math.min(...mainRoad.points.map(p=>p[0])),roadMaxX=Math.max(...mainRoad.points.map(p=>p[0]));
+  for(let x=roadMinX+4;x<roadMaxX-2;x+=7)if(!layout.roads.slice(1).some(road=>Math.abs(x-road.points[0][0])<5))box(0xe2dcc7,x,.057,mainRoad.points[0][1],2.7,.012,.1);
+  for(const crossing of layout.crossings){
     for(let i=0;i<6;i++){
       const offset=-crossing.length/2+(i+.5)*crossing.length/6;
       const [x,z]=transformQuarterPoint([0,offset],crossing);
       box(0xeee5cd,x,.058,z,crossing.width,.014,.46,crossing.rotation);
     }
   }
-  for(const row of QUARTER.parking){
+  for(const row of layout.parking){
     for(let i=0;i<=row.count;i++){
       const [x,z]=transformQuarterPoint([-row.width/2+i*row.width/row.count,0],row);
       box(0xeee5cd,x,.058,z,.07,.014,row.depth-.12,row.rotation);
     }
   }
-  for(const bench of QUARTER.benches){
+  for(const bench of layout.benches){
     const local=(finish:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{const [wx,wz]=transformQuarterPoint([x,z],bench);box(finish,wx,y,wz,w,h,d,bench.rotation);};
-    for(let i=0;i<4;i++){local(0x987650,0,.49,-.2+i*.12,1.65,.065,.105);local(0x987650,0,.75+i*.105,.22,1.65,.095,.06);}
-    for(const x of [-.61,.61])local(0x45594d,x,.28,0,.065,.5,.45);
-    local(0x45594d,1.03,.36,.16,.25,.64,.27);
+    for(const p of quarterBenchParts())local(p.finish,p.x,p.y,p.z,p.w,p.h,p.d);
   }
   const wheelMatrices:THREE.Matrix4[]=[],paint=[0x8b9ca0,0xc4b78c,0x8a5444,0x75816b,0xb1b8aa,0xb6a9a0];
-  const cars=QUARTER.carSlots.filter((_,i)=>i%2===0);group.userData.cars=cars;
+  const cars=layout.carSlots.filter((_,i)=>i%2===0);group.userData.cars=cars;
   for(const [index,slot]of cars.entries()){
     const local=(finish:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{const [wx,wz]=transformQuarterPoint([x,z],slot);box(finish,wx,y,wz,w,h,d,slot.rotation);};
     local(paint[index%paint.length],0,.58,0,1.8,.55,4.3);local(0x4b6465,0,1.04,-.1,1.55,.48,2.2);local(paint[index%paint.length],0,1.34,-.1,1.58,.15,2.22);
@@ -91,8 +130,8 @@ export function createQuarterStudy(){
   const unit=new RoundedBoxGeometry(1,1,1,2,.025);
   for(const [finish,matrices]of batches){const mesh=new THREE.InstancedMesh(unit,material(finish),matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);}
 
-  for(const tree of QUARTER.trees)if(!canPlaceQuarterTree(tree.x,tree.z,.25,tree.r))throw new Error(`Quarter tree collision: ${tree.x},${tree.z}`);
-  const greenery=createGreenery({trees:QUARTER.trees,clusters:QUARTER.plantClusters,patchCentres:QUARTER.flowerPatches,hedges:QUARTER.hedges,canPlant:canPlantQuarter});
+  for(const tree of layout.trees)if(!canPlaceTree(tree.x,tree.z,.25,tree.r))throw new Error(`Quarter tree collision: ${tree.x},${tree.z}`);
+  const greenery=createGreenery({trees:layout.trees,clusters:layout.plantClusters,patchCentres:layout.flowerPatches,hedges:layout.hedges,canPlant});
   group.add(greenery.group);group.userData.planting=greenery.group.userData.planting;
 
   // The south field is a lightweight transition, not a second copy of MeadowStudy.
@@ -101,21 +140,21 @@ export function createQuarterStudy(){
   let seed=203107;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};
   const meadowMatrices:THREE.Matrix4[]=[],meadowPoints:Array<{x:number;z:number}>=[];
   for(let i=0;i<2400;i++){
-    const x=b.minX+2+random()*(width-4),z=QUARTER.meadow.minZ+2+random()*(QUARTER.meadow.maxZ-QUARTER.meadow.minZ-4);
-    if(!canPlantQuarter(x,z,.18))continue;
+    const x=b.minX+2+random()*(width-4),z=layout.meadow.minZ+2+random()*(layout.meadow.maxZ-layout.meadow.minZ-4);
+    if(!canPlant(x,z,.18))continue;
     dummy.position.set(x,0,z);dummy.rotation.set(0,random()*Math.PI*2,0);dummy.scale.setScalar(.55+random()*.6);dummy.updateMatrix();meadowMatrices.push(dummy.matrix.clone());meadowPoints.push({x,z});
   }
   const field=new THREE.InstancedMesh(bladeGeometry,new THREE.MeshStandardMaterial({color:0x8fa25b,roughness:1,side:THREE.DoubleSide}),meadowMatrices.length);field.name='Quarter / south meadow grasses';
   meadowMatrices.forEach((m,i)=>field.setMatrixAt(i,m));field.instanceMatrix.setUsage(THREE.StaticDrawUsage);field.receiveShadow=true;field.computeBoundingSphere();group.add(field);group.userData.meadowGrass=meadowPoints;
 
-  const people=getQuarterEntrances().filter((_,i)=>i%2===0).map(e=>({x:e.x+e.normal[0]*2,z:e.z+e.normal[1]*2,heading:Math.atan2(-e.normal[0],-e.normal[1]),floorY:.045}));
-  const [staffX,staffZ]=transformQuarterPoint([5.8,-3.5],QUARTER.shop);
-  people.push({x:staffX,z:staffZ,heading:0,floorY:SHOP.floorY+.03});
+  const people=entrances().filter((_,i)=>i%2===0).map(e=>({x:e.x+e.normal[0]*2,z:e.z+e.normal[1]*2,heading:Math.atan2(-e.normal[0],-e.normal[1]),floorY:.045}));
+  if(layout.shop){const [staffX,staffZ]=transformQuarterPoint([5.8,-3.5],layout.shop);people.push({x:staffX,z:staffZ,heading:0,floorY:SHOP.floorY+.03});}
   group.add(createScalePeople(people));
   return {
     group,update:greenery.update,
+    getPlaygroundView():View|null{const p=layout.playgrounds?.[0];return p?{p:[p.x-22,40,p.z+35],t:[p.x,1,p.z]}:null;},
     getBounds(){group.updateMatrixWorld(true);return new THREE.Box3().setFromObject(group);},
-    getViews(){return {
+    getViews(){return options?.views??{
       garden:{p:[-110,98,136],t:[0,2,0]},
       street:{p:[3,4.8,22],t:[-13,4,-7]},
       medium:{p:[8,2.6,39],t:[0,1.8,27]},

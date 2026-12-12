@@ -16,6 +16,20 @@ import type { Radians } from '../units';
 export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog';
 export type WeatherSetting = WeatherKind | 'auto';
 
+/** Optional metric domain for a larger world. Particle COUNT is not a map-size budget:
+ * precipitation remains a local volume, moved to the observed part by setFocus(). */
+export interface WeatherSpatialDomain {
+  centerX: number;
+  centerZ: number;
+  halfX: number;
+  halfZ: number;
+  precipitationTop?: number;
+  cloudMinY?: number;
+  cloudMaxY?: number;
+  /** Explicit optical-distance calibration; 1 preserves the original fog. */
+  fogDensityScale?: number;
+}
+
 const RAIN_COUNT = 2200;
 const RAIN_AREA = 150;
 const RAIN_TOP = 42;
@@ -133,8 +147,8 @@ export function cloudEntryShape(crossFraction: number): number {
 const CLOUD_ENTRY_INSET = 1 - 1e-9;
 
 /** Has this cloud left the sky the diorama keeps? Bearing-agnostic by construction. */
-export function cloudHasLeftTheSky(x: number, z: number): boolean {
-  return x * x + z * z > CLOUD_DOMAIN_RADIUS * CLOUD_DOMAIN_RADIUS;
+export function cloudHasLeftTheSky(x: number, z: number, radius = CLOUD_DOMAIN_RADIUS): boolean {
+  return x * x + z * z > radius * radius;
 }
 
 /**
@@ -155,7 +169,8 @@ export function cloudHasLeftTheSky(x: number, z: number): boolean {
 export function cloudEntryPoint(
   windX: number,
   windZ: number,
-  crossFraction: number
+  crossFraction: number,
+  domainRadius = CLOUD_DOMAIN_RADIUS
 ): { x: number; z: number } {
   const lengthSquared = windX * windX + windZ * windZ;
   let unitX = 1;
@@ -165,7 +180,7 @@ export function cloudEntryPoint(
     unitX = windX * inverse;
     unitZ = windZ * inverse;
   }
-  const radius = CLOUD_DOMAIN_RADIUS * CLOUD_ENTRY_INSET;
+  const radius = domainRadius * CLOUD_ENTRY_INSET;
   const across = cloudEntryShape(crossFraction) * CLOUD_ENTRY_SPREAD * radius;
   const along = -Math.sqrt(Math.max(0, radius * radius - across * across));
   return {
@@ -331,6 +346,18 @@ export class Weather {
   private activeSnowCount = SNOW_COUNT;
   private activeCloudCount = CLOUD_COUNT;
   private cloudUpdateAccumulator = 0;
+  private rainTop = RAIN_TOP;
+  private snowTop = SNOW_TOP;
+  private cloudHalfX = CLOUD_LAYOUT_HALF_X;
+  private cloudHalfZ = CLOUD_LAYOUT_HALF_Z;
+  private cloudMinY = CLOUD_MIN_Y;
+  private cloudMaxY = CLOUD_MAX_Y;
+  private cloudRadius = CLOUD_DOMAIN_RADIUS;
+  private fogDensityScale = 1;
+  private domainCenterX = 0;
+  private domainCenterZ = 0;
+  private domainHalfX = Infinity;
+  private domainHalfZ = Infinity;
 
   /** This session's bearing offsets; drawn once, in the constructor. */
   private readonly windSeed: WindSeed;
@@ -378,7 +405,8 @@ export class Weather {
     scene: THREE.Scene,
     windUniforms: WindUniforms,
     random: RandomSource,
-    stormRandom: RandomSource
+    stormRandom: RandomSource,
+    spatialDomain?: WeatherSpatialDomain
   ) {
     this.scene = scene;
     this.windUniforms = windUniforms;
@@ -523,6 +551,60 @@ export class Weather {
     // A stream of its own, so a storm cannot move a raindrop. See `stormSeedFrom`.
     this.stormSeed = stormSeedFrom(stormRandom);
     this.publishWind(0);
+    if (spatialDomain) this.setSpatialDomain(spatialDomain);
+  }
+
+  /** Rebase the existing particles/clouds without drawing random numbers or
+   * replacing buffers. The default constructor takes no path through this method,
+   * preserving the original checkpoints and random-stream consumption exactly. */
+  setSpatialDomain(domain: WeatherSpatialDomain): void {
+    const rainTop = domain.precipitationTop ?? RAIN_TOP;
+    const cloudMinY = domain.cloudMinY ?? CLOUD_MIN_Y;
+    const cloudMaxY = domain.cloudMaxY ?? CLOUD_MAX_Y;
+    const fogScale = domain.fogDensityScale ?? 1;
+    if (![domain.centerX,domain.centerZ,domain.halfX,domain.halfZ,rainTop,cloudMinY,cloudMaxY,fogScale].every(Number.isFinite)
+      || domain.halfX <= 0 || domain.halfZ <= 0 || rainTop <= 1
+      || cloudMinY <= 0 || cloudMaxY <= cloudMinY || fogScale <= 0) {
+      throw new RangeError('Weather spatial domain requires finite positive extents and ordered cloud heights');
+    }
+    // Preserve each drop/flake's fractional height when the column grows.
+    const rainScale = (rainTop - RAIN_BOTTOM) / (this.rainTop - RAIN_BOTTOM);
+    for (let i=0;i<RAIN_COUNT;i++) {
+      const index=i*6;
+      const y=RAIN_BOTTOM+(this.rainPositions[index+1]-RAIN_BOTTOM)*rainScale;
+      this.rainPositions[index+4]+=y-this.rainPositions[index+1];
+      this.rainPositions[index+1]=y;
+    }
+    const snowScale=rainTop/this.snowTop;
+    for (let i=0;i<SNOW_COUNT;i++)this.snowPositions[i*3+1]*=snowScale;
+    const oldCloudHeight=this.cloudMaxY-this.cloudMinY;
+    for (const cloud of this.clouds) {
+      cloud.x*=domain.halfX/this.cloudHalfX;
+      cloud.z*=domain.halfZ/this.cloudHalfZ;
+      cloud.y=cloudMinY+(cloud.y-this.cloudMinY)/oldCloudHeight*(cloudMaxY-cloudMinY);
+    }
+    this.rainTop=rainTop;this.snowTop=rainTop;
+    this.cloudHalfX=domain.halfX;this.cloudHalfZ=domain.halfZ;
+    this.cloudMinY=cloudMinY;this.cloudMaxY=cloudMaxY;
+    this.cloudRadius=Math.max(CLOUD_DOMAIN_RADIUS,Math.hypot(domain.halfX,domain.halfZ)*1.02);
+    this.fogDensityScale=fogScale;
+    this.domainCenterX=domain.centerX;this.domainCenterZ=domain.centerZ;
+    this.domainHalfX=domain.halfX;this.domainHalfZ=domain.halfZ;
+    this.cloudMesh.position.set(domain.centerX,0,domain.centerZ);
+    this.setFocus(domain.centerX,domain.centerZ);
+    this.cloudUpdateAccumulator=1/24;
+    (this.rainGeometry.attributes.position as THREE.BufferAttribute).needsUpdate=true;
+    (this.snowGeometry.attributes.position as THREE.BufferAttribute).needsUpdate=true;
+  }
+
+  /** Move only the precipitation volume, never the distant cloud sky. No buffer
+   * writes, random draws or allocations: safe to follow an orbit target per frame. */
+  setFocus(x:number,z:number):void {
+    if(!Number.isFinite(x)||!Number.isFinite(z))return;
+    const fx=THREE.MathUtils.clamp(x,this.domainCenterX-this.domainHalfX,this.domainCenterX+this.domainHalfX);
+    const fz=THREE.MathUtils.clamp(z,this.domainCenterZ-this.domainHalfZ,this.domainCenterZ+this.domainHalfZ);
+    this.rainMesh.position.set(fx,0,fz);
+    this.snowMesh.position.set(fx,0,fz);
   }
 
   /**
@@ -817,7 +899,7 @@ export class Weather {
 
     // ── Fog density (colour is owned by DayNightCycle) ──
     const fog = this.scene.fog as THREE.FogExp2 | null;
-    if (fog) fog.density = this.values.fogDensity * (IS_SLONECZNE ? 0.6 : 1);
+    if (fog) fog.density = this.values.fogDensity * (IS_SLONECZNE ? 0.6 : 1) * this.fogDensityScale;
 
     // ── Gusty wind uniform for trees / particles ──
     // The slowest term's rate comes from `wind.ts` because the bearing's gust veer rides that
@@ -872,7 +954,7 @@ export class Weather {
         this.rainPositions[idx + 2] += slantZ;
         if (this.rainPositions[idx + 1] < RAIN_BOTTOM) {
           this.rainPositions[idx] = (this.random() - 0.5) * RAIN_AREA * 2;
-          this.rainPositions[idx + 1] = RAIN_TOP;
+          this.rainPositions[idx + 1] = this.rainTop;
           this.rainPositions[idx + 2] = (this.random() - 0.5) * RAIN_AREA * 2;
         }
         this.rainPositions[idx + 3] = this.rainPositions[idx] + tailX;
@@ -905,7 +987,7 @@ export class Weather {
           Math.cos(this.elapsed * 0.6 + this.snowPhases[i]) * 0.4 * presentationDelta + driftZ;
         if (this.snowPositions[idx + 1] < -1) {
           this.snowPositions[idx] = (this.random() - 0.5) * RAIN_AREA * 2;
-          this.snowPositions[idx + 1] = SNOW_TOP;
+          this.snowPositions[idx + 1] = this.snowTop;
           this.snowPositions[idx + 2] = (this.random() - 0.5) * RAIN_AREA * 2;
         }
       }
@@ -935,10 +1017,10 @@ export class Weather {
         const travelled = (cloud.speed + wind * 5) * cloudDelta;
         cloud.x += driftX * travelled;
         cloud.z += driftZ * travelled;
-        if (cloudHasLeftTheSky(cloud.x, cloud.z)) {
+        if (cloudHasLeftTheSky(cloud.x, cloud.z,this.cloudRadius)) {
           // One draw per recycle, exactly as before -- the old wrap drew a fresh `z` here. The
           // stream's consumption is unchanged, so no raindrop moves because a cloud wrapped.
-          const entry = cloudEntryPoint(driftX, driftZ, this.random() * 2 - 1);
+          const entry = cloudEntryPoint(driftX, driftZ, this.random() * 2 - 1,this.cloudRadius);
           cloud.x = entry.x;
           cloud.z = entry.z;
         }

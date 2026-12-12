@@ -6,6 +6,28 @@ const boundsOf=(p:{x:number;y:number;z:number;w:number;h:number;d:number})=>new 
 const overlaps=(a:THREE.Box3,b:THREE.Box3)=>Math.min(a.max.x,b.max.x)-Math.max(a.min.x,b.min.x)>1e-6&&Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z)>1e-6;
 
 describe('B3 symbolic broadcast tower',()=>{
+  test('service glazing has open frames, with no near-coplanar backing plate',()=>{
+    const parts=towerParts(),panes=parts.filter(p=>p.name==='service-window');expect(panes).toHaveLength(2);
+    for(const pane of panes)for(const frame of parts.filter(p=>p.name==='service-window-frame')){
+      const x=Math.min(pane.x+pane.w/2,frame.x+frame.w/2)-Math.max(pane.x-pane.w/2,frame.x-frame.w/2);
+      const y=Math.min(pane.y+pane.h/2,frame.y+frame.h/2)-Math.max(pane.y-pane.h/2,frame.y-frame.h/2);
+      expect(x>1e-6&&y>1e-6).toBe(false);
+    }
+  });
+  test('crown panes stop before mullions and rim bands instead of competing behind them',()=>{
+    const tower=createBroadcastTower(),glass=tower.getObjectByName('Tower / pod-glass') as THREE.Mesh;
+    const position=glass.geometry.getAttribute('position');expect(position.count).toBe(32*6);
+    for(let i=0;i<position.count;i++){
+      const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+      expect(y).toBeGreaterThan(TOWER.pod.glassBottom+.065);expect(y).toBeLessThan(TOWER.pod.glassTop-.065);
+      for(let j=0;j<32;j++){
+        const a=j/32*Math.PI*2;expect(Math.hypot(x-Math.sin(a)*6.32,z-Math.cos(a)*6.32)).toBeGreaterThan(.035);
+      }
+    }
+    const mullions=tower.children.filter(o=>o.name==='Tower / crown mullion') as THREE.Mesh[];
+    expect(mullions).toHaveLength(32);expect(mullions.every(o=>!o.castShadow)).toBe(true);
+    expect((tower.getObjectByName('Tower / pod-upper') as THREE.Mesh).castShadow).toBe(true);
+  });
   test('actual shaft and crown form a slender human-scaled landmark',()=>{
     const tower=createBroadcastTower();tower.updateMatrixWorld(true);
     const bounds=new THREE.Box3().setFromObject(tower),shaft=new THREE.Box3().setFromObject(tower.getObjectByName('Tower / shaft')!);

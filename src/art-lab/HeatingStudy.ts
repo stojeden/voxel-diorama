@@ -41,31 +41,44 @@ export function heatingParts(){
   const h=HEATING.hall,a=HEATING.annex;
   add('boiler-hall','warm',h.x,.04+h.h/2,h.z,h.w,h.h,h.d);
   add('hall-roof','concrete',h.x,13.19,h.z,h.w+.5,.3,h.d+.5);
-  add('clerestory-body','steel',-8,13.995,-12,28,1.31,6);
+  // Glazing owns the long sides: a solid steel box behind it competes with
+  // the glass at estate-wide distances. Keep only the real opaque structure.
+  for(const x of [-21.8625,5.8625])add('clerestory-end','steel',x,13.995,-12,.275,1.31,6);
+  add('clerestory-rail','steel',-8,13.4325,-12,27.45,.185,6);
+  add('clerestory-rail','steel',-8,14.5625,-12,27.45,.175,6);
+  for(const z of [-15,-9])for(let x=-18;x<=2;x+=4)add('clerestory-post','steel',x,14,z,.55,.95,.12);
   add('clerestory-roof','roof',-8,14.78,-12,28.4,.26,6.4);
   for(const z of [-15.04,-8.96])for(let x=-20;x<=4;x+=4){
     add('clerestory-window','glassLight',x,14,z,3.45,.95,.04);
   }
   add('annex-body','cream',a.x,.04+a.h/2,a.z,a.w,a.h,a.d);
   add('annex-roof','roof',a.x,4.57,a.z,a.w+.5,.26,a.d+.5);
+  // Open frames and separate panes: no opaque backplate, no glass beneath
+  // the mullions. Preserve the approved outer openings and palette.
+  const window=(name:string,finish:ArtFinish,x:number,y:number,z:number,w:number,h:number,alongX:boolean,sign:number,mullions:readonly number[]=[])=>{
+    const iw=w-.2,ih=h-.2;
+    const at=(suffix:string,material:ArtFinish,u:number,v:number,n:number,uw:number,vh:number,nd:number)=>add(`${name}-${suffix}`,material,x+(alongX?u:n),y+v,z+(alongX?n:u),alongX?uw:nd,vh,alongX?nd:uw);
+    for(const side of [-1,1]){
+      at('frame','frame',side*(iw/2+.05),0,0,.1,h,.12);
+      at('frame','frame',0,side*(ih/2+.05),0,iw,.1,.12);
+    }
+    const cuts=[-iw/2,...mullions.flatMap(u=>[u-.0225,u+.0225]),iw/2];
+    for(let i=0;i<cuts.length-1;i+=2)at('window',finish,(cuts[i]+cuts[i+1])/2,0,sign*.079,cuts[i+1]-cuts[i],ih,.024);
+    for(const u of mullions)at('mullion','frame',u,0,sign*.079,.045,ih,.025);
+  };
   // Windows over the lower annex, not hidden behind its wall.
   for(const x of [-22,-16,-10,-4,3]){
     for(const side of [-1,1]){
       const z=side<0?-22.075:-1.925;
-      add('hall-window-frame','frame',x,9.1,z,4.15,4.25,.12);
-      add('hall-window','glass',x,9.1,z+side*.079,3.95,4.05,.024);
-      for(const dx of [-.66,.66])add('hall-window-mullion','frame',x+dx,9.1,z+side*.1,.045,4,.025);
+      window('hall','glass',x,9.1,z,4.15,4.25,true,side,[-.66,.66]);
     }
   }
   for(const x of [-25.075,9.075])for(const z of [-18,-12,-6]){
     const side=x<0?-1:1;
-    add('end-window-frame','frame',x,9.1,z,.12,4.25,4.15);
-    add('end-window','glass',x+side*.079,9.1,z,.024,4.05,3.95);
-    for(const dz of [-.66,.66])add('end-window-mullion','frame',x+side*.1,9.1,z+dz,.025,4,.045);
+    window('end','glass',x,9.1,z,4.15,4.25,false,side,[-.66,.66]);
   }
   for(const x of [-22,-12,-8]){
-    add('office-window-frame','frame',x,2.45,8.075,2.3,1.65,.12);
-    add('office-window','glassLight',x,2.45,8.154,2.1,1.45,.024);
+    window('office','glassLight',x,2.45,8.075,2.3,1.65,true,1);
   }
   for(const e of heatingEntrances()){
     add(`${e.id}-door-frame`,'steel',e.x,e.y+e.height/2,e.z,e.width+.22,e.height+.16,.12);
@@ -150,11 +163,18 @@ export function createHeatingCars(){
   group.userData.cars=actual;return group;
 }
 export function canPlantHeating(x:number,z:number,r:number){return !(x+r>-38&&x-r<38&&z+r>-30&&z-r<30)&&![HEATING.vehicleGate,HEATING.pedestrianGate].some(g=>Math.abs(x-g.x)<g.width/2+r+.2&&z+r>28);}
+/** Shared by the standalone study and assembled estate; no separate weather simulation. */
+export function createHeatingSmoke(){
+  const c=HEATING.chimney,material=new THREE.MeshStandardMaterial({color:0xc7c7bd,transparent:true,opacity:.1,roughness:1,depthWrite:false});
+  const mesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),material,18),dummy=new THREE.Object3D();mesh.name='Heating / subtle smoke';
+  const update=(t:number)=>{const wind=.6+.35*Math.sin(t*.035);for(let i=0;i<18;i++){const age=(i/18+t*.035)%1;dummy.position.set(c.x+age*age*6*wind,c.height+.3+age*8,c.z+Math.sin(t*.025)*age*2);dummy.scale.setScalar(.25+age*.75);dummy.rotation.set(age*2,i*.7,age);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();};update(0);
+  return {mesh,update};
+}
 export function createHeatingStudy(){
   const group=new THREE.Group();group.name='B3 / ciepłownia';const base=new THREE.Mesh(new RoundedBoxGeometry(84,.6,70,2,.12),new THREE.MeshStandardMaterial({color:0x84944f,roughness:1}));base.position.y=-.32;base.receiveShadow=true;group.add(base);boxes(heatingPaving(),group);group.add(createHeatingPlant(),createHeatingCars());
   const people=createScalePeople([{x:-17,z:9.4,heading:Math.PI,floorY:.1},{x:-32,z:24,heading:0,floorY:.1},{x:10,z:9,heading:Math.PI/2,floorY:.04}]);people.name='Heating / people';group.add(people);
   const greenery=createGreenery({trees:[{x:-40,z:18,h:7,r:1.5},{x:40,z:17,h:7.4,r:1.5},{x:-20,z:32,h:6.4,r:1.4},{x:4,z:32,h:6.8,r:1.4}],clusters:[[-40,-3],[39,-19],[-9,32]],patchCentres:[],hedges:[],canPlant:canPlantHeating});group.add(greenery.group);
-  const c=HEATING.chimney,smokeMaterial=new THREE.MeshStandardMaterial({color:0xc7c7bd,transparent:true,opacity:.1,roughness:1,depthWrite:false}),smoke=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),smokeMaterial,18),dummy=new THREE.Object3D();smoke.name='Heating / subtle smoke';smoke.frustumCulled=false;group.add(smoke);
-  const update=(t:number)=>{greenery.update(t);const wind=.6+.35*Math.sin(t*.035);for(let i=0;i<18;i++){const age=(i/18+t*.035)%1;dummy.position.set(c.x+age*age*6*wind,c.height+.3+age*8,c.z+Math.sin(t*.025)*age*2);dummy.scale.setScalar(.25+age*.75);dummy.rotation.set(age*2,i*.7,age);dummy.updateMatrix();smoke.setMatrixAt(i,dummy.matrix);}smoke.instanceMatrix.needsUpdate=true;};update(0);
+  const c=HEATING.chimney,smoke=createHeatingSmoke();group.add(smoke.mesh);
+  const update=(t:number)=>{greenery.update(t);smoke.update(t);};
   return {group,update,getBounds(){group.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(group);bounds.expandByPoint(new THREE.Vector3(c.x+8,c.height+10,c.z+4));return bounds;},getStreetView(){return {p:[-25,2,16] as [number,number,number],t:[-17,2,8] as [number,number,number]};},getPlantView(){return {p:[50,22,27] as [number,number,number],t:[14,4,-10] as [number,number,number]};}};
 }

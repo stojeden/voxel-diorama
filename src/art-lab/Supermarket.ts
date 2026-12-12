@@ -152,6 +152,39 @@ export function createSupermarketBuilding(withSigns=true){
   return group;
 }
 
+/** Reusable accepted cart bay, without the demonstration tile or paving. */
+export function createMarketCartShelter(){
+  const group=new THREE.Group();group.name='Market / cart shelter';
+  const batches=new Map<number,THREE.Matrix4[]>(),dummy=new THREE.Object3D();
+  const box=(x:number,y:number,z:number,w:number,h:number,d:number,color:number)=>{
+    dummy.position.set(x,y,z);dummy.rotation.set(0,0,0);dummy.scale.set(w,h,d);dummy.updateMatrix();
+    const list=batches.get(color)??[];list.push(dummy.matrix.clone());batches.set(color,list);
+  };
+  box(18.8,2.35,-.9,3.2,.14,1.6,0xd8b95f);
+  for(const x of [17.3,20.3])box(x,1.2,-1.5,.1,2.3,.1,0x386958);
+  const wheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.08,.04,8),new THREE.MeshStandardMaterial({color:0x45594d,roughness:.94}),16);
+  wheels.name='Market / cart wheels';let wheelIndex=0;
+  for(let i=0;i<4;i++){
+    const x=17.85+i*.58;
+    for(const z of [-1.27,-.57]){box(x,.65,z,.48,.055,.045,0x69776d);box(x,.95,z,.48,.045,.045,0x69776d);}
+    for(const side of [-.24,.24])box(x+side,.8,-.92,.035,.32,.73,0x69776d);
+    box(x,.43,-.92,.48,.05,.65,0x69776d);
+    for(const side of [-.17,.17])box(x+side,.31,-.92,.035,.35,.58,0x69776d);
+    for(const side of [-.18,.18])for(const z of [-1.17,-.67]){
+      dummy.position.set(x+side,.13,z);dummy.rotation.set(0,0,Math.PI/2);dummy.scale.setScalar(1);dummy.updateMatrix();wheels.setMatrixAt(wheelIndex++,dummy.matrix);
+    }
+    for(const side of [-.24,.24])box(x+side,1,-1.3,.035,.2,.035,0x69776d);
+    box(x,1.1,-1.3,.52,.045,.045,0x386958);
+  }
+  const unit=new THREE.BoxGeometry(1,1,1);
+  for(const [color,matrices]of batches){
+    const mesh=new THREE.InstancedMesh(unit,new THREE.MeshStandardMaterial({color,roughness:.94}),matrices.length);
+    matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+  }
+  wheels.computeBoundingSphere();wheels.castShadow=wheels.receiveShadow=true;group.add(wheels);
+  return group;
+}
+
 export function canPlantMarket(x:number,z:number,radius:number){
   const overlaps=(p:MarketRect)=>x+radius>p.minX&&x-radius<p.maxX&&z+radius>p.minZ&&z-radius<p.maxZ;
   if(Math.abs(x)+radius>26.8||z-radius< -24.8||z+radius>28.8)return false;
@@ -189,21 +222,7 @@ export function createSupermarketStudy(){
   const ramp=(x:number,z0:number,z1:number,w:number)=>{const a=x-w/2,b=x+w/2,geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([a,.12,z0,b,.12,z0,b,.05,z1,a,.12,z0,b,.05,z1,a,.05,z1],3));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xc8c3ac,roughness:.9,side:THREE.DoubleSide}));mesh.receiveShadow=true;site.add(mesh);};
   ramp(0,-4,-2.6,3.4);ramp(-7,-18,-19.2,2.8);
   // Cart shelter lives to the side, leaving a continuous two-metre frontage walk.
-  box(18.8,2.35,-.9,3.2,.14,1.6,0xd8b95f);for(const x of [17.3,20.3])box(x,1.2,-1.5,.1,2.3,.1,0x386958);
-  const cartWheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.08,.04,8),mat(0x45594d),16);
-  let wheelIndex=0;
-  for(let i=0;i<4;i++){
-    const x=17.85+i*.58;for(const z of [-1.27,-.57]){box(x,.65,z,.48,.055,.045,0x69776d);box(x,.95,z,.48,.045,.045,0x69776d);}
-    for(const side of [-.24,.24])box(x+side,.8,-.92,.035,.32,.73,0x69776d);
-    box(x,.43,-.92,.48,.05,.65,0x69776d);
-    for(const side of [-.17,.17])box(x+side,.31,-.92,.035,.35,.58,0x69776d);
-    for(const side of [-.18,.18])for(const z of [-1.17,-.67]){
-      dummy.position.set(x+side,.13,z);dummy.rotation.set(0,0,Math.PI/2);dummy.scale.setScalar(1);dummy.updateMatrix();cartWheels.setMatrixAt(wheelIndex++,dummy.matrix);
-    }
-    for(const side of [-.24,.24])box(x+side,1.0,-1.3,.035,.2,.035,0x69776d);
-    box(x,1.1,-1.3,.52,.045,.045,0x386958);
-  }
-  cartWheels.castShadow=cartWheels.receiveShadow=true;site.add(cartWheels);
+  site.add(createMarketCartShelter());
   for(const [color,matrices]of siteBoxes){
     const mesh=new THREE.InstancedMesh(stripeGeo,mat(color),matrices.length);
     matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;site.add(mesh);

@@ -1,6 +1,6 @@
 import {describe,expect,test} from 'vitest';
 import * as THREE from 'three';
-import {PAVILION,createPavilion,createPavilionStudy,pavilionEntrances,pavilionParts,pavilionPaving,pavilionWalkPaths} from './PavilionStudy';
+import {PAVILION,createPavilion,createPavilionStudy,pavilionEntrances,pavilionParts,pavilionPaving,pavilionWalkPaths,pavilionRoofGeometry} from './PavilionStudy';
 
 const bounds=(p:{x:number;y:number;z:number;w:number;h:number;d:number;rx?:number})=>{
   const box=new THREE.Box3(new THREE.Vector3(-p.w/2,-p.h/2,-p.d/2),new THREE.Vector3(p.w/2,p.h/2,p.d/2));
@@ -10,6 +10,22 @@ const overlap=(a:THREE.Box3,b:THREE.Box3)=>['x','y','z'].every(axis=>{const k=ax
 const coversXZ=(a:THREE.Box3,b:THREE.Box3)=>a.min.x<=b.min.x+1e-6&&a.max.x>=b.max.x-1e-6&&a.min.z<=b.min.z+1e-6&&a.max.z>=b.max.z-1e-6;
 
 describe('B3 all-in-one clinic and service pavilion',()=>{
+  test('roof caps have one visible surface owner rather than two close full roof plates',()=>{
+    const parts=pavilionParts(),base=parts.find(p=>p.name==='club-roof')!,cap=parts.find(p=>p.name==='club-roof-coping')!;
+    expect(base.surface).toBe('without-top');expect(cap.surface).toBe('coping');
+    const lower=pavilionRoofGeometry('without-top'),upper=pavilionRoofGeometry('coping');
+    expect([...Array(lower.getAttribute('normal').count).keys()].some(i=>lower.getAttribute('normal').getY(i)>.5)).toBe(false);
+    const p=upper.getAttribute('position'),n=upper.getAttribute('normal');let underside=0;
+    for(let i=0;i<p.count;i+=3)if(n.getY(i)<-.5){
+      underside++;const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
+      expect(Math.abs(x)>base.w/cap.w/2-1e-7||Math.abs(z)>base.d/cap.d/2-1e-7).toBe(true);
+    }
+    expect(underside).toBe(8);
+    const retail=bounds(parts.find(p=>p.name==='retail-roof')!),trim=bounds(parts.find(p=>p.name==='retail-roof-front-trim')!);
+    expect(retail.max.z).toBeCloseTo(trim.min.z,6);expect(overlap(retail,trim)).toBe(false);
+    const model=createPavilion(false);expect(model.getObjectByName('Pawilon / concrete/without-top')).toBeDefined();expect(model.getObjectByName('Pawilon / pale/coping')).toBeDefined();
+    lower.dispose();upper.dispose();
+  });
   test('eight functions have real human-scale entrances with wall apertures',()=>{
     const parts=pavilionParts(),walls=parts.filter(p=>p.role==='wall'),entrances=pavilionEntrances();
     expect(new Set(entrances.map(e=>e.unit))).toEqual(new Set(['clinic','club','pharmacy','produce','kiosk','german','milkbar','toys']));

@@ -1,12 +1,12 @@
-import { getFamilyPlan, type FamilyVariant } from './BuildingFamily';
-import { getRibbonPlan, type RibbonVariant } from './RibbonBuilding';
+import { getFamilyPlan, type FamilyVariant, type FamilyDefinition } from './BuildingFamily';
+import { getRibbonPlan, type RibbonVariant, type RibbonDefinition } from './RibbonBuilding';
 import { SHOP } from './ShopLayout';
 import { courtyardPathOutline, distanceToPolygon, pointInPolygon, pointSegmentDistance, type CourtyardPoint } from './CourtyardLayout';
 
 export type QuarterPoint=CourtyardPoint;
 export interface QuarterPose {x:number;z:number;rotation:number}
 export type QuarterBuilding=QuarterPose&{id:string}&(
-  {kind:'ribbon';variant:RibbonVariant}|{kind:'family';variant:FamilyVariant});
+  {kind:'ribbon';variant:RibbonVariant|RibbonDefinition}|{kind:'family';variant:FamilyVariant|FamilyDefinition});
 export interface QuarterPath {id:string;width:number;points:readonly QuarterPoint[]}
 export interface QuarterEntrance {id:string;buildingId:string;x:number;z:number;normal:QuarterPoint}
 export interface QuarterFootprint {id:string;kind:'building'|'shop';points:QuarterPoint[]}

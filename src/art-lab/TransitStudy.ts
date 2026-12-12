@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { getArtMaterials, type ArtFinish } from './ArtMaterials';
 import { createScalePeople } from './ScalePeople';
+import {benchFrameParts} from './BenchFrame';
 import { createGreenery } from './Greenery';
 
 export type TransitMode='stop'|'loop';
@@ -38,6 +39,7 @@ export function shelterParts():TransitPart[]{
   add('bench','wood',-.8,.595,5.65,2.7,.07,.5);
   for(const x of [-1.75,.15])add('bench','steel',x,.37,5.65,.07,.38,.38);
   for(let i=0;i<3;i++)add('bench','wood',-.8,.91+i*.13,5.94,2.7,.09,.06);
+  for(const p of benchFrameParts(-.8,5.65,[-.95,.95],.56,.29,1.215))add('bench','steel',p.x,p.y,p.z,p.w,p.h,p.d);
   add('sign','frame',2.35,1.55,6.08,.9,1.1,.06);
   add('sign','olive',4.8,1.88,.75,.07,3.4,.07);
   add('sign','frame',4.8,3.22,.75,.62,.65,.12);
@@ -85,10 +87,10 @@ function label(text:string,width:number,height:number,color:string){
   return new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshStandardMaterial({map,roughness:.85}));
 }
 
-export function createBusShelter(withSigns=true){
+export function createBusShelter(withSigns=true,direction?:string){
   const group=new THREE.Group();group.name='B3 / wiata do osadzenia';batch(shelterParts(),group);
   if(withSigns){
-    const title=label('OSIEDLE SŁONECZNE',2.6,.24,'#305b49');title.rotation.y=Math.PI;title.position.set(0,2.8,3.179);group.add(title);
+    const title=label(direction?`SŁONECZNE · ${direction}`:'OSIEDLE SŁONECZNE',direction?3.6:2.6,.24,'#305b49');title.rotation.y=Math.PI;title.position.set(0,2.8,3.179);group.add(title);
     const flag=label('BUS',.52,.35,'#42665a');flag.position.set(4.8,3.22,.818);group.add(flag);
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=640;const ctx=canvas.getContext('2d')!;
     ctx.fillStyle='#f4e8c6';ctx.fillRect(0,0,512,640);ctx.fillStyle='#305b49';ctx.font='600 58px sans-serif';ctx.fillText('SŁONECZNE',30,82);

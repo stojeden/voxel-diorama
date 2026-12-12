@@ -1,15 +1,43 @@
 import {describe,expect,test} from 'vitest';
 import * as THREE from 'three';
-import {createRibbonBuilding,getRibbonPlan,ribbonParts,type RibbonVariant} from './RibbonBuilding';
+import {createRibbonBuilding,getRibbonPlan,ribbonParts,type RibbonVariant,type RibbonDefinition} from './RibbonBuilding';
 import {createRibbonStudy} from './RibbonStudy';
+import {BLOCK_21} from './Block21';
+import approvedPlan from '../../docs/superpowers/specs/assets/2026-11-02-sloneczne-urban-plan-u4.json';
 
-const variants:RibbonVariant[]=['low','high'];
+const variants:(RibbonVariant|RibbonDefinition)[]=['low','high',BLOCK_21];
 type Point=readonly [number,number];
 const cross=(a:Point,b:Point,c:Point)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const inside=(p:Point,outline:readonly Point[])=>{let hit=false;for(let i=0,j=outline.length-1;i<outline.length;j=i++){const a=outline[i],b=outline[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;};
 const area=(outline:readonly Point[])=>Math.abs(outline.reduce((sum,p,i)=>{const q=outline[(i+1)%outline.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2);
 
 describe('B3 Rataje-inspired multi-bend slabs',()=>{
+  test('block21 is the approved footprint with eight real staircases, not a scaled specimen',()=>{
+    const approved=approvedPlan.buildings.find(b=>b.number===21)!;
+    const plan=getRibbonPlan(BLOCK_21);
+    expect(plan.spine.map(([x,z])=>[x-226,z-109])).toEqual(approved.spine);
+    expect(plan.floors).toBe(approved.floors);expect(plan.thickness).toBe(approved.depth);
+    expect(plan.entrances.map(e=>e.letter)).toEqual(['A','B','C','D','E','F','G','H']);
+    expect(plan.entrances).toHaveLength(approved.stairs);expect(plan.height).toBe(36);
+    expect(plan.entrances[5].letter).toBe('F');
+    expect(createRibbonBuilding(BLOCK_21).scale.toArray()).toEqual([1,1,1]);
+    expect(plan).not.toBe(getRibbonPlan('low'));expect(plan).not.toBe(getRibbonPlan('high'));
+    expect(getRibbonPlan({...BLOCK_21,spine:BLOCK_21.spine.map(p=>[...p] as const)})).toBe(plan);
+  });
+  test('block21 paths start at actual doors and the close view targets the sixth entrance',()=>{
+    const study=createRibbonStudy(true,false),member=study.group.getObjectByName('Osiedle Słoneczne 21')!,plan=getRibbonPlan(BLOCK_21);
+    const paths=member.userData.entrancePaths as {id:string;points:Point[]}[];
+    expect(paths).toHaveLength(8);
+    paths.forEach((path,i)=>{const e=plan.entrances[i];expect(path.id).toBe(`21/${e.letter}`);expect(Math.hypot(path.points[0][0]-e.x,path.points[0][1]-e.z)).toBeCloseTo(.04,6);
+      for(const [a,b]of path.points.slice(1).map((p,j)=>[path.points[j],p]))for(let t=.05;t<1;t+=.05)expect(inside([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],plan.outline)).toBe(false);
+    });
+    const view=study.getStreetView(),f=plan.entrances[5];expect(view.t[0]).toBeCloseTo(f.x-48);expect(view.t[2]).toBeCloseTo(f.z);
+    expect(study.getBounds().max.y).toBeGreaterThan(plan.height);
+    expect(study.getBounds().max.y).toBeLessThan(plan.height+3);
+  });
+  test('invalid parameter definitions fail before creating geometry',()=>{
+    for(const definition of [{...BLOCK_21,floors:NaN},{...BLOCK_21,thickness:0},{...BLOCK_21,spine:[[0,0],[0,0]] as const},{...BLOCK_21,thickness:16,spine:[[0,0],[14,14],[28,0],[42,14]] as const}])expect(()=>getRibbonPlan(definition)).toThrow();
+  });
   test('each footprint is one non-self-intersecting constant-width ribbon with several real bends',()=>{
     for(const variant of variants){
       const plan=getRibbonPlan(variant),outline=plan.outline;

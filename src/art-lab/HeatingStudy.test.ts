@@ -7,6 +7,23 @@ const overlapXZ=(a:THREE.Box3,b:THREE.Box3)=>Math.min(a.max.x,b.max.x)-Math.max(
 const containsXZ=(b:THREE.Box3,x:number,z:number)=>x>=b.min.x-1e-6&&x<=b.max.x+1e-6&&z>=b.min.z-1e-6&&z<=b.max.z+1e-6;
 
 describe('B3 large fenced heating plant',()=>{
+  test('glazing has no competing frame backplates or overlapping mullions',()=>{
+    const parts=heatingParts(),panes=parts.filter(p=>['hall-window','end-window','office-window','clerestory-window'].includes(p.name));
+    expect(panes).toHaveLength(65);
+    expect(parts.some(p=>p.name==='clerestory-body')).toBe(false);
+    for(const pane of panes){
+      const b=boundsOf(pane),alongX=pane.w>pane.d;
+      const near=parts.filter(p=>p!==pane&&(p.name.endsWith('-frame')||p.name.endsWith('-mullion')||p.name.startsWith('clerestory-'))&&!p.name.endsWith('-window'));
+      for(const opaque of near){
+        const a=boundsOf(opaque),normal=alongX?'z':'x',lateral=alongX?'x':'z';
+        // Compare projected interiors only: adjacent perimeter bars own their
+        // strips, touching at edges is intentional and does not hide glass.
+        if(Math.min(a.max[lateral],b.max[lateral])-Math.max(a.min[lateral],b.min[lateral])<=1e-6||Math.min(a.max.y,b.max.y)-Math.max(a.min.y,b.min.y)<=1e-6)continue;
+        const gap=Math.max(a.min[normal]-b.max[normal],b.min[normal]-a.max[normal]);
+        expect(gap,`${pane.name}/${opaque.name}`).toBeGreaterThan(.05);
+      }
+    }
+  });
   test('rendered pipe ends follow shared routes and connect the hall, every tank and every pump',()=>{
     const plant=createHeatingPlant();plant.updateMatrixWorld(true);
     const routes=heatingPipeRoutes(),segments=routes.flatMap(route=>route.points.slice(1).map((p,i)=>({route:route.id,a:new THREE.Vector3(...route.points[i]),b:new THREE.Vector3(...p)})));

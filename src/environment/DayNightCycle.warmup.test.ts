@@ -140,6 +140,20 @@ describe('renderer warm-up orchestration', () => {
 });
 
 describe('camera shadow target reuse', () => {
+  test('an explicit large-world adapter retains the approved overview resolution only for its caller',()=>{
+    const {cycle,sun,sample}=fixture(),adapter=vi.fn();
+    cycle.setQuality({...QUALITY_PROFILES.high,shadowMapSize:2048});
+    cycle.setCameraFocusDistance(400);expect(sun.shadow.mapSize.x).toBe(512);
+    cycle.setShadowAdapter(adapter,2048);expect(sun.shadow.mapSize.x).toBe(2048);
+    sample(.5);expect(adapter).toHaveBeenCalledWith(sun);
+    cycle.setShadowAdapter(null);expect(sun.shadow.mapSize.x).toBe(512);
+    for(const size of [0,NaN,512.5,777,8192])expect(()=>cycle.setShadowAdapter(adapter,size)).toThrow('overview shadow');
+    cycle.dispose();
+  });
+  test('explicit time seeks can snap lighting while the presentation clock is stopped',()=>{
+    const {cycle,sample}=fixture();expect(sample(.5).night).toBe(0);expect(sample(0).night).toBe(0);
+    cycle.snapLightingOnNextUpdate();expect(sample(0).night).toBe(1);cycle.dispose();
+  });
   test('reuses both PCF resolutions and disposes them once on quality change', () => {
     const { cycle, sun } = fixture();
     const near = new THREE.WebGLRenderTarget(1024, 1024);

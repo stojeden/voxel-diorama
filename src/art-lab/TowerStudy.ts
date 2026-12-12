@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { getArtMaterials, type ArtFinish } from './ArtMaterials';
 import { createGreenery } from './Greenery';
 import { createScalePeople } from './ScalePeople';
+import {benchFrameParts} from './BenchFrame';
 
 export interface TowerPart {name:string;finish:ArtFinish;x:number;y:number;z:number;w:number;h:number;d:number}
 export const TOWER={
@@ -25,7 +26,11 @@ export function towerParts(){
   add('service-body','cream',s.x,.04+s.h/2,s.z,s.w,s.h,s.d);
   add('service-roof','roof',s.x,3.39,s.z,8.5,.3,6.5);
   for(const x of [7.5,12.5]){
-    add('service-window-frame','frame',x,1.9,-.94,1.6,1.4,.1);
+    // Open frame: no opaque plate competing with the pane at distant zoom.
+    for(const sign of [-1,1]){
+      add('service-window-frame','frame',x+sign*.76,1.9,-.94,.08,1.4,.1);
+      add('service-window-frame','frame',x,1.9+sign*.66,-.94,1.44,.08,.1);
+    }
     add('service-window','glass',x,1.9,-.876,1.44,1.24,.022);
   }
   for(const e of towerEntrances()){
@@ -50,6 +55,7 @@ export function towerParts(){
     add('bench-seat','wood',-5,.455,z,2.6,.07,.5);
     for(const dx of [-.85,.85])add('bench-leg','steel',-5+dx,.24,z,.07,.4,.35);
     for(let i=0;i<3;i++)add('bench-back','wood',-5,.78+i*.13,z+.29,2.6,.09,.06);
+    for(const p of benchFrameParts(-5,z,[-.85,.85],.42,.29,1.085))add('bench-support','steel',p.x,p.y,p.z,p.w,p.h,p.d);
   }
   return out;
 }
@@ -77,6 +83,18 @@ function rod(group:THREE.Group,a:THREE.Vector3,b:THREE.Vector3,r:number,finish:A
 function ring(group:THREE.Group,radius:number,y:number,tube:number,finish:ArtFinish){
   const mesh=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,6,32),getArtMaterials()[finish]);mesh.rotation.x=Math.PI/2;mesh.position.y=y;mesh.castShadow=true;group.add(mesh);return mesh;
 }
+/** Each pane owns only the opening between the metal bars, not their backing. */
+function crownGlazing(){
+  const vertices:number[]=[],{radius,segments,glassBottom,glassTop}=TOWER.pod;
+  for(let i=0;i<segments;i++){
+    const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;
+    const start=new THREE.Vector2(Math.sin(a)*radius,Math.cos(a)*radius),end=new THREE.Vector2(Math.sin(b)*radius,Math.cos(b)*radius);
+    const trim=.04/start.distanceTo(end),left=start.clone().lerp(end,trim),right=start.clone().lerp(end,1-trim);
+    const lo=glassBottom+.07,hi=glassTop-.07;
+    vertices.push(left.x,lo,left.y,right.x,lo,right.y,left.x,hi,left.y,right.x,lo,right.y,right.x,hi,right.y,left.x,hi,left.y);
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();return geometry;
+}
 /** Independent landmark. Inspired by broadcast-tower typologies, not a scale replica. */
 export function createBroadcastTower(){
   const group=new THREE.Group();group.name='B3 / wieża Miasta do osadzenia';const m=getArtMaterials();
@@ -89,13 +107,17 @@ export function createBroadcastTower(){
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(TOWER.shaft.topRadius,TOWER.shaft.bottomRadius,TOWER.shaft.top-TOWER.shaft.bottom,24,1),rawConcrete);
   shaft.name='Tower / shaft';shaft.position.y=(TOWER.shaft.top+TOWER.shaft.bottom)/2;shaft.castShadow=shaft.receiveShadow=true;group.add(shaft);
   for(const p of towerProfiles()){
-    const geo=new THREE.LatheGeometry(p.points.map(([r,y])=>new THREE.Vector2(r,y)),TOWER.pod.segments);
+    const geo=p.name==='pod-glass'?crownGlazing():new THREE.LatheGeometry(p.points.map(([r,y])=>new THREE.Vector2(r,y)),TOWER.pod.segments);
     const mesh=new THREE.Mesh(geo,p.name==='pod-glass'?stationGlass:shellConcrete);mesh.name=`Tower / ${p.name}`;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
   }
   for(const y of [TOWER.pod.glassBottom,TOWER.pod.glassTop])ring(group,6.31,y,.065,'ochre');
   for(let i=0;i<TOWER.pod.segments;i++){
     const a=i/TOWER.pod.segments*Math.PI*2;
-    rod(group,new THREE.Vector3(Math.sin(a)*6.32,45.38,Math.cos(a)*6.32),new THREE.Vector3(Math.sin(a)*6.32,48.02,Math.cos(a)*6.32),.035,'frame');
+    const mullion=rod(group,new THREE.Vector3(Math.sin(a)*6.32,45.38,Math.cos(a)*6.32),new THREE.Vector3(Math.sin(a)*6.32,48.02,Math.cos(a)*6.32),.035,'frame');
+    mullion.name='Tower / crown mullion';
+    // A 7cm sash is below a shadow texel in the estate-wide map. Its moving
+    // sampled shadow crawled over the glass; solid crown/roof shadows stay on.
+    mullion.castShadow=false;
   }
   // A small engineering gallery and dishes keep the object a broadcaster, not a water tower.
   const gallery=new THREE.Mesh(new THREE.CylinderGeometry(3.15,3.15,.16,24),stationSteel);gallery.position.y=34;gallery.name='Tower / service gallery';gallery.castShadow=true;group.add(gallery);

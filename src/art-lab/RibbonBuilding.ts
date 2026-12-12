@@ -3,12 +3,13 @@ import {getArtMaterials,type ArtFinish} from './ArtMaterials';
 
 export type RibbonVariant='low'|'high';
 type Point=readonly [number,number];
+export interface RibbonDefinition {spine:readonly Point[];floors:number;thickness:number;stairsPerSegment?:readonly number[]}
 export interface RibbonEdge {id:string;from:Point;to:Point;normal:Point;length:number;role:'front'|'rear'|'end';segment:number}
-export interface RibbonEntrance {id:string;edgeId:string;rearEdgeId:string;x:number;z:number;along:number;rearAlong:number;normal:Point}
+export interface RibbonEntrance {id:string;letter:string;edgeId:string;rearEdgeId:string;x:number;z:number;along:number;rearAlong:number;normal:Point}
 export interface RibbonOpening {edgeId:string;along:number;y:number;width:number;height:number;kind:'window'|'loggia'|'stair';variant:number}
 export interface RibbonPlan {variant:RibbonVariant;spine:readonly Point[];outline:readonly Point[];edges:RibbonEdge[];entrances:RibbonEntrance[];openings:RibbonOpening[];floors:number;height:number;thickness:number;bounds:{minX:number;maxX:number;minZ:number;maxZ:number}}
 export interface RibbonPart {edgeId:string;purpose:'window'|'loggia'|'entry'|'stair'|'roof';finish:ArtFinish;x:number;y:number;z:number;w:number;h:number;d:number;rotation:number}
-const planCache=new Map<RibbonVariant,RibbonPlan>();
+const planCache=new Map<string,RibbonPlan>();
 function offsetSpine(spine:readonly Point[],distance:number):Point[]{
   const directions=spine.slice(1).map((p,i)=>{const a=spine[i],length=Math.hypot(p[0]-a[0],p[1]-a[1]);return [(p[0]-a[0])/length,(p[1]-a[1])/length] as Point;});
   return spine.map((p,i)=>{
@@ -20,27 +21,35 @@ function offsetSpine(spine:readonly Point[],distance:number):Point[]{
 function pointOn(edge:RibbonEdge,along:number,depth=0):Point{
   return [edge.from[0]+(edge.to[0]-edge.from[0])*along/edge.length+edge.normal[0]*depth,edge.from[1]+(edge.to[1]-edge.from[1])*along/edge.length+edge.normal[1]*depth];
 }
-export function getRibbonPlan(variant:RibbonVariant):RibbonPlan{
-  const cached=planCache.get(variant);if(cached)return cached;
-  const spine:Point[]=variant==='low'?[[0,0],[18,0],[35,7],[52,-1],[72,1]]:[[0,0],[24,0],[47,8],[70,-1],[96,1]];
-  const floors=variant==='low'?5:11,height=floors*3,thickness=9,front=offsetSpine(spine,thickness/2),rear=offsetSpine(spine,-thickness/2),outline=[...rear,...front.slice().reverse()];
+export function getRibbonPlan(input:RibbonVariant|RibbonDefinition):RibbonPlan{
+  const definition:RibbonDefinition=typeof input==='string'?{spine:input==='low'?[[0,0],[18,0],[35,7],[52,-1],[72,1]]:[[0,0],[24,0],[47,8],[70,-1],[96,1]],floors:input==='low'?5:11,thickness:9}:input;
+  const key=JSON.stringify([definition.spine,definition.floors,definition.thickness,definition.stairsPerSegment]);
+  const cached=planCache.get(key);if(cached)return cached;
+  const {floors,thickness}=definition,spine:Point[]=definition.spine.map(p=>[p[0],p[1]]);
+  if(!Number.isInteger(floors)||floors<1||floors>16||!Number.isFinite(thickness)||thickness<8||thickness>16||spine.length<2||spine.some(p=>!p.every(Number.isFinite)))throw new Error('Invalid ribbon dimensions');
+  if(definition.stairsPerSegment&&(definition.stairsPerSegment.length!==spine.length-1||definition.stairsPerSegment.some(count=>!Number.isInteger(count)||count<1||count>26)))throw new Error('Invalid staircase counts');
+  for(let i=1;i<spine.length;i++)if(spine[i][0]-spine[i-1][0]<14||Math.abs(spine[i][1]-spine[i-1][1])>spine[i][0]-spine[i-1][0])throw new Error('Ribbon segments must advance east at a shallow angle');
+  const variant:RibbonVariant=floors<=5?'low':'high',height=floors*3,front=offsetSpine(spine,thickness/2),rear=offsetSpine(spine,-thickness/2),outline=[...rear,...front.slice().reverse()];
   const edges:RibbonEdge[]=[];
   const add=(id:string,a:Point,b:Point,normal:Point,role:RibbonEdge['role'],segment:number)=>edges.push({id,from:a,to:b,normal,length:Math.hypot(b[0]-a[0],b[1]-a[1]),role,segment});
   for(let i=0;i<spine.length-1;i++){
     const a=spine[i],b=spine[i+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]),n:Point=[-(b[1]-a[1])/length,(b[0]-a[0])/length];
     add(`front-${i}`,front[i],front[i+1],n,'front',i);add(`rear-${i}`,rear[i],rear[i+1],[-n[0],-n[1]],'rear',i);
   }
-  add('end-west',rear[0],front[0],[-1,0],'end',-1);
+  const firstDx=spine[1][0]-spine[0][0],firstDz=spine[1][1]-spine[0][1],firstLength=Math.hypot(firstDx,firstDz);
+  add('end-west',rear[0],front[0],[-firstDx/firstLength,-firstDz/firstLength],'end',-1);
   const last=spine.length-1,d=spine[last],p=spine[last-1],l=Math.hypot(d[0]-p[0],d[1]-p[1]);add('end-east',rear[last],front[last],[(d[0]-p[0])/l,(d[1]-p[1])/l],'end',last);
   const entrances:RibbonEntrance[]=[],openings:RibbonOpening[]=[];
   for(let segment=0;segment<spine.length-1;segment++){
     const a=spine[segment],b=spine[segment+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]),edge=edges.find(e=>e.id===`front-${segment}`)!,back=edges.find(e=>e.id===`rear-${segment}`)!,n=edge.normal,tx=(b[0]-a[0])/length,tz=(b[1]-a[1])/length;
     const project=(p:Point)=>(p[0]-a[0])*tx+(p[1]-a[1])*tz;
     const first=Math.max(project(edge.from),project(back.from))+4.5,last=Math.min(project(edge.to),project(back.to))-4.5;
-    const count=last-first>=9?2:1;
+    if(last<first)throw new Error('Ribbon segment has no room for an apartment staircase module');
+    const count=definition.stairsPerSegment?.[segment]??(last-first>=9?2:1);
+    if(count>1&&(last-first)/(count-1)<8.5)throw new Error('Ribbon staircase modules overlap');
     for(let j=0;j<count;j++){
-      const u=count===1?(first+last)/2:first+(last-first)*j/(count-1),cx=a[0]+u*tx,cz=a[1]+u*tz,x=cx+n[0]*4.5,z=cz+n[1]*4.5,along=(x-edge.from[0])*tx+(z-edge.from[1])*tz,rx=cx-n[0]*4.5,rz=cz-n[1]*4.5,rearAlong=(rx-back.from[0])*tx+(rz-back.from[1])*tz;
-      entrances.push({id:`stair-${segment}-${j}`,edgeId:edge.id,rearEdgeId:back.id,x,z,along,rearAlong,normal:n});
+      const u=count===1?(first+last)/2:first+(last-first)*j/(count-1),cx=a[0]+u*tx,cz=a[1]+u*tz,x=cx+n[0]*thickness/2,z=cz+n[1]*thickness/2,along=(x-edge.from[0])*tx+(z-edge.from[1])*tz,rx=cx-n[0]*thickness/2,rz=cz-n[1]*thickness/2,rearAlong=(rx-back.from[0])*tx+(rz-back.from[1])*tz;
+      entrances.push({id:`stair-${segment}-${j}`,letter:String.fromCharCode(65+entrances.length),edgeId:edge.id,rearEdgeId:back.id,x,z,along,rearAlong,normal:n});
       for(let floor=0;floor<floors;floor++){
         for(const offset of [-3.55,-1.65,1.7,3.55]){
           const loggia=floor>0&&offset===-1.65;
@@ -71,7 +80,7 @@ export function getRibbonPlan(variant:RibbonVariant):RibbonPlan{
   }
   for(const edge of edges.filter(e=>e.role==='end'))for(let floor=0;floor<floors;floor++)openings.push({edgeId:edge.id,along:edge.length*.5,y:floor*3+1.55,width:.85,height:1.25,kind:'window',variant:floor});
   const plan:RibbonPlan={variant,spine,outline,edges,entrances,openings,floors,height,thickness,bounds:{minX:Math.min(...outline.map(p=>p[0])),maxX:Math.max(...outline.map(p=>p[0])),minZ:Math.min(...outline.map(p=>p[1])),maxZ:Math.max(...outline.map(p=>p[1]))}};
-  planCache.set(variant,plan);return plan;
+  planCache.set(key,plan);return plan;
 }
 
 export function ribbonParts(plan:RibbonPlan):RibbonPart[]{
@@ -103,22 +112,22 @@ export function ribbonParts(plan:RibbonPlan):RibbonPart[]{
     add(edge,'entry','steel',entry.along+.42,1.15,.29,.04,.3,.055);
     add(edge,'entry','concrete',entry.along,.08,.56,1.65,.16,.95);
     add(edge,'entry','olive',entry.along,2.65,.55,1.9,.12,1.25);
-    add(edge,'entry','steel',entry.along+1.1,1.5,.13,.2,.3,.08);
+    add(edge,'entry','steel',entry.along+.79,1.5,.13,.16,.3,.08);
     const roof=plan.height+.225;
-    add(edge,'roof','cream',entry.along,roof+.625,-4.5,1.5,1.25,1.4);
-    add(edge,'roof','olive',entry.along,roof+1.31,-4.5,1.65,.12,1.55);
-    for(const dx of [-2.2,-1.5])add(edge,'roof','concrete',entry.along+dx,roof+.325,-4.5,.48,.65,.7);
+    add(edge,'roof','cream',entry.along,roof+.625,-plan.thickness/2,1.5,1.25,1.4);
+    add(edge,'roof','olive',entry.along,roof+1.31,-plan.thickness/2,1.65,.12,1.55);
+    for(const dx of [-2.2,-1.5])add(edge,'roof','concrete',entry.along+dx,roof+.325,-plan.thickness/2,.48,.65,.7);
   }
   return parts;
 }
 
-const unitBox=new THREE.BoxGeometry(1,1,1),geometryCache=new Map<RibbonVariant,{body:THREE.BufferGeometry;plinth:THREE.BufferGeometry;roof:THREE.BufferGeometry}>();
+const unitBox=new THREE.BoxGeometry(1,1,1),geometryCache=new WeakMap<RibbonPlan,{body:THREE.BufferGeometry;plinth:THREE.BufferGeometry;roof:THREE.BufferGeometry}>();
 export function offsetRibbonOutline(outline:readonly Point[],distance:number):Point[]{return outline.map((p,i)=>{const a=outline[(i+outline.length-1)%outline.length],b=outline[(i+1)%outline.length],al=Math.hypot(p[0]-a[0],p[1]-a[1]),bl=Math.hypot(b[0]-p[0],b[1]-p[1]),n1:Point=[(p[1]-a[1])/al,-(p[0]-a[0])/al],n2:Point=[(b[1]-p[1])/bl,-(b[0]-p[0])/bl],den=1+n1[0]*n2[0]+n1[1]*n2[1];return [p[0]+distance*(n1[0]+n2[0])/den,p[1]+distance*(n1[1]+n2[1])/den] as Point;});}
 function extrude(plan:RibbonPlan,depth:number,bevel:number,offset=0){const shape=new THREE.Shape(offsetRibbonOutline(plan.outline,offset).map(([x,z])=>new THREE.Vector2(x,-z)));shape.closePath();const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1,curveSegments:1});geometry.rotateX(-Math.PI/2);return geometry;}
-export function createRibbonBuilding(variant:RibbonVariant){
-  const plan=getRibbonPlan(variant),group=new THREE.Group(),m=getArtMaterials();group.name=`B3 / ribbon ${variant}`;group.userData.plan=plan;
-  if(!geometryCache.has(variant))geometryCache.set(variant,{body:extrude(plan,plan.height,.045),plinth:extrude(plan,.45,.035,.075),roof:extrude(plan,.18,.025)});
-  const geometries=geometryCache.get(variant)!;
+export function createRibbonBuilding(input:RibbonVariant|RibbonDefinition){
+  const plan=getRibbonPlan(input),group=new THREE.Group(),m=getArtMaterials();group.name=`B3 / ribbon ${plan.variant}`;group.userData.plan=plan;
+  if(!geometryCache.has(plan))geometryCache.set(plan,{body:extrude(plan,plan.height,.045),plinth:extrude(plan,.45,.035,.075),roof:extrude(plan,.18,.025)});
+  const geometries=geometryCache.get(plan)!;
   for(const [name,geometry,finish,y]of [['continuous-body',geometries.body,'cream',0],['continuous-plinth',geometries.plinth,'concrete',0],['single-roof-cap',geometries.roof,'concrete',plan.height+.02]] as const){const mesh=new THREE.Mesh(geometry,m[finish]);mesh.name=name;mesh.position.y=y;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);}
   const batches=new Map<ArtFinish,RibbonPart[]>(),dummy=new THREE.Object3D();
   for(const p of ribbonParts(plan)){const list=batches.get(p.finish)??[];list.push(p);batches.set(p.finish,list);}

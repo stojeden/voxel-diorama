@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { getArtMaterials } from './ArtMaterials';
 
 export type FamilyVariant = 'short' | 'long' | 'corner';
+export interface FamilyDefinition {variant:FamilyVariant;floors:number}
 type Point = readonly [number, number];
 export interface FamilyEdge {
   id: string; from: Point; to: Point; normal: Point; length: number;
@@ -19,7 +20,10 @@ export interface FamilyPlan {
 }
 
 /** Only the exposed union boundary exists: joining wings never creates a hidden facade. */
-export function getFamilyPlan(variant: FamilyVariant): FamilyPlan {
+export function getFamilyPlan(input: FamilyVariant|FamilyDefinition): FamilyPlan {
+  const {variant,floors}=typeof input==='string'?{variant:input,floors:4}:input;
+  if(!['short','long','corner'].includes(variant)||!Number.isInteger(floors)||floors<1||floors>16)throw new Error('Invalid family dimensions');
+  const height=floors*3;
   const width = variant === 'short' ? 8 : 24;
   const outline: readonly Point[] = variant === 'corner'
     ? [[0, 0], [24, 0], [24, 16], [19, 16], [19, 5], [0, 5]]
@@ -38,7 +42,7 @@ export function getFamilyPlan(variant: FamilyVariant): FamilyPlan {
   const openings: FamilyOpening[] = [], entrances: FamilyEntrance[] = [];
   for (const edge of edges) {
     if (edge.role === 'end') {
-      for (let floor = 0; floor < 4; floor++) openings.push({ edgeId: edge.id, along: edge.length / 2,
+      for (let floor = 0; floor < floors; floor++) openings.push({ edgeId: edge.id, along: edge.length / 2,
         y: floor * 3 + 1.55, width: .85, height: 1.25, kind: 'window', variant: floor });
       continue;
     }
@@ -48,7 +52,7 @@ export function getFamilyPlan(variant: FamilyVariant): FamilyPlan {
       if (edge.role === 'front') {
         const along = origin + 5.55, [x, z] = onEdge(edge, along);
         entrances.push({ edgeId: edge.id, along, x, z, normal: edge.normal });
-        for (let floor = 0; floor < 4; floor++) {
+        for (let floor = 0; floor < floors; floor++) {
           for (const [bay, offset] of [1.25, 3.24, 5.04, 6.85].entries()) {
             if (floor === 0 && bay > 1) continue;
             const balcony = floor > 0 && bay === 1;
@@ -60,7 +64,7 @@ export function getFamilyPlan(variant: FamilyVariant): FamilyPlan {
           }
         }
       } else {
-        for (let floor = 0; floor < 4; floor++) {
+        for (let floor = 0; floor < floors; floor++) {
           for (const [bay, offset] of [1.25, 3.24].entries()) openings.push({ edgeId: edge.id,
             along: origin + offset, y: floor * 3 + 1.55, width: 1.22, height: 1.45,
             kind: 'window', variant: floor + bay });
@@ -90,10 +94,10 @@ export function getFamilyPlan(variant: FamilyVariant): FamilyPlan {
       if(opening.edgeId===target.edge.id&&Math.abs(opening.along-target.along)<(opening.width+.27+.65+.27)/2+.1)
         openings.splice(i,1);
     }
-    for(const y of [2.6,5.6,8.6,11.1])openings.push({edgeId:target.edge.id,along:target.along,
-      y,width:.65,height:1.05,kind:'stair',variant:2});
+    for(let floor=0;floor<floors;floor++)openings.push({edgeId:target.edge.id,along:target.along,
+      y:floor*3+(floor===floors-1?2.1:2.6),width:.65,height:1.05,kind:'stair',variant:2});
   }
-  return { variant, outline, height: 12, floors: 4,
+  return { variant, outline, height, floors,
     bounds: { minX: 0, minZ: 0, maxX: width, maxZ: variant === 'corner' ? 16 : 5 }, edges, openings, entrances };
 }
 
@@ -119,12 +123,12 @@ export function familyParts(plan: FamilyPlan): FamilyPart[] {
   };
   for (const edge of plan.edges) {
     // Butt-ended strips plus one corner piece avoid overlapping horizontal faces.
-    add(edge, 'trim', 'pale', edge.length / 2, 12.24, 0, edge.length - .18, .32, .18);
-    for (let floor = 1; floor < 4; floor++) add(edge, 'trim', 'pale', edge.length / 2, floor * 3, .035, edge.length, .09, .09);
+    add(edge, 'trim', 'pale', edge.length / 2, plan.height+.24, 0, edge.length - .18, .32, .18);
+    for (let floor = 1; floor < plan.floors; floor++) add(edge, 'trim', 'pale', edge.length / 2, floor * 3, .035, edge.length, .09, .09);
   }
   for(const point of plan.outline){
     const edge=plan.edges.find(e=>e.from===point||e.to===point)!;
-    parts.push({finish:'pale',edgeId:edge.id,purpose:'trim',x:point[0],y:12.24,z:point[1],w:.18,h:.32,d:.18,rotation:0});
+    parts.push({finish:'pale',edgeId:edge.id,purpose:'trim',x:point[0],y:plan.height+.24,z:point[1],w:.18,h:.32,d:.18,rotation:0});
   }
   for (const opening of plan.openings) {
     const edge = plan.edges.find(e => e.id === opening.edgeId)!;
@@ -158,14 +162,14 @@ export function familyParts(plan: FamilyPlan): FamilyPart[] {
     }
   }
   for (const edge of plan.edges.filter(e => e.role === 'rear')) {
-    for (const stair of plan.openings.filter(o => o.edgeId === edge.id && o.kind === 'stair' && o.y === 2.6))
-      add(edge, 'trim', 'olive', stair.along, 6, .045, 1.02, 11.6, .09);
+    for (const stair of plan.openings.filter(o => o.edgeId === edge.id && o.kind === 'stair' && o.y === (plan.floors===1?2.1:2.6)))
+      add(edge, 'trim', 'olive', stair.along, plan.height/2, .045, 1.02, plan.height-.4, .09);
   }
   for (const entry of plan.entrances) {
     const edge = plan.edges.find(e => e.id === entry.edgeId)!;
     const e = (finish: Finish, offset: number, y: number, depth: number, w: number, h: number, d: number) =>
       add(edge, 'entry', finish, entry.along + offset, y, depth, w, h, d);
-    e('olive', .32, 6.25, .06, .3, 11.5, .1);
+    e('olive', .32, plan.height/2+.25, .06, .3, plan.height-.5, .1);
     e('dark', 0, 1.21, .12, 1.24, 2.42, .21);
     e('wood', 0, 1.21, .27, 1.08, 2.25, .12);
     e('glass', 0, 1.48, .35, .75, 1.35, .035);
@@ -175,16 +179,16 @@ export function familyParts(plan: FamilyPlan): FamilyPart[] {
     e('steel', 1.01, 1.52, .16, .23, .35, .12);
     e('warm', 1.01, 1.52, .23, .13, .27, .035);
     // The same stair-head and broad vents as the approved sample, once per module.
-    add(edge,'roof','cream',entry.along-3.75,12.46,-3.8,1.35,.8,1.1);
-    add(edge,'roof','olive',entry.along-3.75,12.9,-3.8,1.5,.11,1.25);
-    add(edge,'roof','concrete',entry.along+.25,12.36,-3.8,.45,.5,.65);
-    add(edge,'roof','concrete',entry.along+1.05,12.36,-3.8,.45,.5,.65);
+    add(edge,'roof','cream',entry.along-3.75,plan.height+.46,-3.8,1.35,.8,1.1);
+    add(edge,'roof','olive',entry.along-3.75,plan.height+.9,-3.8,1.5,.11,1.25);
+    add(edge,'roof','concrete',entry.along+.25,plan.height+.36,-3.8,.45,.5,.65);
+    add(edge,'roof','concrete',entry.along+1.05,plan.height+.36,-3.8,.45,.5,.65);
   }
   return parts;
 }
 
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
-const geometryCache = new Map<FamilyVariant, { body: THREE.BufferGeometry; plinth: THREE.BufferGeometry; roof: THREE.BufferGeometry }>();
+const geometryCache = new Map<string, { body: THREE.BufferGeometry; plinth: THREE.BufferGeometry; roof: THREE.BufferGeometry }>();
 /** Intersect the offset lines at each orthogonal corner, including the re-entrant L join. */
 export function offsetFamilyOutline(outline: readonly Point[], distance: number): readonly Point[] {
   return outline.map((point,i)=>{
@@ -205,20 +209,20 @@ function extrusion(plan: FamilyPlan, depth: number, bevel: number, offset=0): TH
   geometry.rotateX(-Math.PI / 2); return geometry;
 }
 
-export function createFamilyBuilding(variant: FamilyVariant): THREE.Group {
-  const plan = getFamilyPlan(variant), group = new THREE.Group(), materials = getArtMaterials();
-  group.name = `B3 / ${variant}`; group.userData.variant = variant; group.userData.plan = plan;
-  if (!geometryCache.has(variant)) geometryCache.set(variant, {
-    body: extrusion(plan, 12, .055), plinth: extrusion(plan, .48, .045, .065), roof: extrusion(plan, .18, .055),
+export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition): THREE.Group {
+  const plan = getFamilyPlan(input), group = new THREE.Group(), materials = getArtMaterials(),key=`${plan.variant}/${plan.floors}`;
+  group.name = `B3 / ${plan.variant}`; group.userData.variant = plan.variant; group.userData.plan = plan;
+  if (!geometryCache.has(key)) geometryCache.set(key, {
+    body: extrusion(plan, plan.height, .055), plinth: extrusion(plan, .48, .045, .065), roof: extrusion(plan, .18, .055),
   });
-  const geometries = geometryCache.get(variant)!;
+  const geometries = geometryCache.get(key)!;
   const mass = (name: string, geometry: THREE.BufferGeometry, finish: Finish, y: number) => {
     const mesh = new THREE.Mesh(geometry, materials[finish]); mesh.name = name; mesh.position.y = y;
     mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
   };
   mass('continuous-body', geometries.body, 'cream', 0);
   mass('continuous-plinth', geometries.plinth, 'concrete', 0);
-  mass('single-roof-cap', geometries.roof, 'roof', 12.02);
+  mass('single-roof-cap', geometries.roof, 'roof', plan.height+.02);
   const batches = new Map<Finish, THREE.Matrix4[]>(), transform = new THREE.Object3D();
   for (const part of familyParts(plan)) {
     transform.position.set(part.x, part.y, part.z); transform.rotation.set(0, part.rotation, 0);

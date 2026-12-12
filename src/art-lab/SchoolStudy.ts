@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { getArtMaterials, type ArtFinish } from './ArtMaterials';
 import { createGreenery } from './Greenery';
 import { createScalePeople } from './ScalePeople';
+import {benchFrameParts} from './BenchFrame';
 
 export interface SchoolPart {name:string;finish:ArtFinish;x:number;y:number;z:number;w:number;h:number;d:number}
 export const SCHOOL={
@@ -44,9 +45,15 @@ export function schoolParts(){
   }
   const window=(name:string,x:number,y:number,z:number,w:number,h:number,side:'front'|'back'|'left'|'right')=>{
     const front=side==='front'||side==='back',sign=side==='back'||side==='left'?-1:1;
-    add(`${name}-frame`,'frame',x,y,z,front?w+.16:.1,h+.16,front?.1:w+.16);
-    add(`${name}-window`,'glassLight',x+(front?0:sign*.061),y,z+(front?sign*.061:0),front?w:.025,h,front?.025:w);
-    add(`${name}-mullion`,'frame',x+(front?0:sign*.081),y,z+(front?sign*.081:0),front?.055:.022,h-.04,front?.022:.055);
+    // A real open frame, not an opaque plate a few centimetres behind the glass.
+    // At estate-wide zoom that plate competed with the pane in the depth buffer.
+    for(const offset of [-1,1]){
+      add(`${name}-frame`,'frame',x+(front?offset*(w/2+.04):0),y,z+(front?0:offset*(w/2+.04)),front?.08:.1,h+.16,front?.1:.08);
+      add(`${name}-frame`,'frame',x,y+offset*(h/2+.04),z,front?w:.1,.08,front?.1:w);
+    }
+    // The centre bar owns its projected strip as well; no full pane behind it.
+    for(const offset of [-1,1])add(`${name}-${offset<0?'left':'right'}-window`,'glassLight',x+(front?offset*(w+.055)/4:sign*.061),y,z+(front?sign*.061:offset*(w+.055)/4),front?(w-.055)/2:.025,h,front?.025:(w-.055)/2);
+    add(`${name}-mullion`,'frame',x+(front?0:sign*.081),y,z+(front?sign*.081:0),front?.055:.022,h,front?.022:.055);
     add(`${name}-sill`,'pale',x,y-h/2-.12,z,front?w+.24:.25,.08,front?.25:w+.24);
   };
   for(let floor=0;floor<SCHOOL.storeys;floor++){
@@ -85,17 +92,16 @@ export function schoolParts(){
 
 export function schoolPaving(){return [
   part('entrance-walk','concrete',-7,.02,12,6,.04,40),
-  part('wing-walk','concrete',-22,.02,10.25,3,.04,4.5),
-  part('wing-connection','concrete',-16,.02,14,12,.04,3),
-  part('gym-walk','concrete',SCHOOL.gym.x,.02,-2.5,3,.04,7),
-  part('gym-connection','concrete',(SCHOOL.gym.x-4)/2,.02,1,SCHOOL.gym.x+4,.04,3),
-  part('court-connection','concrete',7.5,.02,26,23,.04,3),
-  part('court-gate-walk','concrete',19,.02,24.5,4,.04,3),
-  part('cycle-pad','concrete',-14.5,.02,16.55,7,.04,2.4),
-  ...([-16,-16,-31] as const).map((x,i)=>part('bench-pad','concrete',x,.02,[20,25,10][i],3.4,.04,1.5)),
-  part('bench-walk','concrete',-12.15,.02,20,4.3,.04,1.4),
-  part('bench-walk','concrete',-12.15,.02,25,4.3,.04,1.4),
-  part('wing-bench-walk','concrete',-26.4,.02,10,5.8,.04,1.4),
+  part('wing-walk','concrete',-22,.02,11.75,3,.04,7.5),
+  part('wing-connection','concrete',-13.75,.02,14,19.5,.04,3),
+  part('gym-walk','concrete',SCHOOL.gym.x,.02,-1.75,3,.04,8.5),
+  // Branches meet the far edge of each perpendicular path, not its centreline.
+  part('gym-connection','concrete',(SCHOOL.gym.x+1.5-4)/2,.02,1,SCHOOL.gym.x+1.5+4,.04,3),
+  part('court-connection','concrete',8.5,.02,26,25,.04,3),
+  part('court-gate-walk','concrete',19,.02,24.75,4,.04,5.5),
+  part('cycle-pad','concrete',-14.5,.02,16.675,7,.04,2.65),
+  // One shared sitting court, flush with the main path, replaces three fingers.
+  part('seating-court','concrete',-16,.02,23,12,.04,10),
 ];}
 
 function boxes(parts:readonly SchoolPart[],group:THREE.Group){
@@ -161,17 +167,29 @@ export function canPlantSchool(x:number,z:number,radius:number){
   if(x+radius>3.8&&x-radius<34.2&&z+radius>2.8&&z-radius<23.2)return false;
   return boxes.every(p=>Math.hypot(Math.max(p.x-p.w/2-x,0,x-p.x-p.w/2),Math.max(p.z-p.d/2-z,0,z-p.z-p.d/2))>radius+.15);
 }
+export const SCHOOL_BENCHES=[
+  {x:-17,z:20,quarterTurn:2},
+  {x:-17,z:26,quarterTurn:0},
+  {x:-21,z:23,quarterTurn:3},
+] as const;
+export function schoolBenchParts():SchoolPart[]{
+  const furniture:SchoolPart[]=[];
+  for(const bench of SCHOOL_BENCHES){
+    const c=[1,0,-1,0][bench.quarterTurn],s=[0,1,0,-1][bench.quarterTurn];
+    const add=(name:string,finish:ArtFinish,x:number,y:number,z:number,w:number,h:number,d:number)=>furniture.push(part(name,finish,bench.x+c*x+s*z,y,bench.z-s*x+c*z,s?d:w,h,s?w:d));
+    add('bench-seat','wood',0,.455,0,2.6,.07,.5);
+    for(const dx of [-.85,.85])add('bench-leg','steel',dx,.24,0,.07,.4,.35);
+    for(let i=0;i<3;i++)add('bench-back','wood',0,.78+i*.13,.29,2.6,.09,.06);
+    for(const p of benchFrameParts(0,0,[-.85,.85],.42,.29,1.085))add('bench-support','steel',p.x,p.y,p.z,p.w,p.h,p.d);
+  }
+  return furniture;
+}
 export function createSchoolStudy(withSigns=true){
   const group=new THREE.Group();group.name='B3 / szkoła i boisko';
   const base=new THREE.Mesh(new RoundedBoxGeometry(84,.6,64,2,.12),new THREE.MeshStandardMaterial({color:0x84944f,roughness:1}));base.position.y=-.32;base.receiveShadow=true;group.add(base);
   boxes(schoolPaving(),group);group.add(createSchoolBuilding(withSigns));
   const sports=new THREE.Group();sports.name='School / boisko';boxes(schoolCourtParts(),sports);hoop(sports,5.5);hoop(sports,32.5);group.add(sports);
-  const furniture:SchoolPart[]=[];
-  for(const [x,z]of [[-16,20],[-16,25],[-31,10]] as const){
-    furniture.push(part('bench-seat','wood',x,.455,z,2.6,.07,.5));
-    for(const dx of [-.85,.85])furniture.push(part('bench-leg','steel',x+dx,.24,z,.07,.4,.35));
-    for(let i=0;i<3;i++)furniture.push(part('bench-back','wood',x,.78+i*.13,z+.29,2.6,.09,.06));
-  }
+  const furniture:SchoolPart[]=schoolBenchParts();
   // Parking hoops for cycles stand off the main entrance path.
   for(let x=-17;x<=-12;x+=1){
     for(const z of [16,17.1])furniture.push(part('cycle-rack','steel',x,.43,z,.045,.78,.045));

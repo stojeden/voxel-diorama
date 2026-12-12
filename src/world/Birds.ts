@@ -20,6 +20,23 @@ import type { Radians } from '../units';
 
 const GULL_COUNT = 11;
 
+export interface BirdsDomain {
+  bounds:{minX:number;maxX:number;minZ:number;maxZ:number};
+  lake:{x:number;z:number;radiusX:number;radiusZ:number;shoreY?:number};
+}
+export interface GullVisualPose {
+  elapsed:number;phase:number;wingMode:'flap'|'glide';foldedness:number;roosting:boolean;
+}
+/** Custom model owns its resources and optional disposer; controller owns movement. */
+export interface GullVisual {
+  group:THREE.Group;leftWing:THREE.Group;rightWing:THREE.Group;
+  seat?:number;
+  applyPose?:(pose:GullVisualPose)=>void;
+  dispose?:()=>void;
+}
+export interface BirdsOptions {domain?:BirdsDomain;createModel?:()=>GullVisual}
+const DEFAULT_BIRDS_DOMAIN:BirdsDomain={bounds:{minX:-WORLD_HALF_SIZE,maxX:WORLD_HALF_SIZE,minZ:-WORLD_HALF_SIZE,maxZ:WORLD_HALF_SIZE},lake:LAKE};
+
 /**
  * A roof a gull can stand on and must fly over, whatever city drew it.
  *
@@ -79,15 +96,16 @@ function perchIsClear(roof: GullRoof, x: number, z: number): boolean {
  */
 function perchOn(roof: GullRoof, x: number, z: number, seed: number, out: THREE.Vector3): THREE.Vector3 {
   if (perchIsClear(roof, x, z)) return out.set(x, 0, z);
-  const inset = 0.6;
+  const insetX = Math.min(.6,(roof.maxX-roof.minX)/2);
+  const insetZ = Math.min(.6,(roof.maxZ-roof.minZ)/2);
   const cells = 9;
   let clear = 0;
   const pick = (index: number | null): boolean => {
     let n = 0;
     for (let i = 0; i < cells; i++) {
       for (let j = 0; j < cells; j++) {
-        const px = THREE.MathUtils.lerp(roof.minX + inset, roof.maxX - inset, i / (cells - 1));
-        const pz = THREE.MathUtils.lerp(roof.minZ + inset, roof.maxZ - inset, j / (cells - 1));
+        const px = THREE.MathUtils.lerp(roof.minX + insetX, roof.maxX - insetX, i / (cells - 1));
+        const pz = THREE.MathUtils.lerp(roof.minZ + insetZ, roof.maxZ - insetZ, j / (cells - 1));
         if (!perchIsClear(roof, px, pz)) continue;
         if (index === n) {
           out.set(px, 0, pz);
@@ -207,6 +225,8 @@ const GULL_MATERIALS = {
 };
 
 interface Gull {
+  visual?:GullVisual;
+  visualPose?:GullVisualPose;
   group: THREE.Group;
   leftWing: THREE.Group;
   rightWing: THREE.Group;
@@ -243,6 +263,7 @@ interface Gull {
  * used to be clobbered no longer is.
  */
 function applyRoostWingPose(gull: Gull): void {
+  if(gull.visual?.applyPose)return;
   gull.leftWing.rotation.z = -ROOST_DIHEDRAL;
   gull.rightWing.rotation.z = ROOST_DIHEDRAL;
   applyWingFold(gull.leftWing, gull.rightWing, wingFoldPose(gull.foldedness));
@@ -514,31 +535,32 @@ function clearOfMasts(target: THREE.Vector3, masts: readonly GullMast[]): THREE.
   return target;
 }
 
-function pickTarget(out: THREE.Vector3, random: RandomSource): void {
+function pickTarget(out: THREE.Vector3, random: RandomSource, domain:BirdsDomain=DEFAULT_BIRDS_DOMAIN): void {
+  const {lake,bounds}=domain;
   // Gulls love the lake — bias targets toward it.
   if (random() < 0.35) {
     out.set(
-      LAKE.x + (random() - 0.5) * LAKE.radiusX * 2.4,
+      lake.x + (random() - 0.5) * lake.radiusX * 2.4,
       0,
-      LAKE.z + (random() - 0.5) * LAKE.radiusZ * 2.4
+      lake.z + (random() - 0.5) * lake.radiusZ * 2.4
     );
   } else {
     out.set(
-      (random() - 0.5) * 2 * (WORLD_HALF_SIZE - 10),
+      (bounds.minX+bounds.maxX)/2+(random() - 0.5) * (bounds.maxX-bounds.minX-20),
       0,
-      (random() - 0.5) * 2 * (WORLD_HALF_SIZE - 10)
+      (bounds.minZ+bounds.maxZ)/2+(random() - 0.5) * (bounds.maxZ-bounds.minZ-20)
     );
   }
 }
 
-function roostSpotFor(index: number, roofs: readonly GullRoof[], seat: number): THREE.Vector3 {
+function roostSpotFor(index: number, roofs: readonly GullRoof[], seat: number, domain:BirdsDomain=DEFAULT_BIRDS_DOMAIN): THREE.Vector3 {
   // Most gulls sleep on rooftops, a couple at the lake shore.
   if (index % 4 === 3) {
     const angle = (index / GULL_COUNT) * Math.PI * 2;
     return new THREE.Vector3(
-      LAKE.x + Math.cos(angle) * (LAKE.radiusX + 2),
-      0.4,
-      LAKE.z + Math.sin(angle) * (LAKE.radiusZ + 2)
+      domain.lake.x + Math.cos(angle) * (domain.lake.radiusX + 2),
+      domain.lake.shoreY??0.4,
+      domain.lake.z + Math.sin(angle) * (domain.lake.radiusZ + 2)
     );
   }
   const roof = roofs[(index * 7) % roofs.length];
@@ -604,6 +626,7 @@ export function nearestEclipseRoost(
 }
 
 export class Birds {
+  private readonly domain:BirdsDomain;
   private readonly random: RandomSource;
   private gulls: Gull[] = [];
   private readonly scene: THREE.Scene;
@@ -614,6 +637,12 @@ export class Birds {
   private masts: readonly GullMast[] = [];
   private activeCount = GULL_COUNT;
   private eclipseRoostActive = false;
+
+  private applyVisualPose(gull:Gull,elapsed:number,roosting:boolean):void {
+    const pose=gull.visualPose;if(!pose||!gull.visual?.applyPose)return;
+    pose.elapsed=elapsed;pose.phase=gull.phase;pose.wingMode=gull.wingMode;pose.foldedness=gull.foldedness;pose.roosting=roosting;
+    gull.visual.applyPose(pose);
+  }
 
   /**
    * Supplies the physical eclipse state independently from the day/night light.
@@ -651,7 +680,7 @@ export class Birds {
       }
     }
     this.gulls.forEach((gull, index) => {
-      gull.nightRoost.copy(roostSpotFor(index, roofs, gull.seat));
+      gull.nightRoost.copy(roostSpotFor(index, roofs, gull.seat,this.domain));
       if (gull.roostReason === 'night') gull.activeRoost.copy(gull.nightRoost);
       else if (gull.roostReason === 'eclipse') {
         gull.activeRoost.copy(nearestEclipseRoost(gull.position, index, roofs, gull.seat));
@@ -672,7 +701,7 @@ export class Birds {
     const cruise = gull.speed * (1 + wind * 0.15);
     let bestShortfall = Number.POSITIVE_INFINITY;
     for (let attempt = 0; attempt < 6; attempt++) {
-      pickTarget(gull.target, this.random);
+      pickTarget(gull.target, this.random,this.domain);
       clearOfMasts(gull.target, this.masts);
       const { shortfall } = planTrack(gull, null, cruise, wind * 1.6, CLIMB_RATE, this.roofs, this.masts);
       if (shortfall <= COURSE_SLACK) return;
@@ -701,28 +730,33 @@ export class Birds {
     }
   }
 
-  constructor(scene: THREE.Scene, random = fallbackRandom('birds')) {
+  constructor(scene: THREE.Scene, random = fallbackRandom('birds'), options:BirdsOptions={}) {
+    const domain=options.domain??DEFAULT_BIRDS_DOMAIN,b=domain.bounds,l=domain.lake;
+    if(![b.minX,b.maxX,b.minZ,b.maxZ,l.x,l.z,l.radiusX,l.radiusZ,l.shoreY??.4].every(Number.isFinite)||b.maxX-b.minX<=40||b.maxZ-b.minZ<=40||l.radiusX<=0||l.radiusZ<=0)throw new Error('Birds require finite estate bounds and a positive lake ellipse');
+    this.domain={bounds:{...b},lake:{...l}};
     this.scene = scene;
     this.random = random;
 
     for (let i = 0; i < GULL_COUNT; i++) {
-      const mesh = createGullMesh();
+      const mesh:GullVisual = options.createModel?.()??createGullMesh();
       mesh.group.scale.setScalar(0.85 + random() * 0.35);
       scene.add(mesh.group);
-      const seat = GULL_SEAT * mesh.group.scale.y;
+      const seat = (mesh.seat??GULL_SEAT) * mesh.group.scale.y;
 
       const target = new THREE.Vector3();
-      pickTarget(target, random);
+      pickTarget(target, random,this.domain);
 
-      const nightRoost = roostSpotFor(i, this.roofs, seat);
+      const nightRoost = roostSpotFor(i, this.roofs, seat,this.domain);
       this.gulls.push({
+        visual:options.createModel?mesh:undefined,
+        visualPose:options.createModel?{elapsed:0,phase:0,wingMode:'glide',foldedness:0,roosting:false}:undefined,
         group: mesh.group,
         leftWing: mesh.leftWing,
         rightWing: mesh.rightWing,
         position: new THREE.Vector3(
-          (random() - 0.5) * 2 * (WORLD_HALF_SIZE - 20),
+          (b.minX+b.maxX)/2+(random() - 0.5) * (b.maxX-b.minX-40),
           MIN_ALTITUDE + random() * (MAX_ALTITUDE - MIN_ALTITUDE),
-          (random() - 0.5) * 2 * (WORLD_HALF_SIZE - 20)
+          (b.minZ+b.maxZ)/2+(random() - 0.5) * (b.maxZ-b.minZ-40)
         ),
         heading: random() * Math.PI * 2,
         speed: 4.2 + random() * 2.4,
@@ -793,6 +827,7 @@ export class Birds {
         );
         gull.group.rotation.set(0, gull.heading + Math.PI, 0);
         applyRoostWingPose(gull);
+        this.applyVisualPose(gull,elapsed,true);
         continue;
       }
 
@@ -889,8 +924,9 @@ export class Birds {
       }
 
       // Soft world bounds — steer back inside.
-      if (Math.abs(gull.position.x) > WORLD_HALF_SIZE + 14 || Math.abs(gull.position.z) > WORLD_HALF_SIZE + 14) {
-        gull.target.set(0, 0, 0);
+      const bounds=this.domain.bounds;
+      if (gull.position.x<bounds.minX-14||gull.position.x>bounds.maxX+14||gull.position.z<bounds.minZ-14||gull.position.z>bounds.maxZ+14) {
+        gull.target.set((bounds.minX+bounds.maxX)/2,0,(bounds.minZ+bounds.maxZ)/2);
       }
 
       // ── Wing mode machine: flap bursts ↔ long glides ──
@@ -908,7 +944,7 @@ export class Birds {
 
       // A gull that landed on this very frame already holds the roost pose; the flight pose
       // used to overwrite it here, which is what made the second copy of it dead code.
-      if (gull.lifeMode !== 'roost') {
+      if (gull.lifeMode !== 'roost'&&!gull.visual?.applyPose) {
         let wingAngle: number;
         if (gull.wingMode === 'flap') {
           wingAngle = Math.sin(elapsed * 9 + gull.phase) * 0.55;
@@ -931,6 +967,7 @@ export class Birds {
       gull.group.rotation.set(0, gull.heading + Math.PI, 0); // model faces -Z
       gull.group.rotateZ(gull.bank);
       gull.group.rotateX(THREE.MathUtils.clamp(-dy / Math.max(delta, 1e-4) / CLIMB_RATE, -1, 1) * 0.18);
+      this.applyVisualPose(gull,elapsed,gull.lifeMode==='roost');
     }
   }
 
@@ -938,6 +975,7 @@ export class Birds {
     const geometries = new Set<THREE.BufferGeometry>(Object.values(GULL_GEOMETRIES));
     for (const gull of this.gulls) {
       this.scene.remove(gull.group);
+      if(gull.visual){gull.visual.dispose?.();continue;}
       gull.group.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           geometries.add(child.geometry);

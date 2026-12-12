@@ -4,6 +4,7 @@ import { getArtMaterials, type ArtFinish } from './ArtMaterials';
 import { createScalePeople } from './ScalePeople';
 import { createGreenery } from './Greenery';
 import { createSeatedPassenger } from './TransitStudy';
+import {benchFrameParts} from './BenchFrame';
 
 export interface RailPart {name:string;finish:ArtFinish;x:number;y:number;z:number;w:number;h:number;d:number}
 export const RAIL={
@@ -63,6 +64,7 @@ export function railStationParts(){
     add('bench-seat','wood',x,1.165,3.35,2.6,.07,.5);
     for(const leg of [-.9,.9])add('bench-leg','steel',x+leg,.955,3.35,.07,.34,.35);
     for(let i=0;i<3;i++)add('bench-back','wood',x,1.49+i*.13,3.63,2.6,.09,.06);
+    for(const p of benchFrameParts(x,3.35,[-.9,.9],1.13,.28,1.795))add('bench-support','steel',p.x,p.y,p.z,p.w,p.h,p.d);
   }
   // Perimeter railing leaves a wide, direct ramp landing at x17.
   for(const [a,b] of [[-24,15.8],[18.2,24]]){

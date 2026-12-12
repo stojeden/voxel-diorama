@@ -1,8 +1,21 @@
 import {describe,expect,test} from 'vitest';
 import * as THREE from 'three';
-import {MARKET,MARKET_CAR,canPlantMarket,createMarketCars,createSupermarketBuilding,marketBuildingParts,marketParking,marketPaving} from './Supermarket';
+import {MARKET,MARKET_CAR,canPlantMarket,createMarketCars,createSupermarketBuilding,createMarketCartShelter,marketBuildingParts,marketParking,marketPaving} from './Supermarket';
 
 describe('B3 supermarket and parking',()=>{
+  test('reusable cart shelter retains four grounded carts and leaves the entrance axis clear',()=>{
+    const group=createMarketCartShelter();group.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(group);
+    expect(bounds.min.y).toBeCloseTo(.05,5);expect(bounds.max.y).toBeCloseTo(2.42,5);
+    expect(bounds.min.x).toBeGreaterThan(17);expect(bounds.max.x).toBeLessThan(21);
+    const wheels=group.getObjectByName('Market / cart wheels') as THREE.InstancedMesh;
+    expect(wheels.count).toBe(16);expect(group.children).toHaveLength(4);
+    const matrix=new THREE.Matrix4();wheels.geometry.computeBoundingBox();
+    for(let i=0;i<wheels.count;i++){
+      wheels.getMatrixAt(i,matrix);
+      expect(wheels.geometry.boundingBox!.clone().applyMatrix4(matrix).min.y).toBeCloseTo(.05,5);
+    }
+  });
   test('display headers and outer front corners have no unintended open strips',()=>{
     const material=new THREE.MeshBasicMaterial();
     const meshes=marketBuildingParts().filter(p=>p.role==='wall'||p.role==='frame').map(p=>{
