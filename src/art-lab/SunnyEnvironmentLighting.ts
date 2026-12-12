@@ -112,10 +112,11 @@ export function createSunnyEnvironmentLighting(root:THREE.Group){
     const plan=building.kind==='ribbon'?getRibbonPlan(building.variant):getFamilyPlan(building.variant);
     const parts=building.kind==='ribbon'?ribbonParts(getRibbonPlan(building.variant)):familyParts(getFamilyPlan(building.variant));
     // Append extra bays after the original fittings so existing homes retain their schedules.
-    const extra=root.getObjectByName(building.id)?.userData.extraGlazing;
+    const model=root.getObjectByName(building.id);
+    const extra=model?.userData.extraGlazing;
     const originalCount=parts.length;
     if(extra)parts.push(...extra);
-    const buildingMatrix=matrix(building.x,0,building.z,1,1,1,building.rotation);
+    const buildingMatrix=matrix(building.x,model?.userData.residentialLift??0,building.z,1,1,1,building.rotation);
     for(const [index,p]of parts.entries()){
       // Door/stair glazing is deliberately not household glazing.
       if(!['window','balcony','loggia'].includes(p.purpose)||!['glass','glassLight'].includes(p.finish))continue;

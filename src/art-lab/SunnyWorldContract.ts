@@ -98,7 +98,7 @@ export function createSunnyWorldContract(root:THREE.Group){
   const rail={id:'rail',kind:'rail' as const,waiting:RAIL_WAITING.map(p=>station.point(p.x,RAIL.platform.y,p.z)),
     doors:railDoors().map((d,index)=>({...station.point(d.x,d.y,d.z),id:`rail/door-${index}`,width:d.width,height:d.height,normal:station.normal(0,1)})),
     vehicleForward:station.normal(1,0),doorSide:'model-local-positive-Z' as const,hasRenderedVehicle:true};
-  const landmarks=createSunnyWorldLandmarks();
+  const landmarks=createSunnyWorldLandmarks(root);
   const addressEntries=entrances.filter(e=>e.kind==='residential');
   return {
     version:1 as const,coordinateSpace:'estate-local-metres' as const,

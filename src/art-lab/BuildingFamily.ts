@@ -1,3 +1,4 @@
+import {anchorDoors,finishGroundFloor} from './RaisedGroundFloor';
 import * as THREE from 'three';
 import { getArtMaterials } from './ArtMaterials';
 
@@ -209,7 +210,7 @@ function extrusion(plan: FamilyPlan, depth: number, bevel: number, offset=0): TH
   geometry.rotateX(-Math.PI / 2); return geometry;
 }
 
-export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition, fit?:(group:THREE.Group,plan:FamilyPlan,parts:FamilyPart[])=>void): THREE.Group {
+export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition, fit?:(group:THREE.Group,plan:FamilyPlan,parts:FamilyPart[])=>void,lift=0): THREE.Group {
   const plan = getFamilyPlan(input), group = new THREE.Group(), materials = getArtMaterials(),key=`${plan.variant}/${plan.floors}`;
   group.name = `B3 / ${plan.variant}`; group.userData.variant = plan.variant; group.userData.plan = plan;
   if (!geometryCache.has(key)) geometryCache.set(key, {
@@ -223,9 +224,10 @@ export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition, fit?
   mass('continuous-body', geometries.body, 'cream', 0);
   mass('continuous-plinth', geometries.plinth, 'concrete', 0);
   mass('single-roof-cap', geometries.roof, 'roof', plan.height+.02);
-  if(fit){fit(group,plan,familyParts(plan));return group;}
+  const fittings=familyParts(plan);anchorDoors(fittings,lift);
+  if(fit){fit(group,plan,fittings);return finishGroundFloor(group,plan,lift);}
   const batches = new Map<Finish, THREE.Matrix4[]>(), transform = new THREE.Object3D();
-  for (const part of familyParts(plan)) {
+  for (const part of fittings) {
     transform.position.set(part.x, part.y, part.z); transform.rotation.set(0, part.rotation, 0);
     transform.scale.set(part.w, part.h, part.d); transform.updateMatrix();
     const list = batches.get(part.finish) ?? []; list.push(transform.matrix.clone()); batches.set(part.finish, list);
@@ -236,5 +238,5 @@ export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition, fit?
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix)); mesh.castShadow = mesh.receiveShadow = true;
     mesh.computeBoundingSphere(); group.add(mesh);
   }
-  return group;
+  return finishGroundFloor(group,plan,lift);
 }

@@ -18,7 +18,7 @@ Ujednolicono format buforów głębi, rozdzielono wygaszanie cieni kontaktowych 
 
 Rozwinąć udane rozwiązania w rodzinach elewacji: beton, remonty, lokalna pasteloza, dachy, balkony i szyby. Detal zależy od adresu, nie od kolejności rysowania. Odbiór: łamaniec, narożnik i niższy blok z obu stron, bez pustych styków, regularnej szachownicy firan i migotania.
 
-## P3 · Zieleń i podłoże — w toku
+## P3 · Zieleń i podłoże — zaakceptowane 12.12.2026
 
 Grupy topól, brzóz, jarzębin, ogrody parterów, trawniki i rosa, wiatr. Odbiór: czytelne przejścia między chodnikiem, podwórkiem i łąką; wolne przejścia i siedzenia; w oddaleniu brak migotania drobnej zieleni.
 

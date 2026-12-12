@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+
+// Three height slices of the actual crowns for soft, directional understory
+// shade below the resolution of the estate shadow map. Alpha is root contact.
+export function createCanopy(){
+  const size=512,step=208/size;
+  const pixels=new Uint8Array(size*size*4);
+  const texture=new THREE.DataTexture(pixels,size,size);
+  texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps=true;
+  function stamp(x:number,z:number,r:number,channel:number,weight:number){
+    const u=(x-2)/step-.5,v=(z+96)/step-.5,span=r/step;
+    for(let i=Math.max(1,Math.floor(u-span));i<=Math.min(size-2,u+span);i++){
+      for(let j=Math.max(1,Math.floor(v-span));j<=Math.min(size-2,v+span);j++){
+        const d=((i-u)**2+(j-v)**2)/(span*span);
+        if(d>=1)continue;
+        const offset=(i+j*size)*4+channel;
+        pixels[offset]=Math.max(pixels[offset],Math.round(weight*(1-d*d)));
+      }
+    }
+  }
+  function capture(root:THREE.Group){
+    const m=new THREE.Matrix4(),point=new THREE.Vector3(),scale=new THREE.Vector3();
+    root.traverse(obj=>{
+      if(!(obj instanceof THREE.InstancedMesh)||obj.name!=='tree-crown'||!obj.parent)return;
+      const origin=obj.parent.position;
+      if(origin.x<23||origin.x>202||origin.z< -90||origin.z>100)return;
+      stamp(origin.x,origin.z,1.52,3,179);
+      for(let i=0;i<obj.count;i++){
+        obj.getMatrixAt(i,m);
+        point.setFromMatrixPosition(m).add(origin);scale.setFromMatrixScale(m);
+        const r=Math.max(scale.x,scale.z);
+        if(r<.28)continue;
+        stamp(point.x,point.z,r+.32,point.y<7?0:point.y<12?1:2,215);
+      }
+    });
+    for(const p of root.userData.planting)if(p.kind==='shrub')stamp(p.x,p.z,p.radius+.38,3,142);
+    texture.needsUpdate=true;
+  }
+  function shade(material:THREE.MeshStandardMaterial){
+    const original=material.onBeforeCompile,key=material.customProgramCacheKey();
+    material.customProgramCacheKey=()=>key+'-understory';
+    material.onBeforeCompile=(shader,renderer)=>{
+      original.call(material,shader,renderer);
+      shader.uniforms.groveMask={value:texture};
+      shader.fragmentShader='uniform sampler2D groveMask;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 uvGrove=(filmPoint.xz-vec2(2.,-96.))/208.;
+        vec2 ray=filmSun.xz/max(.22,filmSun.y)/208.;
+        float shade=max(texture2D(groveMask,uvGrove+ray*5.).r,
+          max(texture2D(groveMask,uvGrove+ray*9.5).g,texture2D(groveMask,uvGrove+ray*15.).b));
+        float contact=texture2D(groveMask,uvGrove).a;
+        shade=max(shade,.61*texture2D(groveMask,uvGrove+ray*3.4).r);
+        outgoingLight*=mix(vec3(1.),vec3(.29,.44,.68),shade*filmSun.w);
+        outgoingLight*=1.-.56*contact;
+        #include <opaque_fragment>`);
+    };
+  }
+  return {capture,shade,dispose:()=>texture.dispose()};
+}

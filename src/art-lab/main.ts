@@ -406,7 +406,7 @@ pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy(isBlock21):null;
 const stage=params.get('pilot');
-const pilot=isSunnyQuarter&&(stage==='1'||stage==='2')?createFilmPilot(stage==='2'):undefined;
+const pilot=isSunnyQuarter&&(stage==='1'||stage==='2'||stage==='3')?createFilmPilot(stage!=='1',stage==='3',stage==='3'&&params.get('basement')!=='0'):undefined;
 quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot):isQuarter?createQuarterStudy():null;
 actors=isActors?createActorsStudy():null;
 if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
@@ -636,8 +636,18 @@ if(isSunnyQuarter&&params.get('view')==='stops'){
   controls.target.set(208,1.3,255);camera.position.set(232,9.5,248);controls.update();destination=null;
 }
 // Opt-in review shortcuts. An ordinary visit keeps the initial U4 camera.
-if(isSunnyQuarter&&params.has('facade')){
-  const views=[
+if(isSunnyQuarter&&(params.has('streetview')||params.has('facade')||params.has('grove'))){
+  const grove=params.has('grove');
+  const street=params.has('streetview');
+  const views=street?[
+    [[157,2.1,209],[146,2.45,198]], [[149,2.8,177],[139,2.5,189]],
+    [[46,2.4,41],[63,2.25,32]], [[14,2.8,-4],[20,2.35,-14]],
+    [[85,2.1,127],[94,2.5,113]], [[163,15,225],[145,7.5,198.5]],
+  ]:grove?[
+    [[3,18,103],[67,11,68]], [[45,2.1,78],[57,1.8,66]],
+    [[46,3.8,42],[65,2.1,34]], [[59,6,-23],[100,4,-56]],
+    [[81,.74,-42],[84,.45,-46]], [[-30,68,124],[86,0,32]],
+  ]:[
     [[37,19,40],[29,17,-14]], [[17,32,-132],[2,17,-19]],
     [[53,55,149],[91,17,114]], [[144,32,58],[91,17,113]],
     [[163,15,225],[145,7.5,198.5]], [[156,14,163],[145,7.5,193.5]],
@@ -651,7 +661,7 @@ if(isSunnyQuarter&&params.has('facade')){
     controls.enableDamping=false;controls.update();controls.enableDamping=damping;
     camera.position.fromArray(pose[0]);controls.target.fromArray(pose[1]);controls.update();samples.reset();
   };
-  inspect(Number(params.get('facade')));
+  inspect(Number(params.get(street?'streetview':grove?'grove':'facade')));
   window.addEventListener('keydown',event=>{
     if(event.target===document.body&&!event.altKey&&!event.ctrlKey&&!event.metaKey)inspect(Number(event.key));
   });

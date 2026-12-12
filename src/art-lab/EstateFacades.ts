@@ -57,6 +57,7 @@ function finish(sun:Sun,kind:'wall'|'glass'|'paint',height=0,band=0){
         ep=instanceMatrix*ep;
       #endif
       estatePoint=(modelMatrix*ep).xyz;
+      ${kind==='wall'?'estatePoint.y=ep.y;':''}
       #include <project_vertex>`);
     shader.fragmentShader='varying vec3 estatePoint; uniform vec4 estateSun; uniform float estateHeight; uniform vec3 estateBand;\n'+shader.fragmentShader
       .replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='wall'?plaster:''))

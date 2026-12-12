@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createGrove,plantGrove} from './EstateGrove';
 import {createEstateFacades} from './EstateFacades';
 import {createGreenery, type GreeneryOptions} from './Greenery';
 import type {RibbonPlan} from './RibbonBuilding';
@@ -6,7 +7,8 @@ import type {RibbonPlan} from './RibbonBuilding';
 // A single directional sample shared by masonry, glazing, leaves and turf.
 export const pilotTrees=[{x:49.8,z:58.8,h:10.8,r:1.55},{x:68,z:71,h:5.8,r:1.6}];
 
-export function createFilmPilot(extend=false){
+export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant){
+  const grove=plant?createGrove():undefined;
   const sun={value:new THREE.Vector4()};
   function light(material:THREE.MeshStandardMaterial,lawn=false,pane=false){
     material.customProgramCacheKey=()=>lawn?'film-lawn':pane?'film-glass':'film-local';
@@ -43,9 +45,17 @@ export function createFilmPilot(extend=false){
     root.userData.planting.push(...extra.group.userData.planting);
     const ground=root.getObjectByName('Quarter / continuous ground') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
     light(ground.material,true);
+    grove?.grass.lawn(ground.material);
+    grove?.canopy.shade(ground.material);
     root.getObjectByName('Quarter / disjoint paving')!.children.forEach(child=>{
-      if(child instanceof THREE.Mesh)light(child.material);
+      if(child instanceof THREE.Mesh){light(child.material);grove?.canopy.shade(child.material);}
     });
+    if(grove){
+      grove.grass.shadeBlades(light);
+      plantGrove(root,light,canPlant);
+      grove.canopy.capture(root);
+      return;
+    }
     const leaves=light(new THREE.MeshStandardMaterial({roughness:1,flatShading:true}));
     root.traverse(object=>{
       if(!(object instanceof THREE.InstancedMesh)||object.name!=='tree-crown')return;
@@ -83,7 +93,7 @@ export function createFilmPilot(extend=false){
       }
     });
   }
-  return {fittings:extend?createEstateFacades(sun):undefined,dressYard,facade:(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light),
+  return {raisedGroundFloor,grove,sun,fittings:extend?createEstateFacades(sun):undefined,dressYard,facade:(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light,raisedGroundFloor?.12:.7),
     update(direction:THREE.Vector3,direct:number){
       sun.value.set(direction.x,direction.y,direction.z,THREE.MathUtils.clamp(direct,0,1));
     }};
@@ -118,7 +128,7 @@ const lawnColour=`
   }
 `;
 
-function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStandardMaterial,lawn:boolean,pane:boolean)=>THREE.MeshStandardMaterial){
+function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStandardMaterial,lawn:boolean,pane:boolean)=>THREE.MeshStandardMaterial,skirt:number){
   // Local rear of the straight slab. Depth zero is the concrete core.
   type Part=[x:number,y:number,width:number,height:number,back:number,front:number,colour:number];
   const solid:Part[]=[],glass:Part[]=[];
@@ -129,11 +139,11 @@ function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStanda
   // Divide each storey at the midpoints between adjacent openings.
   const row=openings.filter(o=>o.y<3).map(o=>o.along).sort((a,b)=>a-b);
   const hash=(x:number,y:number)=>Math.abs(Math.sin(x*378.2+y*143.9)*8243.7)%1;
-  box(span/2,.35,span,.7,.04,.34,0x72695d);
+  box(span/2,skirt/2,span,skirt,.04,.34,0x72695d);
   box(span/2,plan.height/2,span,plan.height,.05,.083,0x89765a);
   for(const [j,entry] of plan.entrances.entries()){
     const x=entry.rearAlong;
-    box(x,plan.height/2+.34,1.44,plan.height-.68,.05,.22,[0x777239,0x73773d,0x59613a,0x7d8048,0x656938][j]);
+    box(x,(plan.height+skirt)/2,1.44,plan.height-skirt,.05,.22,[0x777239,0x73773d,0x59613a,0x7d8048,0x656938][j]);
   }
   for(const o of openings){
     const {along:x,y,width:w,height:h}=o;
@@ -144,7 +154,7 @@ function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStanda
       const i=row.indexOf(x),prev=row[i-1],next=row[i+1];
       const start=i===0?0:plan.entrances.some(e=>e.rearAlong===prev)?prev+.72:(x+prev)/2;
       const end=i===row.length-1?span:plan.entrances.some(e=>e.rearAlong===next)?next-.72:(x+next)/2;
-      const bottom=floor?floor*3+.018:.7,top=floor*3+2.982;
+      const bottom=floor?floor*3+.018:skirt,top=floor*3+2.982;
       const a=x-w/2-.06,b=x+w/2+.06;
       const panel=(l:number,u:number,lo:number,hi:number)=>box((l+u)/2,(lo+hi)/2,u-l,hi-lo,.08,.32,colour);
       panel(start+.009,a,bottom,top);

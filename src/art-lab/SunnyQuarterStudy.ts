@@ -17,6 +17,7 @@ export function createSunnyQuarterStudy(withSigns=true,pilot?:FilmPilot){
   const industrial=createSunnyIndustrial();
   const completion=createSunnyCompletion(withSigns),landscape=createSunnyLandscape();
   const quarter=createQuarterStudy({
+    raisedGroundFloor:pilot?.raisedGroundFloor,
     fittings:pilot?.fittings,
     rearFacade:pilot?{id:'27',build:pilot.facade}:undefined,
     name:'Osiedle Słoneczne / kompletna kompozycja U4',layout:{...SUNNY_QUARTER,crossings:[...SUNNY_QUARTER.crossings,...SUNNY_SERVICE_CROSSINGS,...SUNNY_INDUSTRIAL_CROSSINGS,{x:220,z:255,width:2.4,length:8,rotation:0},{x:454,z:136.1,width:2,length:5.5,rotation:Math.PI/2}]},
@@ -30,6 +31,7 @@ export function createSunnyQuarterStudy(withSigns=true,pilot?:FilmPilot){
   });
   pilot?.dressYard(quarter.group,canPlantSunnyComplete);
   quarter.group.add(services.group,hub.group,industrial.group,completion.group,landscape.group);
+  pilot?.grove?.grass.mount(quarter.group,SUNNY_QUARTER.paths.find(p=>p.id==='meadow-walk')!.points);
   let worldContract:SunnyWorldContract|undefined;
   return {...quarter,getWorldContract(){return worldContract??=createSunnyWorldContract(quarter.group);},update(t:number){quarter.update(t);services.update(t);hub.update(t);industrial.update(t);completion.update(t);landscape.update(t);},getSchoolView:services.getSchoolView,getPavilionView:services.getPavilionView,getMarketView:hub.getMarketView,getTerminalView:hub.getTerminalView,getHeatingView:industrial.getHeatingView,getTowerView:industrial.getTowerView,getNightShopView:completion.getNightShopView,getRailView:completion.getRailView,getParkingView:completion.getParkingView,getLakeView:landscape.getLakeView};
 }

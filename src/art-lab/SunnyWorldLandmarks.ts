@@ -61,16 +61,17 @@ function roofPatches(points:readonly QuarterPoint[]){
 /** Spatial contract only: does not build meshes, activate actors or change time.
  * Every position is in the same LOCAL coordinates as sunny-quarter. Origin is
  * published separately so a production adapter can apply it exactly once. */
-export function createSunnyWorldLandmarks(){
+export function createSunnyWorldLandmarks(root?:import('three').Group){
   const roofs:SunnyRoof[]=[];
   for(const building of SUNNY_QUARTER.buildings){
     const plan=building.kind==='ribbon'?getRibbonPlan(building.variant):getFamilyPlan(building.variant);
     const parts=building.kind==='ribbon'?ribbonParts(getRibbonPlan(building.variant)):familyParts(getFamilyPlan(building.variant));
     // ExtrudeGeometry depth + bevelThickness, plus the cap mesh's .02 lift.
-    const deck=plan.height+.02+.18+(building.kind==='ribbon'?.025:.055);
-    const raised=parts.filter(p=>p.y+p.h/2>deck+.001);
+    const lift=root?.getObjectByName(building.id)?.userData.residentialLift??0;
+    const deck=lift+plan.height+.02+.18+(building.kind==='ribbon'?.025:.055);
+    const raised=parts.filter(p=>lift+p.y+p.h/2>deck+.001);
     const obstacles=raised.map(p=>boxBounds(p,building));
-    const peak=Math.max(deck,...raised.map(p=>p.y+p.h/2));
+    const peak=Math.max(deck,...raised.map(p=>lift+p.y+p.h/2));
     const sourceFootprint=plan.outline.map(p=>transformQuarterPoint(p,building));
     roofPatches(sourceFootprint).forEach((patch,i)=>roofs.push({id:`residential/${building.id}/roof-${i}`,buildingId:building.id,...patch,sourceFootprint,surfaceAt:()=>deck,peak,obstacles}));
   }

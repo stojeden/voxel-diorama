@@ -1,3 +1,4 @@
+import {BASEMENT_HEIGHT} from './RaisedGroundFloor';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createFamilyBuilding,getFamilyPlan } from './BuildingFamily';
@@ -26,6 +27,7 @@ export interface QuarterSceneLayout {
 }
 type View={p:readonly [number,number,number];t:readonly [number,number,number]};
 export interface QuarterStudyOptions {
+  raisedGroundFloor?:boolean;
   fittings?: (id:string)=>import('./EstateFacades').Fittings|undefined;
   rearFacade?: {id:string;build:NonNullable<Parameters<typeof createRibbonBuilding>[1]>};
   layout:QuarterSceneLayout;entrances:()=>QuarterEntrance[];
@@ -54,7 +56,9 @@ export function createQuarterStudy(options?:QuarterStudyOptions){
   const architecture=new THREE.Group();architecture.name='Quarter / static architecture';group.add(architecture);
   for(const placement of layout.buildings){
     const fit=options?.fittings?.(placement.id);
-    const building=placement.kind==='ribbon'?createRibbonBuilding(placement.variant,options?.rearFacade?.id===placement.id?options.rearFacade.build:undefined,fit):createFamilyBuilding(placement.variant,fit);
+    const rear=options?.rearFacade?.id===placement.id?options.rearFacade.build:undefined;
+    const lift=options?.raisedGroundFloor&&(fit||rear)?BASEMENT_HEIGHT:0;
+    const building=placement.kind==='ribbon'?createRibbonBuilding(placement.variant,rear,fit,lift):createFamilyBuilding(placement.variant,fit,lift);
     building.name=placement.id;building.position.set(placement.x,0,placement.z);building.rotation.y=placement.rotation;architecture.add(building);
     if(options&&options.withSigns!==false){const plan=placement.kind==='ribbon'?getRibbonPlan(placement.variant):getFamilyPlan(placement.variant);building.add(createBuildingAddresses(Number(placement.id),plan.entrances));}
   }
