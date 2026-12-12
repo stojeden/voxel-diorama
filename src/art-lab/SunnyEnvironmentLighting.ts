@@ -111,18 +111,24 @@ export function createSunnyEnvironmentLighting(root:THREE.Group){
   for(const building of SUNNY_QUARTER.buildings){
     const plan=building.kind==='ribbon'?getRibbonPlan(building.variant):getFamilyPlan(building.variant);
     const parts=building.kind==='ribbon'?ribbonParts(getRibbonPlan(building.variant)):familyParts(getFamilyPlan(building.variant));
+    // Append extra bays after the original fittings so existing homes retain their schedules.
+    const extra=root.getObjectByName(building.id)?.userData.extraGlazing;
+    const originalCount=parts.length;
+    if(extra)parts.push(...extra);
     const buildingMatrix=matrix(building.x,0,building.z,1,1,1,building.rotation);
     for(const [index,p]of parts.entries()){
       // Door/stair glazing is deliberately not household glazing.
       if(!['window','balcony','loggia'].includes(p.purpose)||!['glass','glassLight'].includes(p.finish))continue;
       // Occupied homes, not an office wall with every pane lit. Stable selection,
       // separate from the original clock-driven household cohorts below.
-      const occupiedHash=Math.imul((Number(building.id)*73856093)^Math.imul(index+1,19349663),83492791)>>>0;
+      // The window and door opening onto the same balcony light up together.
+      const home=index<originalCount?index:extra[index-originalCount].pairedIndex??index;
+      const occupiedHash=Math.imul((Number(building.id)*73856093)^Math.imul(home+1,19349663),83492791)>>>0;
       if(occupiedHash%100>=62)continue;
       const edge=plan.edges.find(e=>e.id===p.edgeId)!;
       const along=((p.x-edge.from[0])*(edge.to[0]-edge.from[0])+(p.z-edge.from[1])*(edge.to[1]-edge.from[1]))/edge.length;
       if(building.kind==='family'&&plan.openings.some(o=>o.kind==='stair'&&o.edgeId===p.edgeId&&Math.abs(o.y-p.y)<.05&&Math.abs(o.along-along)<.05))continue;
-      const cohort=(Number(building.id)*17+index*7)%WINDOW_COHORT_COUNT;
+      const cohort=(Number(building.id)*17+home*7)%WINDOW_COHORT_COUNT;
       const lift=p.d/2+.004;
       windowMatrices[cohort].push(buildingMatrix.clone().multiply(matrix(p.x+edge.normal[0]*lift,p.y,p.z+edge.normal[1]*lift,p.w,p.h,1,Math.atan2(edge.normal[0],edge.normal[1]))));
     }

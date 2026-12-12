@@ -405,7 +405,8 @@ nightShop=isNightShop?createNightShopStudy():null;
 pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy(isBlock21):null;
-const pilot=isSunnyQuarter&&params.get('pilot')==='1'?createFilmPilot():undefined;
+const stage=params.get('pilot');
+const pilot=isSunnyQuarter&&(stage==='1'||stage==='2')?createFilmPilot(stage==='2'):undefined;
 quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot):isQuarter?createQuarterStudy():null;
 actors=isActors?createActorsStudy():null;
 if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
@@ -633,6 +634,27 @@ if(ribbon)for(const [id,selection] of [['all','all'],['short','low'],['long','hi
 if(isExpanded||isQuarter){frameFamily();camera.position.copy(fitPosition(poses.garden.p,poses.garden.t));controls.target.copy(poses.garden.t);controls.update();}
 if(isSunnyQuarter&&params.get('view')==='stops'){
   controls.target.set(208,1.3,255);camera.position.set(232,9.5,248);controls.update();destination=null;
+}
+// Opt-in review shortcuts. An ordinary visit keeps the initial U4 camera.
+if(isSunnyQuarter&&params.has('facade')){
+  const views=[
+    [[37,19,40],[29,17,-14]], [[17,32,-132],[2,17,-19]],
+    [[53,55,149],[91,17,114]], [[144,32,58],[91,17,113]],
+    [[163,15,225],[145,7.5,198.5]], [[156,14,163],[145,7.5,193.5]],
+  ];
+  const inspect=(index:number)=>{
+    const pose=views[index-1];
+    if(!pose)return;
+    destination=null;
+    // Flush residual orbit deltas before changing the target, even mid-drag.
+    const damping=controls.enableDamping;
+    controls.enableDamping=false;controls.update();controls.enableDamping=damping;
+    camera.position.fromArray(pose[0]);controls.target.fromArray(pose[1]);controls.update();samples.reset();
+  };
+  inspect(Number(params.get('facade')));
+  window.addEventListener('keydown',event=>{
+    if(event.target===document.body&&!event.altKey&&!event.ctrlKey&&!event.metaKey)inspect(Number(event.key));
+  });
 }
 const dialog=document.getElementById('reference') as HTMLDialogElement;
 document.getElementById('reference-open')!.addEventListener('click',()=>dialog.showModal());

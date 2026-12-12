@@ -209,7 +209,7 @@ function extrusion(plan: FamilyPlan, depth: number, bevel: number, offset=0): TH
   geometry.rotateX(-Math.PI / 2); return geometry;
 }
 
-export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition): THREE.Group {
+export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition, fit?:(group:THREE.Group,plan:FamilyPlan,parts:FamilyPart[])=>void): THREE.Group {
   const plan = getFamilyPlan(input), group = new THREE.Group(), materials = getArtMaterials(),key=`${plan.variant}/${plan.floors}`;
   group.name = `B3 / ${plan.variant}`; group.userData.variant = plan.variant; group.userData.plan = plan;
   if (!geometryCache.has(key)) geometryCache.set(key, {
@@ -223,6 +223,7 @@ export function createFamilyBuilding(input: FamilyVariant|FamilyDefinition): THR
   mass('continuous-body', geometries.body, 'cream', 0);
   mass('continuous-plinth', geometries.plinth, 'concrete', 0);
   mass('single-roof-cap', geometries.roof, 'roof', plan.height+.02);
+  if(fit){fit(group,plan,familyParts(plan));return group;}
   const batches = new Map<Finish, THREE.Matrix4[]>(), transform = new THREE.Object3D();
   for (const part of familyParts(plan)) {
     transform.position.set(part.x, part.y, part.z); transform.rotation.set(0, part.rotation, 0);

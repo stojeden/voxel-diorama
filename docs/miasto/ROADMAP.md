@@ -14,11 +14,11 @@ Ujednolicono format buforów głębi, rozdzielono wygaszanie cieni kontaktowych 
 4. Pokaż próbę światła ze wzorca 03: ciepła fasada, chłodniejszy dół, czytelna dal. Użyj rzeczywistego kierunku słońca. Nie zamrażaj artystycznego cienia w teksturze. Bez pełnej przebudowy pogody, tłumu, symulacji czy materiałów całego świata.
 5. Odbiór: lokalny link, prawdziwe kadry A/B z tymi samymi ustawieniami, krótki obrót i zoom, różnica kosztu, co nadal odbiega od wzorca. Zachować powtarzalność, płynność i czytelność z dystansu. **Stop.** Nie rozprowadzać pilota na całe osiedle przed decyzją.
 
-## P2 · Materiały i ślady mieszkańców — w toku
+## P2 · Materiały i ślady mieszkańców — zaakceptowane 12.12.2026
 
 Rozwinąć udane rozwiązania w rodzinach elewacji: beton, remonty, lokalna pasteloza, dachy, balkony i szyby. Detal zależy od adresu, nie od kolejności rysowania. Odbiór: łamaniec, narożnik i niższy blok z obu stron, bez pustych styków, regularnej szachownicy firan i migotania.
 
-## P3 · Zieleń i podłoże
+## P3 · Zieleń i podłoże — w toku
 
 Grupy topól, brzóz, jarzębin, ogrody parterów, trawniki i rosa, wiatr. Odbiór: czytelne przejścia między chodnikiem, podwórkiem i łąką; wolne przejścia i siedzenia; w oddaleniu brak migotania drobnej zieleni.
 

@@ -26,6 +26,7 @@ export interface QuarterSceneLayout {
 }
 type View={p:readonly [number,number,number];t:readonly [number,number,number]};
 export interface QuarterStudyOptions {
+  fittings?: (id:string)=>import('./EstateFacades').Fittings|undefined;
   rearFacade?: {id:string;build:NonNullable<Parameters<typeof createRibbonBuilding>[1]>};
   layout:QuarterSceneLayout;entrances:()=>QuarterEntrance[];
   canPlant:typeof canPlantQuarter;canPlaceTree:typeof canPlaceQuarterTree;
@@ -52,7 +53,8 @@ export function createQuarterStudy(options?:QuarterStudyOptions){
   const group=new THREE.Group();group.name=options?.name??'B3 / pierwszy większy kwartał';
   const architecture=new THREE.Group();architecture.name='Quarter / static architecture';group.add(architecture);
   for(const placement of layout.buildings){
-    const building=placement.kind==='ribbon'?createRibbonBuilding(placement.variant,options?.rearFacade?.id===placement.id?options.rearFacade.build:undefined):createFamilyBuilding(placement.variant);
+    const fit=options?.fittings?.(placement.id);
+    const building=placement.kind==='ribbon'?createRibbonBuilding(placement.variant,options?.rearFacade?.id===placement.id?options.rearFacade.build:undefined,fit):createFamilyBuilding(placement.variant,fit);
     building.name=placement.id;building.position.set(placement.x,0,placement.z);building.rotation.y=placement.rotation;architecture.add(building);
     if(options&&options.withSigns!==false){const plan=placement.kind==='ribbon'?getRibbonPlan(placement.variant):getFamilyPlan(placement.variant);building.add(createBuildingAddresses(Number(placement.id),plan.entrances));}
   }

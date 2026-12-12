@@ -17,6 +17,7 @@ export function createSunnyQuarterStudy(withSigns=true,pilot?:FilmPilot){
   const industrial=createSunnyIndustrial();
   const completion=createSunnyCompletion(withSigns),landscape=createSunnyLandscape();
   const quarter=createQuarterStudy({
+    fittings:pilot?.fittings,
     rearFacade:pilot?{id:'27',build:pilot.facade}:undefined,
     name:'Osiedle Słoneczne / kompletna kompozycja U4',layout:{...SUNNY_QUARTER,crossings:[...SUNNY_QUARTER.crossings,...SUNNY_SERVICE_CROSSINGS,...SUNNY_INDUSTRIAL_CROSSINGS,{x:220,z:255,width:2.4,length:8,rotation:0},{x:454,z:136.1,width:2,length:5.5,rotation:Math.PI/2}]},
     entrances:getSunnyQuarterEntrances,canPlant:canPlantSunnyComplete,canPlaceTree:canPlaceSunnyCompleteTree,withSigns,groundHeight:sunnyLandscapeHeight,extraPavingPatches:[...sunnyServicePaving(),...sunnyHubPaving(),...sunnyIndustrialPaving(),...sunnyCompletionPaving()],

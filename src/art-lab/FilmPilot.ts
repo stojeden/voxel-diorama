@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import {createEstateFacades} from './EstateFacades';
 import {createGreenery, type GreeneryOptions} from './Greenery';
 import type {RibbonPlan} from './RibbonBuilding';
 
 // A single directional sample shared by masonry, glazing, leaves and turf.
 export const pilotTrees=[{x:49.8,z:58.8,h:10.8,r:1.55},{x:68,z:71,h:5.8,r:1.6}];
 
-export function createFilmPilot(){
+export function createFilmPilot(extend=false){
   const sun={value:new THREE.Vector4()};
   function light(material:THREE.MeshStandardMaterial,lawn=false,pane=false){
     material.customProgramCacheKey=()=>lawn?'film-lawn':pane?'film-glass':'film-local';
@@ -82,7 +83,7 @@ export function createFilmPilot(){
       }
     });
   }
-  return {dressYard,facade:(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light),
+  return {fittings:extend?createEstateFacades(sun):undefined,dressYard,facade:(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light),
     update(direction:THREE.Vector3,direct:number){
       sun.value.set(direction.x,direction.y,direction.z,THREE.MathUtils.clamp(direct,0,1));
     }};

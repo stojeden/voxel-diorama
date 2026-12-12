@@ -1,14 +1,17 @@
 # Miasto — start kolejnego wątku
 
-12 grudnia 2026 · Osiedle Słoneczne · lokalny punkt kontrolny `b440426`.
-**Wizualne P0 zamknięte. Następne: wyłącznie wizualne P1, pilot Filmowego Miasta.**
+12 grudnia 2026 · Osiedle Słoneczne · lokalny punkt kontrolny `f6a370b`.
+**Wizualne P2 zaakceptowane 12.12.2026. Następne jest P3, zieleń i podłoże.**
 To nie jest wydanie produkcyjne. Piotr zatwierdza każdy etap osobno po obejrzeniu działającej sceny.
 
 ## Prompt do wklejenia
 
-> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. Realizuj tylko wizualne P2 z ROADMAP.md w sunny-quarter. Pokaż mi działający fragment w jednej karcie oraz porównanie przed/po. Po P2 zatrzymaj się do mojej oceny. Bez merge, push i deployu.
+> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. Realizuj tylko wizualne P3 z ROADMAP.md w sunny-quarter. Pokaż mi działający fragment w jednej karcie oraz porównanie przed/po. Po P3 zatrzymaj się do mojej oceny. Bez merge, push i deployu.
 
 Zaakceptowany pilot `pilot=1` obejmuje tylną elewację bloku 27 i fragment podwórka. Bez parametru pozostaje P0.
+
+P2 zaakceptowane. [Otwórz blok 6](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&freeze=1&pilot=2&facade=5). W tej samej karcie po kliknięciu sceny klawisze 1 i 2 pokazują blok 21, 3 i 4 blok 11, 5 i 6 blok 6. Pierwsze ujęcie każdej pary jest od strony wejść. Skróty działają tylko z parametrem `facade`. Do A/B zmień `pilot=2` na `pilot=1`. Zmiany dotyczą tych trzech adresów i zachowują próbkę P1 na 27.
+
 
 ## Jak wejść w projekt
 
