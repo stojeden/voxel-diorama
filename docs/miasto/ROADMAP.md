@@ -22,13 +22,15 @@ Rozwinąć udane rozwiązania w rodzinach elewacji: beton, remonty, lokalna past
 
 Grupy topól, brzóz, jarzębin, ogrody parterów, trawniki i rosa, wiatr. Odbiór: czytelne przejścia między chodnikiem, podwórkiem i łąką; wolne przejścia i siedzenia; w oddaleniu brak migotania drobnej zieleni.
 
-## P4 · Światło filmowe w cyklu dobowym — do oceny
+## P4 · Światło filmowe w cyklu dobowym — punkt kontrolny ac2a0f1
 
 Skalibrować światło bezpośrednie i odbite, ekspozycję, refleksy, cienie chmur, latarnie i mgłę. Odbiór: świt, poranek, południe, złota godzina i noc w jednym kadrze oraz ciągłe przejście. Zachować detal w jasnym tynku i cieniu.
 
-## P5 · Zjawiska
+## P5 · Zjawiska i powidok miasta — zaakceptowane 12.12.2026
 
 Deszcz, stopniowe wysychanie, tęcza zależna od kąta widzenia, śnieg, zaćmienie z jasnym horyzontem i czytelnym podwórkiem. Odbiór: przed, w trakcie, po; obie wody, ruch kamery, pierwsze uruchomienie i powtórka. Sierpy światła pod drzewami to pomysł, nie warunek.
+
+Przed P6 dopracować jeden kadr na wzór Filmowego Miasta i ocenić go w działającej scenie. Dalsza zabudowa tylko na północy. Południowa łąka zamyka miasto.
 
 ## P6 · Pełne U4
 

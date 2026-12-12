@@ -1,14 +1,22 @@
 # Miasto — start kolejnego wątku
 
-12 grudnia 2026 · Osiedle Słoneczne · ostatni zatwierdzony punkt P3 `9abe9c9`.
-**Wizualne P3 wraz z wysokim parterem zaakceptowane 12.12.2026. P4 pokazane, po pozytywnej ocenie światła Piotr poprosił o piwnice w pozostałych blokach i zakończenie sesji.**
+12 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
+**Piotr zaakceptował wizualne P5 wraz z powidokiem miasta 12 grudnia 2026.**
 To nie jest wydanie produkcyjne. Piotr zatwierdza każdy etap osobno po obejrzeniu działającej sceny.
+
+Kontrola P5 obejmowała 586 zaliczonych testów w 70 plikach, kontrolę typów i kadry w Chrome. W krótkiej próbie 960 × 600, DPR 1, High, deszcz, p95 wyniósł 17,2 ms.
 
 ## Prompt do wklejenia
 
-> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. Wróć do odbioru P4 z piwnicami. Po potwierdzeniu przez Piotra przejdź do P5 z ROADMAP.md w sunny-quarter. Pokaż mi działający fragment w jednej karcie oraz porównanie przed/po. Po P5 zatrzymaj się do mojej oceny. Bez merge, push i deployu.
+> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. P5 zakończone. Przed rozprowadzeniem stylu na pełne U4 dopracuj jeden kadr w stronę wzorca 03. Pokaż go Piotrowi do oceny. Jedna działająca instancja. Bez merge, push i deployu.
 
-[Koniec sesji · widok przy 18](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=4&streetview=7). W P3 i P4 wszystkie 27 bloków ma wysoki parter i okienka piwniczne. W trybie streetview klawisze 7, 8, 9 pokazują kolejno 18, 17 i 26. Usługi bez zmian. Po rozszerzeniu przeszło 371 testów Art Lab i kontrola typów. Pomiary światła poniżej pochodzą sprzed dodania pozostałych 23 piwnic. P5 jeszcze nie rozpoczęto.
+[P5 · powidok miasta za torami](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=golden&weather=clear&pilot=5&scene=9) · zaakceptowane. Piotr określił układ miasta. Osiedle zamyka miasto od południa. Za południową łąką nie stawiać dzielnic. Miasto będzie rosło na północ, dzielnica po dzielnicy. Po kliknięciu sceny 7 i 8 pokazują wyjazdy Słonecznej, 9 widok na północ, 4 otwartą łąkę. CityBeyond i RailVerge to wizualna zapowiedź, bez adresów, nawigacji i zmian rozkładów. Usunąć odpowiednie fragmenty przy budowie realnych dzielnic. Cel orbity ograniczono do obszaru U4. Kamera może nadal orbitować za obrysem osiedla.
+
+Po uwagach Piotra o pionowych pasach deszczu i efekcie naklejonego zaćmienia poprawiono P5. Sprawdź klawisz 1, oddalenie za granicę osiedla i powrót, następnie 5 i Zaćmienie. EstateHorizon to dekoracyjne przedłużenie łąki i kępy drzew poza mapą, bez zmian nawigacji. W P5 zaćmienie wycina światło tarczy w warstwie słonecznej, rozproszenie i chmury pozostawia na niebie. P6 jeszcze nie rozpoczęto.
+
+[P5 · deszcz przy 27](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=5&scene=2). Po kliknięciu sceny klawisze 1–6 wybierają podwórko, ulicę, jezioro, staw, widok w stronę zaćmienia i ogródki. W menu wybierz Pogodnie po ulewie i po około 8 sekundach obejrzyj oba zbiorniki. W ujęciach 3 i 4 strefa wilgoci jest zakotwiczona nad wybraną wodą dla powtarzalności, nadal potrzebuje światła, odpowiedniego kąta i wilgoci po deszczu. Inne ujęcia zwalniają blokadę. Śnieg narasta stopniowo. Klawisz 5 i przycisk Zaćmienie uruchamiają widok tarczy i 96 sekund przebiegu, klawisz 1 pozwala obejrzeć podwórko w tym samym czasie. Przycisk Zakończ przywraca wybraną porę. Do A/B z P4 używaj tego samego parametru grove=1 w obu wersjach. W trybie review=1 pozostają dotychczasowe przyciski laboratorium.
+
+[P4 · widok przy 18](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=4&streetview=7). W P3 i P4 wszystkie 27 bloków ma wysoki parter i okienka piwniczne. W trybie streetview klawisze 7, 8, 9 pokazują kolejno 18, 17 i 26. Usługi bez zmian. Po rozszerzeniu przeszło 371 testów Art Lab i kontrola typów. Pomiary światła poniżej pochodzą sprzed dodania pozostałych 23 piwnic. Powyższy opis dotyczy etapu P4.
 
 [P4 · złota godzina na podwórku](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=golden&weather=clear&pilot=4&grove=1). W menu „Pora dnia” dostępne jest pięć ujęć czasowych oraz „Pełna doba” od świtu, 90 sekund czasu symulacji na dobę. Wybór pojedynczej pory przywraca zwykłe tempo. Klawisze 1–6 zmieniają kadr jak w P3. Do porównań z nieruchomą kamerą użyj `freeze=1` i zmieniaj `pilot=3` / `pilot=4`. Bez rozprowadzania detalu na pozostałe bloki.
 

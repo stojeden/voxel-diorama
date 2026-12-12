@@ -11,7 +11,7 @@ export function daylightWeights(x:number,y:number,cover:number,eclipse:number){
 
 // Use the existing Sky noise and sun direction. A shallow projection gives
 // separate ranks of cloud at the horizon without the singularity at y=0.
-const summerSky=`
+const summerSky=(phenomena:boolean)=>`
   float air=clamp(direction.y,0.,1.);
   float dayMix=filmAir.x, dusk=filmAir.y, morning=filmAir.z;
   float facing=max(0.,dot(direction,vSunDirection));
@@ -28,29 +28,62 @@ const summerSky=`
   vec3 crest=mix(vec3(.095,.12,.19),vec3(1.65,1.69,1.75),dayMix);
   crest+=vec3(1.45,.17,-.55)*(dusk+morning);
   airLight=mix(airLight,mix(shade,crest,silver),veil*.89);
-  float keepSun=smoothstep(.987,1.,facing);
+  // The scene already draws the eclipse disc and corona. Retain the Sky
+  // shader's irradiance and umbra without blowing out a second, wider disc.
+  ${phenomena?`
+  airLight=airLight*eclipseSkyFlux+eclipseSky*eclipseDarkness;
+  // Angular distance keeps the scattered light centred even off axis.
+  float radius=length(direction-vSunDirection);
+  float glow=exp(-radius*15.)+.22*exp(-radius*4.);
+  vec3 scatter=mix(vec3(1.,.68,.37),vec3(.48,.65,1.),eclipseDarkness);
+  float core=(1.-smoothstep(.0145,.0175,radius))*eclipseTotality;
+  airLight+=scatter*glow*(.25+.49*eclipseTotality)*(1.-.6*veil);
+  airLight*=1.-.985*core;
+  airLight+=eclipseDarkness*(vec3(.035,.061,.118)+vec3(.14,.125,.11)*exp(-air*9.))
+    *(.24+veil*(.45+silver)+.3*mass)*(1.-.69*core);
+  float keepSun=showSunDisc*(1.-smoothstep(.015,.017,radius));
+  `:'float keepSun=smoothstep(.987,1.,facing);'}
   texColor=mix(texColor,airLight,filmAir.w*(1.-keepSun));
+  ${phenomena?`
+  // Let the cloud base recede into moist air. Never sample a clamped
+  // elevation down the lower hemisphere (it extrudes a vertical curtain).
+  float slope=smoothstep(-.008,.245,direction.y);
+  float opening=pow(facing,6.);
+  float billow=smoothstep(.32,.85,mass);
+  vec3 lightBank=vec3(.53,.64,.76)+opening*vec3(.49,.32,.16);
+  vec3 deepBank=vec3(.092,.135,.211)+silver*vec3(.12,.14,.16);
+  vec3 bank=mix(lightBank,deepBank,billow);
+  bank*=.045+.955*dayMix;
+  bank=mix(estateHazeColor*(1.+.22*opening*dayMix),bank,slope);
+  texColor=mix(texColor,bank,filmStorm.x);
+  texColor+=filmStorm.y*vec3(.61,.30,.15)*exp(-abs(direction.y)*21.)*(.54+.8*mass);
+  texColor=mix(estateHazeColor,texColor,smoothstep(-.048,.013,direction.y));
+  `:''}
+
 `;
 
 const cool=new THREE.Color(0x9ac4ff),bounce=new THREE.Color(0x947557);
 const mist=new THREE.Color(0x9dbed7),blueHour=new THREE.Color(0x345385);
 const amber=new THREE.Color(0xffc270);
 
-export function createFilmDay(scene:THREE.Scene,sky:Sky,fog:THREE.FogExp2,drift:THREE.Vector2){
+export function createFilmDay(scene:THREE.Scene,sky:Sky,fog:THREE.FogExp2,drift:THREE.Vector2,phenomena=false){
   // The study's temporary preview lights are removed after the cycle mounts.
   const hemi=scene.children.filter(o=>o instanceof THREE.HemisphereLight).pop()!;
   const ambient=scene.children.find(o=>o instanceof THREE.AmbientLight)!;
   const air=new THREE.Vector4();
+  const storm=new THREE.Vector2();
   const mat=sky.material;
+  mat.uniforms.filmStorm={value:storm};
   mat.uniforms.filmAir={value:air};mat.uniforms.filmDrift={value:drift};
   // Replace stock clear clouds only while the estate layer supplies them.
   const stockCover=mat.uniforms.cloudCoverage.value;
-  mat.fragmentShader='uniform vec4 filmAir; uniform vec2 filmDrift;\n'+mat.fragmentShader
-    .replace('texColor = mix(texColor, estateHazeColor',summerSky+'texColor = mix(texColor, estateHazeColor');
+  mat.fragmentShader='uniform vec2 filmStorm; uniform vec4 filmAir; uniform vec2 filmDrift;\n'+mat.fragmentShader
+    .replace('texColor = mix(texColor, estateHazeColor',summerSky(phenomena)+'texColor = mix(texColor, estateHazeColor');
   return (sun:THREE.DirectionalLight,dir:THREE.Vector3,cover:number,eclipse:number,night:number,time:number,distance:number)=>{
     const {clear,evening,dawn,day}=daylightWeights(dir.x,dir.y,cover,eclipse);
-    air.set(day,evening,dawn,clear);
-    mat.uniforms.cloudCoverage.value=stockCover*(1-clear);
+    air.set(day,evening,dawn,phenomena?1-smoothstep(cover,.16,.9):clear);
+    if(phenomena)storm.set(smoothstep(cover,.34,.92)*(1-eclipse),smoothstep(eclipse,.62,1));
+    mat.uniforms.cloudCoverage.value=phenomena?0:stockCover*(1-clear);
     drift.set(time*.006,time*.002);
     // DayNightCycle resets the physical intensities and colours every frame.
     sun.intensity*=1+.36*clear+3.45*evening+.68*dawn+1.15*clear*day*(1-smoothstep(dir.y,.35,.72));
@@ -63,7 +96,15 @@ export function createFilmDay(scene:THREE.Scene,sky:Sky,fog:THREE.FogExp2,drift:
     scene.environmentIntensity*=1-.42*clear;
     fog.color.lerp(mist,clear*.91).lerp(blueHour,night*clear);
     fog.density+=clear*(.00058+.00112*dawn+.00021*evening)*Math.min(1,110/Math.max(1,distance));
-    return 1-.05*clear+.27*night*clear;
+    if(phenomena){
+      ambient.intensity+=.48*storm.y;
+      ambient.color.lerp(cool,storm.y*.85);
+      fog.color.lerp(mist,.84*storm.x*day).lerp(blueHour,.71*storm.y);
+      fog.density*=1-.23*storm.x;
+      hemi.color.lerp(cool,storm.x*.65);
+      ambient.intensity*=1-.22*storm.x;
+    }
+    return 1+.61*storm.y-.05*clear+.27*night*clear;
   };
 }
 

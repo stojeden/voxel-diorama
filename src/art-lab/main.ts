@@ -24,6 +24,7 @@ import { createPavilionStudy } from './PavilionStudy';
 import { createMeadowStudy } from './MeadowStudy';
 import { createRibbonStudy } from './RibbonStudy';
 import { createQuarterStudy } from './QuarterStudy';
+import {weatherViews} from './EstateWeather';
 import {createFilmPilot} from './FilmPilot';
 import { createSunnyQuarterStudy } from './SunnyQuarterStudy';
 import {createSunnyJourney} from './SunnyJourney';
@@ -406,9 +407,10 @@ pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy(isBlock21):null;
 const stage=params.get('pilot');
-const planted=stage==='3'||stage==='4';
+const phenomena=stage==='5';
+const planted=stage==='3'||stage==='4'||phenomena;
 const pilot=isSunnyQuarter&&(stage==='1'||stage==='2'||planted)
-  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'):undefined;
+  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'||phenomena):undefined;
 quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot):isQuarter?createQuarterStudy():null;
 actors=isActors?createActorsStudy():null;
 if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
@@ -433,7 +435,7 @@ else if(ribbon)world.add(ribbon.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
-const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot):null;
+const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot,phenomena):null;
 const sunnyQuarter=isSunnyQuarter?quarter as ReturnType<typeof createSunnyQuarterStudy>:null;
 const journey=sunnyQuarter&&!(isSunnyReview&&params.get('fastClock')==='1')
   ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract()):null;
@@ -464,6 +466,23 @@ if(sunnyEnvironment){
       }
     });
   addSelect('Pogoda',[['auto','Automatyczna'],['clear','Pogodnie'],['cloudy','Pochmurno'],['rain','Deszcz'],['snow','Śnieg'],['fog','Mgła']],initialEnvironment.weatherSetting,v=>sunnyEnvironment.setWeather(v as WeatherSetting));
+  if(phenomena&&!isSunnyReview){
+    const button=document.createElement('button');
+    button.id='solar-event';button.textContent='Zaćmienie';
+    button.addEventListener('click',()=>{
+      const event=sunnyEnvironment.getState().eclipse;
+      if(event.running||(event.progress>0&&event.progress<1)){
+        sunnyEnvironment.setMoment(sunnyEnvironment.getState().moment);
+        button.setAttribute('aria-pressed','false');
+      }else{
+        sunnyEnvironment.setPaused(false);
+        sunnyEnvironment.startEclipse();
+        button.setAttribute('aria-pressed','true');
+      }
+      button.blur();
+    });
+    tools.appendChild(button);
+  }
   if(isSunnyReview){
   addSelect('Pora roku',[['summer','Lato'],['winter','Zima']],initialEnvironment.season,v=>sunnyEnvironment.setSeason(v as 'summer'|'winter'));
   const eclipseButton=document.createElement('button');eclipseButton.textContent='Zaćmienie';eclipseButton.addEventListener('click',()=>sunnyEnvironment.startEclipse());tools.appendChild(eclipseButton);
@@ -648,10 +667,11 @@ if(isSunnyQuarter&&params.get('view')==='stops'){
   controls.target.set(208,1.3,255);camera.position.set(232,9.5,248);controls.update();destination=null;
 }
 // Opt-in review shortcuts. An ordinary visit keeps the initial U4 camera.
-if(isSunnyQuarter&&(params.has('streetview')||params.has('facade')||params.has('grove'))){
+if(isSunnyQuarter&&(phenomena||params.has('streetview')||params.has('facade')||params.has('grove'))){
   const grove=params.has('grove');
   const street=params.has('streetview');
-  const views=street?[
+  const weatherTour=phenomena&&!grove&&!street&&!params.has('facade');
+  const views=weatherTour?weatherViews():street?[
     [[157,2.1,209],[146,2.45,198]], [[149,2.8,177],[139,2.5,189]],
     [[46,2.4,41],[63,2.25,32]], [[14,2.8,-4],[20,2.35,-14]],
     [[85,2.1,127],[94,2.5,113]], [[163,15,225],[145,7.5,198.5]],
@@ -666,16 +686,22 @@ if(isSunnyQuarter&&(params.has('streetview')||params.has('facade')||params.has('
     [[53,55,149],[91,17,114]], [[144,32,58],[91,17,113]],
     [[163,15,225],[145,7.5,198.5]], [[156,14,163],[145,7.5,193.5]],
   ];
+  const orbitLimit=controls.maxPolarAngle;
   const inspect=(index:number)=>{
     const pose=views[index-1];
     if(!pose)return;
+    if(weatherTour){
+      controls.maxPolarAngle=index===5?Math.PI*.499:orbitLimit;
+      sunnyEnvironment?.setWaterView(index);
+    }
     destination=null;
     // Flush residual orbit deltas before changing the target, even mid-drag.
     const damping=controls.enableDamping;
     controls.enableDamping=false;controls.update();controls.enableDamping=damping;
     camera.position.fromArray(pose[0]);controls.target.fromArray(pose[1]);controls.update();samples.reset();
   };
-  inspect(Number(params.get(street?'streetview':grove?'grove':'facade')));
+  if(weatherTour)inspect(Number(params.get('scene')||1));
+  else inspect(Number(params.get(street?'streetview':grove?'grove':'facade')));
   window.addEventListener('keydown',event=>{
     if(event.target===document.body&&!event.altKey&&!event.ctrlKey&&!event.metaKey)inspect(Number(event.key));
   });
@@ -692,12 +718,24 @@ const render=()=>{
   if(destination){const a=1-Math.exp(-dt*7),p=fitPosition(destination.p,destination.t);camera.position.lerp(p,a);controls.target.lerp(destination.t,a);if(camera.position.distanceTo(p)<.02)destination=null;}
   const worldTime=sunnyEnvironment?.getElapsed()??elapsed;
   controls.update();greenery?.update(elapsed);quarter?.update(worldTime);courtyard?.update(elapsed);scaleStudy?.update(elapsed);services?.update(elapsed);supermarket?.update(elapsed);transit?.update(elapsed);rail?.update(elapsed);school?.update(elapsed);tower?.update(elapsed);heating?.update(elapsed);nightShop?.update(elapsed);pavilion?.update(elapsed);meadow?.update(elapsed);
+  if(phenomena&&isSunnyQuarter){
+    const b=SUNNY_QUARTER.bounds,t=controls.target;
+    const dx=THREE.MathUtils.clamp(t.x,b.minX,b.maxX)-t.x;
+    const dz=THREE.MathUtils.clamp(t.z,b.minZ,b.maxZ)-t.z;
+    t.x+=dx;t.z+=dz;camera.position.x+=dx;camera.position.z+=dz;
+  }
   actors?.update(elapsed);
   if(isSunnyQuarter){const near=quarterNearPlane(camera.position.distanceTo(controls.target));if(Math.abs(near-camera.near)>.005){camera.near=near;camera.updateProjectionMatrix();}}
   sunnyEnvironment?.update(dt,controls.target);
   if(journey&&sunnyEnvironment)journey.update(sunnyEnvironment.getClockSeconds());
   renderer.info.reset();if(sunnyEnvironment)sunnyEnvironment.render(dt);else composer!.render();debug.frames++;
-  if(sunnyEnvironment&&(debug.frames===1||debug.frames%30===0)){const state=sunnyEnvironment.getState(),minutes=Math.floor(state.hour*60),clock=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;document.getElementById('environment-status')!.textContent=clock;document.body.toggleAttribute('data-art-night',state.night>.6);}
+  if(sunnyEnvironment&&(debug.frames===1||debug.frames%30===0)){const state=sunnyEnvironment.getState(),minutes=Math.floor(state.hour*60),clock=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;document.getElementById('environment-status')!.textContent=clock;
+    const eventButton=document.getElementById('solar-event');
+    if(eventButton){
+      const active=state.eclipse.running||(state.eclipse.progress>0&&state.eclipse.progress<1);
+      eventButton.setAttribute('aria-pressed',String(active));eventButton.textContent=active?'Zakończ':'Zaćmienie';
+    }
+    document.body.toggleAttribute('data-art-night',state.night>.6);}
   if(!destination&&document.visibilityState==='visible')samples.add(interval,performance.now()-now);
   else samples.reset();
   if(isScale&&debug.frames%20===0){

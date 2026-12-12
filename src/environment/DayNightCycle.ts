@@ -1466,6 +1466,8 @@ export class DayNightCycle {
     return this.eclipseVisual.getBloomObjects();
   }
 
+  setDiffuseCorona(){this.eclipseVisual.setDiffuseCorona();}
+
   getOcclusionExclusions(): THREE.Object3D[] {
     return this.eclipseVisual.getOcclusionExclusions();
   }

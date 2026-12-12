@@ -75,6 +75,9 @@
       }
       body[data-art-sunny-clean] #environment-tools label{margin:0;flex-direction:column;align-items:flex-start;gap:3px;font-size:11px;}
       body[data-art-sunny-clean] #environment-tools select{min-height:34px;max-width:130px;}
+      #solar-event{background:#e8e4d7;color:#24362f;min-height:34px;margin-top:14px;padding:7px;}
+      #solar-event[aria-pressed=true]{background:#ffd794;}
+      @media(max-width:420px){body[data-art-sunny-clean] #environment-tools:has(#solar-event){flex-wrap:wrap;justify-content:center;}}
       body[data-art-sunny-clean] #environment-status{margin:12px 0 0;}
     </style>
   </head>

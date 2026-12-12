@@ -559,6 +559,12 @@ ${MOON_CENTER_CHUNK}
     // ends on the same circle and the corona has no silhouette.
     float rayReach = mix(${glslFloat(CORONA_RAY_REACH_MIN)}, ${glslFloat(CORONA_RAY_REACH_MAX)},
       pow(coarseRays, ${glslFloat(CORONA_RAY_REACH_SHAPE)}));
+    #ifdef DIFFUSE_CORONA
+      // The broad scattered component is supplied by the estate's sky.
+      coarseRays = .52 + .18*sin(2.*angle+.36) + .08*sin(5.*angle+.72);
+      rayReach = .89 + .12*cos(2.*angle+.25) + .06*sin(5.*angle);
+      rayGain *= .44;
+    #endif
     float kCorona = pow(r, ${glslFloat(CORONA_K_EXPONENT)}) * rayGain;
     float fCorona = ${glslFloat(CORONA_F_FRACTION)}
       * pow(r / rayReach, ${glslFloat(CORONA_F_EXPONENT)})
@@ -621,6 +627,12 @@ ${MOON_CENTER_CHUNK}
     // alpha to 0.16, which under NormalBlending was how the cloudy sky got to show through
     // the disc; additive blending never took the sky away, so keeping that factor would
     // have dimmed the sun twice for one cloud.
+    #ifdef DIFFUSE_CORONA
+      // Only occult the emitted light. The sky already contains the
+      // scattered component and near clouds that must remain in front.
+      float limbWidth = max(fwidth(moonDistance)*.58,.00001);
+      color *= smoothstep(MOON_RADIUS-limbWidth,MOON_RADIUS+limbWidth,moonDistance);
+    #endif
     color *= uTransmittance;
     // Below this nothing the encoder can represent changes, even against the darkest sky
     // this scene reaches: it is a fifth of the radiance that first rounds up to code 1.
@@ -846,6 +858,13 @@ export class EclipseVisual {
     this.moonMesh.frustumCulled = false;
     scene.add(this.anchor);
     this.groundEffects = new EclipseGroundEffects(scene);
+  }
+
+  setDiffuseCorona(){
+    this.solarMaterial.defines.DIFFUSE_CORONA=1;
+    this.solarMaterial.needsUpdate=true;
+    this.moonMesh.visible=false;
+    this.anchor.scale.setScalar(.78);
   }
 
   setQuality(level: QualityLevel): void {

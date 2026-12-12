@@ -1,3 +1,4 @@
+import {estateHorizon} from './EstateHorizon';
 import {createFilmDay} from './FilmDay';
 import * as THREE from 'three';
 import {Sky} from 'three/addons/objects/Sky.js';
@@ -30,7 +31,7 @@ import {DAY_SECONDS} from '../world/WorldLayout';
 export type {SunnyMoment} from './SunnyEnvironmentPreset';
 
 /** Adapter, not a second simulation. All controllers are the original product controllers. */
-export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3,pilot?:import('./FilmPilot').FilmPilot){
+export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3,pilot?:import('./FilmPilot').FilmPilot,phenomena=false){
   const landmarks=createSunnyWorldLandmarks(root),b=landmarks.bounds;
   const seed=normalizeSeed(new URLSearchParams(location.search).get('seed'));
   const random=createWorldRandom(seed),windUniforms={uTime:{value:0},uWind:{value:0},uWindDir:{value:new THREE.Vector2(1,0)}};
@@ -39,15 +40,22 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   scene.background=null;scene.fog=fog;
   renderer.toneMapping=THREE.NoToneMapping;
   const lights=createSunnyEnvironmentLighting(root,pilot?.cinematic);root.add(lights.group);
-  const surfaces=bindSunnyEnvironmentSurfaces(root);
+  const surfaces=bindSunnyEnvironmentSurfaces(root,phenomena?pilot?.grove?.grass.turf.value:undefined);
   const nightShop=root.getObjectByName('B3 / ĆMA do osadzenia');
   const shopLight=nightShop?.userData.nightLight as THREE.PointLight|undefined;
   const shopLamp=nightShop?.userData.lampMaterial as THREE.MeshStandardMaterial|undefined;
   const shopSign=nightShop?.getObjectByName('ĆMA / wordmark') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>|undefined;
   const weather=new Weather(scene,windUniforms,random.stream('weather'),random.stream('storm'),{
     centerX:(b.minX+b.maxX)/2,centerZ:(b.minZ+b.maxZ)/2,halfX:(b.maxX-b.minX)/2,halfZ:(b.maxZ-b.minZ)/2,
-    precipitationTop:82,cloudMinY:86,cloudMaxY:108,
+    precipitationHalfWidth:phenomena?40:undefined,precipitationTop:phenomena?49:82,cloudMinY:86,cloudMaxY:108,
   });
+  const lawn=root.getObjectByName('Quarter / continuous ground');
+  const road=root.getObjectByName('Quarter / disjoint paving')?.children.find(o=>o instanceof THREE.Mesh&&o.material.color.getHex()===0x777e78);
+  const horizon=phenomena&&lawn instanceof THREE.Mesh?estateHorizon(lawn.material,road instanceof THREE.Mesh?road.material:undefined):null;
+  if(horizon){
+    scene.add(horizon.mesh);
+    weather.setCloudMeshVisible(false);
+  }
   let weatherFogDensity=fog.density;
   const advanceWeather=(delta:number)=>{weather.update(delta,delta);weatherFogDensity=fog.density;};
   const dayNight=new DayNightCycle(scene,renderer,lights.hooks,random.stream('day-night-stars'),random.stream('shooting-stars'));
@@ -62,7 +70,8 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
     sky.material.fragmentShader='uniform float estateHaze;\nuniform vec3 estateHazeColor;\n'+sky.material.fragmentShader.replace(skyOutput,
       'texColor = mix(texColor, estateHazeColor, estateHaze * (1.0 - smoothstep(0.07, 0.48, direction.y)));\n'+skyOutput);
   }
-  const film=pilot?.cinematic&&sky?createFilmDay(scene,sky,fog,pilot.drift.value):null;
+  const film=pilot?.cinematic&&sky?createFilmDay(scene,sky,fog,pilot.drift.value,phenomena):null;
+  if(phenomena)dayNight.setDiffuseCorona();
   let keyLight:THREE.DirectionalLight;
   dayNight.camera=camera;
   dayNight.setShadowAdapter(light=>{
@@ -102,7 +111,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   // (DEPTH24_STENCIL8). Otherwise Chrome rejects a 32F -> 24 depth blit.
   const composer=new EffectComposer(renderer,{frameBufferType:THREE.HalfFloatType,multisampling:4,stencilBuffer:true});
   composer.addPass(new RenderPass(scene,camera));
-  const excluded=[...weather.getOcclusionExclusions(),...dayNight.getOcclusionExclusions(),smoke.object];
+  const excluded=[...weather.getOcclusionExclusions(),...dayNight.getOcclusionExclusions(),...(horizon?[horizon.mesh]:[]),smoke.object];
   const visibility:boolean[]=[];
   const hide=new LambdaPass(()=>{excluded.forEach((o,i)=>{visibility[i]=o.visible;o.visible=false;});});
   const normal=new NormalPass(scene,camera,{resolutionScale:.5});
@@ -118,11 +127,13 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   const grade=new CinematicGradeEffect();
   const final=new EffectPass(camera,new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC}),grade,new SMAAEffect({preset:SMAAPreset.HIGH}));final.dithering=true;composer.addPass(final);
   let rainbow:RainbowAtmosphere|null=null,rainbowPass:EffectPass|null=null,rainbowLoading:Promise<void>|null=null,rainbowError:string|null=null,disposed=false,warmFrames=0;
+  let waterView:number|null=null;
   const ensureRainbow=()=>rainbowLoading??=import('../environment/RainbowAtmosphere').then(({RainbowAtmosphere})=>{
     if(disposed)return;
     rainbow=new RainbowAtmosphere(random.stream('rainbow-source'),{minX:b.minX,maxX:b.maxX,zones:landmarks.waters.map(w=>({id:w.id,x:w.x,z:w.z,baseY:w.surfaceY,jitterX:w.rx*.6,jitterZ:w.rz*.6}))});
     // Estate fog handles background attenuation across the whole meadow.
     rainbow.setLocalAttenuation(false);
+    if(waterView!==null)rainbow.debugSetSource(waterView);
     rainbow.setQuality(level);rainbowPass=new EffectPass(camera,rainbow.effect);rainbowPass.enabled=false;composer.addPass(rainbowPass,rainbowSlot);warmFrames=2;
   }).catch(error=>{rainbowError=String(error);console.error('Sunny rainbow loading failed',error);});
   const frame=createFrameContext(),sunDirection=new THREE.Vector3(),sunColor=new THREE.Color();
@@ -154,9 +165,14 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   }
   if(preset.eclipseProgress!==null){checkpointEclipse=true;eclipseState=eclipse.seek(preset.eclipseProgress,false);experience.setTime(eclipseClockAt(declination,preset.eclipseProgress));experience.setClockLocked(true);}
   paused=preset.frozen;experience.setPaused(paused);weather.pinClock(0);advanceWeather(0);
-  const snapshot=()=>({seed,moment,season,paused,elapsed:frame.elapsedSimulation,clock:experience.getState().t01,hour:experience.getState().t01*24,weather:weather.getKind(),weatherSetting:weather.getSetting(),night:lastNight,snowCover:weather.getSnowCover(),wind:{...weather.getWindVector()},eclipse:{phase:eclipseState.phase,progress:eclipseState.progress,coverage:eclipseState.coverage},schedule:schedule.getState(),rainbow:rainbow?.getDebugState()??null,rainbowError,lightCounts:{street:lights.hooks.streetLights.length,bus:lights.hooks.busStopLights.length,station:lights.hooks.stationLights.length,window:lights.hooks.windowLights.length},windows:lights.windowCount});
+  const snapshot=()=>({seed,moment,season,paused,elapsed:frame.elapsedSimulation,clock:experience.getState().t01,hour:experience.getState().t01*24,weather:weather.getKind(),weatherSetting:weather.getSetting(),night:lastNight,rain:weather.getRainIntensity(),wetness:weather.getWetness(),snowCover:weather.getSnowCover(),wind:{...weather.getWindVector()},eclipse:{running:eclipseState.running,phase:eclipseState.phase,progress:eclipseState.progress,coverage:eclipseState.coverage},schedule:schedule.getState(),rainbow:rainbow?.getDebugState()??null,rainbowError,lightCounts:{street:lights.hooks.streetLights.length,bus:lights.hooks.busStopLights.length,station:lights.hooks.stationLights.length,window:lights.hooks.windowLights.length},windows:lights.windowCount});
   return {
     setMoment,setQuality,startEclipse,getState:snapshot,
+    setWaterView(index:number){
+      waterView=index===3?0:index===4?1:null;
+      if(waterView===null)rainbow?.releaseDebugSource();
+      else rainbow?.debugSetSource(waterView);
+    },
     setCycle(enabled:boolean){
       experience.setTimeScale(enabled?(fastReview?DAY_SECONDS:SUNNY_DAY_SECONDS)/90:1);
     },
@@ -176,7 +192,12 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       if(eclipseState.phase==='complete'&&!eclipseState.running&&!checkpointEclipse){experience.setClockLocked(false);if(eclipseOverride){releaseWeather();eclipseOverride=false;}}
       dayNight.setEclipseState({active:eclipseState.running||eclipseState.progress>0&&eclipseState.phase!=='complete',...eclipseState});
       const distance=camera.position.distanceTo(focus);
-      weather.setFocus(focus.x,focus.z);if(!paused)advanceWeather(delta);
+      if(!paused)advanceWeather(delta);
+      if(phenomena){
+        sky?.position.copy(camera.position);
+        const ahead=Math.min(1,20/Math.max(1,distance));
+        weather.setOrbitPrecipitation(camera.position.x+(focus.x-camera.position.x)*ahead,camera.position.y,camera.position.z+(focus.z-camera.position.z)*ahead,distance);
+      }else weather.setFocus(focus.x,focus.z);
       // Preserve local haze, but keep equivalent optical depth when pulling
       // back across the much larger estate. Never rescale last frame's fog.
       fog.density=Math.min(weatherFogDensity,.011)*Math.min(1,110/Math.max(1,distance));
@@ -185,7 +206,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       dayNight.setShadowFocus(focus,95);dayNight.setCameraFocusDistance(distance);
       const light=dayNight.update(state.t01,delta,weather.getCloudCover(),declination,0,weather.getCloudCover());lastNight=light.night;
       fog.color.lerp(overcastFog,.55*haze.value*(1-light.night));
-      lights.update(light.night,focus);surfaces.update(weather.getSnowCover(),frame.elapsedSimulation,weather.getWindVector(),weather.getWetness());
+      lights.update(light.night,focus);surfaces.update(weather.getSnowCover(),frame.elapsedSimulation,weather.getWindVector(),weather.getWetness(),weather.getRainIntensity(),(1-light.night)*(1-light.eclipse));
       if(shopLight)shopLight.intensity=3+light.night*11;
       if(shopLamp)shopLamp.emissiveIntensity=.75+light.night*1.05;
       if(shopSign)shopSign.material.emissiveIntensity=.2+light.night*.7;
@@ -209,6 +230,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
         renderer.toneMappingExposure*=film(keyLight,sunDirection,weather.getCloudCover(),light.eclipse,light.night,frame.elapsedSimulation,distance);
         grade.parameters.golden.value*=.48;
       }
+      horizon?.time.set(frame.elapsedSimulation,light.night,light.golden*(1-weather.getCloudCover()));
       pilot?.grove?.update(frame.elapsedSimulation,wind,weather.getSnowCover(),camera.position,pilot.sun.value);
       sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);
       Object.assign(rainbowFrame,{sunElevation:light.sunElevation,directSun:light.directSun,cloudCover:weather.getCloudCover(),rainIntensity:weather.getRainIntensity(),airborneMoisture:weather.getAirborneMoisture(),wind:wind.strength,realDelta:delta,elapsed:frame.elapsedSimulation});
@@ -223,6 +245,6 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       bloomPass.enabled=profile.bloom&&bloom.intensity>0;
     },
     render(dt:number){composer.render(dt);},
-    dispose(){disposed=true;weather.dispose();dayNight.dispose();birds.dispose();balloon.dispose();smoke.dispose();lights.dispose();surfaces.dispose();pilot?.grove?.dispose();composer.dispose();if(oldSmoke)oldSmoke.visible=true;},
+    dispose(){disposed=true;horizon?.dispose();weather.dispose();dayNight.dispose();birds.dispose();balloon.dispose();smoke.dispose();lights.dispose();surfaces.dispose();pilot?.grove?.dispose();composer.dispose();if(oldSmoke)oldSmoke.visible=true;},
   };
 }

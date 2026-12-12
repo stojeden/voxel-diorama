@@ -24,6 +24,7 @@ export interface WeatherSpatialDomain {
   halfX: number;
   halfZ: number;
   precipitationTop?: number;
+  precipitationHalfWidth?: number;
   cloudMinY?: number;
   cloudMaxY?: number;
   /** Explicit optical-distance calibration; 1 preserves the original fog. */
@@ -346,6 +347,7 @@ export class Weather {
   private activeSnowCount = SNOW_COUNT;
   private activeCloudCount = CLOUD_COUNT;
   private cloudUpdateAccumulator = 0;
+  private precipitationHalfWidth = RAIN_AREA;
   private rainTop = RAIN_TOP;
   private snowTop = SNOW_TOP;
   private cloudHalfX = CLOUD_LAYOUT_HALF_X;
@@ -558,14 +560,22 @@ export class Weather {
    * replacing buffers. The default constructor takes no path through this method,
    * preserving the original checkpoints and random-stream consumption exactly. */
   setSpatialDomain(domain: WeatherSpatialDomain): void {
+    const halfWidth=domain.precipitationHalfWidth??RAIN_AREA;
     const rainTop = domain.precipitationTop ?? RAIN_TOP;
     const cloudMinY = domain.cloudMinY ?? CLOUD_MIN_Y;
     const cloudMaxY = domain.cloudMaxY ?? CLOUD_MAX_Y;
     const fogScale = domain.fogDensityScale ?? 1;
-    if (![domain.centerX,domain.centerZ,domain.halfX,domain.halfZ,rainTop,cloudMinY,cloudMaxY,fogScale].every(Number.isFinite)
-      || domain.halfX <= 0 || domain.halfZ <= 0 || rainTop <= 1
+    if (![domain.centerX,domain.centerZ,domain.halfX,domain.halfZ,rainTop,cloudMinY,cloudMaxY,fogScale,halfWidth].every(Number.isFinite)
+      || halfWidth<=0 || domain.halfX <= 0 || domain.halfZ <= 0 || rainTop <= 1
       || cloudMinY <= 0 || cloudMaxY <= cloudMinY || fogScale <= 0) {
       throw new RangeError('Weather spatial domain requires finite positive extents and ordered cloud heights');
+    }
+    if(halfWidth!==this.precipitationHalfWidth){
+      const ratio=halfWidth/this.precipitationHalfWidth;
+      for(const positions of [this.rainPositions,this.snowPositions]){
+        for(let i=0;i<positions.length;i+=3){positions[i]*=ratio;positions[i+2]*=ratio;}
+      }
+      this.precipitationHalfWidth=halfWidth;
     }
     // Preserve each drop/flake's fractional height when the column grows.
     const rainScale = (rainTop - RAIN_BOTTOM) / (this.rainTop - RAIN_BOTTOM);
@@ -634,6 +644,19 @@ export class Weather {
     this.cloudMesh.count = lastCloud.first + lastCloud.count;
     this.cloudMesh.castShadow = false;
   }
+
+  // A camera outside the map should never see the precipitation volume
+  // parked at its edge. Fade individual streaks before looking over the top.
+  setOrbitPrecipitation(x:number,y:number,z:number,distance:number){
+    const opacity=(1-THREE.MathUtils.smoothstep(y,this.rainTop*.62,this.rainTop))*
+      (1-THREE.MathUtils.smoothstep(distance,120,350));
+    this.rainMesh.position.set(x,0,z);
+    this.snowMesh.position.set(x,0,z);
+    this.rainMaterial.opacity=.45*this.values.rain*opacity;
+    this.snowMaterial.opacity=.9*this.values.snow*opacity;
+  }
+
+  setCloudMeshVisible(visible:boolean){this.cloudMesh.visible=visible;}
 
   /** Transparent atmosphere must not contribute opaque normals to SSAO. */
   getOcclusionExclusions(): THREE.Object3D[] {
@@ -953,9 +976,9 @@ export class Weather {
         this.rainPositions[idx + 1] -= dy;
         this.rainPositions[idx + 2] += slantZ;
         if (this.rainPositions[idx + 1] < RAIN_BOTTOM) {
-          this.rainPositions[idx] = (this.random() - 0.5) * RAIN_AREA * 2;
+          this.rainPositions[idx] = (this.random() - 0.5) * this.precipitationHalfWidth * 2;
           this.rainPositions[idx + 1] = this.rainTop;
-          this.rainPositions[idx + 2] = (this.random() - 0.5) * RAIN_AREA * 2;
+          this.rainPositions[idx + 2] = (this.random() - 0.5) * this.precipitationHalfWidth * 2;
         }
         this.rainPositions[idx + 3] = this.rainPositions[idx] + tailX;
         this.rainPositions[idx + 4] = this.rainPositions[idx + 1] + tailY;
@@ -986,9 +1009,9 @@ export class Weather {
         this.snowPositions[idx + 2] +=
           Math.cos(this.elapsed * 0.6 + this.snowPhases[i]) * 0.4 * presentationDelta + driftZ;
         if (this.snowPositions[idx + 1] < -1) {
-          this.snowPositions[idx] = (this.random() - 0.5) * RAIN_AREA * 2;
+          this.snowPositions[idx] = (this.random() - 0.5) * this.precipitationHalfWidth * 2;
           this.snowPositions[idx + 1] = this.snowTop;
-          this.snowPositions[idx + 2] = (this.random() - 0.5) * RAIN_AREA * 2;
+          this.snowPositions[idx + 2] = (this.random() - 0.5) * this.precipitationHalfWidth * 2;
         }
       }
       (this.snowGeometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;

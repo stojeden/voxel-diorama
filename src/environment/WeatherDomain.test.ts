@@ -72,9 +72,39 @@ describe('Weather metric spatial domain',()=>{
       expect(p.x*Math.cos(a)+p.z*Math.sin(a)).toBeLessThan(0);
     }
   });
+  it('concentrates existing precipitation around the camera without allocating new buffers',()=>{
+    const a=build(domain),b=build({...domain,precipitationHalfWidth:40});
+    expect(a.draws()).toBe(b.draws());
+    for(const key of ['rain','snow'] as const){
+      const local=b[key].geometry.getAttribute('position'),wide=a[key].geometry.getAttribute('position');
+      expect(local.count).toBe(wide.count);
+      expect(local.getX(0)).toBeCloseTo(wide.getX(0)*40/150);
+      expect(local.getZ(0)).toBeCloseTo(wide.getZ(0)*40/150);
+      expect(local.getY(0)).toEqual(wide.getY(0));
+      b.weather.setFocus(32,18);
+      expect(b[key].geometry.getAttribute('position')).toBe(local);
+    }
+    a.weather.dispose();b.weather.dispose();
+  });
+  it('fades rain beyond the roofs and restores it on return, even while paused',()=>{
+    const {weather,rain}=build({...domain,precipitationTop:49});
+    weather.debugSetImmediate('rain');weather.update(0,0);
+    const m=rain.material as THREE.LineBasicMaterial;
+    weather.setOrbitPrecipitation(-130,18,24,80);
+    expect(rain.position.x).toBe(-130);
+    const initial=m.opacity;
+    expect(initial).toBeGreaterThan(0);
+    weather.setOrbitPrecipitation(-130,40,24,80);
+    expect(m.opacity).toBeLessThan(initial);
+    weather.setOrbitPrecipitation(-130,50,24,80);
+    expect(m.opacity).toBe(0);
+    weather.setOrbitPrecipitation(-130,18,24,80);
+    expect(m.opacity).toBe(initial);
+    weather.dispose();
+  });
   it('rejects invalid domains atomically before touching geometry',()=>{
     const {weather,rain}=build(),before=rain.geometry.getAttribute('position').array.slice();
-    for(const patch of [{halfX:0},{halfZ:NaN},{precipitationTop:-1},{cloudMinY:110},{fogDensityScale:Infinity}]){
+    for(const patch of [{halfX:0},{halfZ:NaN},{precipitationTop:-1},{precipitationHalfWidth:0},{precipitationHalfWidth:NaN},{cloudMinY:110},{fogDensityScale:Infinity}]){
       expect(()=>weather.setSpatialDomain({...domain,...patch})).toThrow(RangeError);
     }
     expect(rain.geometry.getAttribute('position').array).toEqual(before);expect(rain.position.toArray()).toEqual([0,0,0]);weather.dispose();
