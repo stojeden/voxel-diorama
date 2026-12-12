@@ -58,7 +58,7 @@ function poolMaterial(alpha:number){return new THREE.ShaderMaterial({
  * untouched: separate window-only planes form deterministic household cohorts.
  * No clock, night schedule or scene-wide glass emissive is implemented here.
  */
-export function createSunnyEnvironmentLighting(root:THREE.Group){
+export function createSunnyEnvironmentLighting(root:THREE.Group,cinematic=false){
   const group=new THREE.Group();group.name='Sunny / original environment light rig';
   const disposables=new Set<{dispose():void}>();
   const own=<T extends {dispose():void}>(resource:T)=>{disposables.add(resource);return resource;};
@@ -88,7 +88,7 @@ export function createSunnyEnvironmentLighting(root:THREE.Group){
   for(const stopSpace of roadStopSpaces)poolMatrices.push(stopSpace.clone().multiply(matrix(0,TRANSIT.floor+.025,4.9,8,3.6,1,0,-Math.PI/2)));
   const poles=instances('Sunny / street lamp poles',box,poleMaterial,poleMatrices);poles.castShadow=true;
   instances('Sunny / street luminaires',box,fixtureMaterial,fixtureMatrices);
-  const streetGlowMaterial=own(poolMaterial(.16)),streetGlowMesh=instances('Sunny / street light pools',plane,streetGlowMaterial,poolMatrices);streetGlowMesh.visible=false;
+  const streetGlowMaterial=own(poolMaterial(cinematic?.35:.16)),streetGlowMesh=instances('Sunny / street light pools',plane,streetGlowMaterial,poolMatrices);streetGlowMesh.visible=false;
   const streetLights=Array.from({length:Math.min(4,sites.length)},()=>{const light=new THREE.PointLight(0xffddb0,0,30,2);light.visible=false;group.add(light);return light;});
 
   function fixture(space:THREE.Matrix4,x:number,y:number,z:number,w:number,d:number,material:THREE.MeshStandardMaterial){
@@ -137,6 +137,7 @@ export function createSunnyEnvironmentLighting(root:THREE.Group){
   for(let cohort=0;cohort<WINDOW_COHORT_COUNT;cohort++){
     const litColor=new THREE.Color([0xf0c78e,0xeacb9c,0xf2d8a7,0xd8d3ae,0xe9ba7d][cohort]),darkColor=new THREE.Color(0x527a7d);
     const material=own(new THREE.MeshStandardMaterial({color:darkColor,emissive:litColor,emissiveIntensity:0,roughness:.55,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+    if(cinematic){material.transparent=true;material.depthWrite=false;}
     const mesh=instances(`Sunny / residential window cohort ${cohort}`,plane,material,windowMatrices[cohort]);mesh.visible=false;windowMeshes.push(mesh);
     windowGlowMaterials.push({material,cohort,litColor,darkColor,activity:0});
   }
@@ -147,7 +148,14 @@ export function createSunnyEnvironmentLighting(root:THREE.Group){
   // light itself, not to that array's index.
   const lightShapes=new Map<THREE.PointLight,(typeof lampShape)[LampSite['kind']]>();
   function update(night:number,focus?:{x:number;z:number}){
-    windowMeshes.forEach((mesh,i)=>{mesh.visible=night>.01&&windowGlowMaterials[i].activity>.001;});
+    windowMeshes.forEach((mesh,i)=>{
+      const {activity,material}=windowGlowMaterials[i];
+      if(!cinematic){mesh.visible=night>.01&&activity>.001;return;}
+      material.opacity=THREE.MathUtils.smoothstep(night,.045,.58)*activity;
+      material.emissiveIntensity*=1.32;
+      material.emissive.g*=.76;material.emissive.b*=.47;
+      mesh.visible=material.opacity>.001;
+    });
     fixtureMaterial.emissiveIntensity=night*1.3;
     const target=focus??{x:190,z:170};
     for(const stop of rankedStops)stop.distance=(stop.position.x-target.x)**2+(stop.position.z-target.z)**2;
@@ -168,7 +176,7 @@ export function createSunnyEnvironmentLighting(root:THREE.Group){
     // adapter update. Scale only the shorter fixtures, which are closer to the pavement.
     for(const light of streetLights){
       const shape=lightShapes.get(light)!;
-      light.intensity=light.visible?night*135*shape.strength:0;
+      light.intensity=light.visible?night*(cinematic?230:135)*shape.strength:0;
       light.distance=shape.range;
     }
   }

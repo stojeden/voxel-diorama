@@ -1,3 +1,4 @@
+import {courtyardLight} from './FilmDay';
 import * as THREE from 'three';
 import {createGrove,plantGrove} from './EstateGrove';
 import {createEstateFacades} from './EstateFacades';
@@ -7,13 +8,18 @@ import type {RibbonPlan} from './RibbonBuilding';
 // A single directional sample shared by masonry, glazing, leaves and turf.
 export const pilotTrees=[{x:49.8,z:58.8,h:10.8,r:1.55},{x:68,z:71,h:5.8,r:1.6}];
 
-export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant){
-  const grove=plant?createGrove():undefined;
+export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant,cinematic=false){
+  const drift={value:new THREE.Vector2()};
+  const grove=plant||cinematic?createGrove():undefined;
   const sun={value:new THREE.Vector4()};
   function light(material:THREE.MeshStandardMaterial,lawn=false,pane=false){
-    material.customProgramCacheKey=()=>lawn?'film-lawn':pane?'film-glass':'film-local';
+    material.customProgramCacheKey=()=>(cinematic?'cycle-':'')+(lawn?'film-lawn':pane?'film-glass':'film-local');
     material.onBeforeCompile=shader=>{
       shader.uniforms.filmSun=sun;
+      if(cinematic){
+        shader.uniforms.filmDrift=drift;
+        shader.uniforms.filmGrain=grove!.grass.turf;
+      }
       shader.vertexShader='varying vec3 filmPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         vec4 filmLocal = vec4(transformed,1.);
         #ifdef USE_INSTANCING
@@ -21,9 +27,10 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
         #endif
         filmPoint = (modelMatrix * filmLocal).xyz;
         #include <project_vertex>`);
-      shader.fragmentShader='varying vec3 filmPoint; uniform vec4 filmSun;\n'+shader.fragmentShader
+      shader.fragmentShader='varying vec3 filmPoint; uniform vec4 filmSun; uniform vec2 filmDrift; uniform sampler2D filmGrain;\n'+shader.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n'+(lawn?lawnColour:''))
         .replace('#include <opaque_fragment>',`
+          ${cinematic?courtyardLight:`
           // Project a soft break in the cloud layer along the current solar ray.
           vec2 yard = filmPoint.xz;
           float area = 1.-smoothstep(.57,1.,length((yard-vec2(64.,60.))/vec2(61.,52.)));
@@ -32,7 +39,7 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
           float gap = mix(1.-smoothstep(118.,137.,rim),smoothstep(124.,140.,rim),smoothstep(43.,62.,cloud.y));
           gap = mix(gap, .74, smoothstep(1.,8.,filmPoint.y)*smoothstep(54.,63.,yard.y));
           float strength = area * filmSun.w * smoothstep(.16,.76,abs(filmSun.x));
-          outgoingLight *= mix(vec3(1.),mix(vec3(.35,.45,.65),vec3(1.86,1.24,.72),gap),strength);
+          outgoingLight *= mix(vec3(1.),mix(vec3(.35,.45,.65),vec3(1.86,1.24,.72),gap),strength);`}
           ${pane?glassReflection:''}
           #include <opaque_fragment>`);
     };
@@ -46,9 +53,9 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
     const ground=root.getObjectByName('Quarter / continuous ground') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
     light(ground.material,true);
     grove?.grass.lawn(ground.material);
-    grove?.canopy.shade(ground.material);
+    grove?.canopy.shade(ground.material,cinematic);
     root.getObjectByName('Quarter / disjoint paving')!.children.forEach(child=>{
-      if(child instanceof THREE.Mesh){light(child.material);grove?.canopy.shade(child.material);}
+      if(child instanceof THREE.Mesh){light(child.material);grove?.canopy.shade(child.material,cinematic);}
     });
     if(grove){
       grove.grass.shadeBlades(light);
@@ -93,7 +100,7 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
       }
     });
   }
-  return {raisedGroundFloor,grove,sun,fittings:extend?createEstateFacades(sun):undefined,dressYard,facade:(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light,raisedGroundFloor?.12:.7),
+  return {cinematic,drift,raisedGroundFloor,grove,sun,fittings:extend?createEstateFacades(sun):undefined,dressYard,facade:(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light,raisedGroundFloor?.12:.7),
     update(direction:THREE.Vector3,direct:number){
       sun.value.set(direction.x,direction.y,direction.z,THREE.MathUtils.clamp(direct,0,1));
     }};

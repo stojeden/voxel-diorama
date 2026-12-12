@@ -22,7 +22,7 @@ Rozwinąć udane rozwiązania w rodzinach elewacji: beton, remonty, lokalna past
 
 Grupy topól, brzóz, jarzębin, ogrody parterów, trawniki i rosa, wiatr. Odbiór: czytelne przejścia między chodnikiem, podwórkiem i łąką; wolne przejścia i siedzenia; w oddaleniu brak migotania drobnej zieleni.
 
-## P4 · Światło filmowe w cyklu dobowym
+## P4 · Światło filmowe w cyklu dobowym — do oceny
 
 Skalibrować światło bezpośrednie i odbite, ekspozycję, refleksy, cienie chmur, latarnie i mgłę. Odbiór: świt, poranek, południe, złota godzina i noc w jednym kadrze oraz ciągłe przejście. Zachować detal w jasnym tynku i cieniu.
 

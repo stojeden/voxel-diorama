@@ -37,7 +37,7 @@ export function createCanopy(){
     for(const p of root.userData.planting)if(p.kind==='shrub')stamp(p.x,p.z,p.radius+.38,3,142);
     texture.needsUpdate=true;
   }
-  function shade(material:THREE.MeshStandardMaterial){
+  function shade(material:THREE.MeshStandardMaterial,cinematic=false){
     const original=material.onBeforeCompile,key=material.customProgramCacheKey();
     material.customProgramCacheKey=()=>key+'-understory';
     material.onBeforeCompile=(shader,renderer)=>{
@@ -48,9 +48,22 @@ export function createCanopy(){
         vec2 ray=filmSun.xz/max(.22,filmSun.y)/208.;
         float shade=max(texture2D(groveMask,uvGrove+ray*5.).r,
           max(texture2D(groveMask,uvGrove+ray*9.5).g,texture2D(groveMask,uvGrove+ray*15.).b));
+        ${cinematic?`
+          // Fill the gaps between slices at grazing incidence and carry the
+          // foot of the trunk towards its crown without another depth pass.
+          float stem=0.;
+          for(int i=1;i<=4;i++){
+            float s=float(i);
+            stem=max(stem,texture2D(groveMask,uvGrove+ray*s*.245).a);
+            shade=max(shade,texture2D(groveMask,uvGrove+ray*(2.3+s*.83)).r);
+          }
+          shade=max(shade,.49*smoothstep(.48,.71,stem));
+          shade=min(1.,shade*1.12);
+        `:''}
         float contact=texture2D(groveMask,uvGrove).a;
         shade=max(shade,.61*texture2D(groveMask,uvGrove+ray*3.4).r);
         outgoingLight*=mix(vec3(1.),vec3(.29,.44,.68),shade*filmSun.w);
+        ${cinematic?'outgoingLight*=mix(vec3(1.),vec3(.38,.51,.73),shade*smoothstep(.0,.44,filmSun.w));':''}
         outgoingLight*=1.-.56*contact;
         #include <opaque_fragment>`);
     };

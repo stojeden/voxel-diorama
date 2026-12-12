@@ -1,19 +1,25 @@
 # Miasto — start kolejnego wątku
 
-12 grudnia 2026 · Osiedle Słoneczne · lokalny punkt kontrolny `9ce99d2`.
-**Wizualne P3 wraz z wysokim parterem zaakceptowane 12.12.2026. Następne jest P4, światło filmowe.**
+12 grudnia 2026 · Osiedle Słoneczne · ostatni zatwierdzony punkt P3 `9abe9c9`.
+**Wizualne P3 wraz z wysokim parterem zaakceptowane 12.12.2026. P4 pokazane, po pozytywnej ocenie światła Piotr poprosił o piwnice w pozostałych blokach i zakończenie sesji.**
 To nie jest wydanie produkcyjne. Piotr zatwierdza każdy etap osobno po obejrzeniu działającej sceny.
 
 ## Prompt do wklejenia
 
-> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. Realizuj tylko wizualne P4 z ROADMAP.md w sunny-quarter. Pokaż mi działający fragment w jednej karcie oraz porównanie przed/po. Po P4 zatrzymaj się do mojej oceny. Bez merge, push i deployu.
+> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. Wróć do odbioru P4 z piwnicami. Po potwierdzeniu przez Piotra przejdź do P5 z ROADMAP.md w sunny-quarter. Pokaż mi działający fragment w jednej karcie oraz porównanie przed/po. Po P5 zatrzymaj się do mojej oceny. Bez merge, push i deployu.
+
+[Koniec sesji · widok przy 18](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=4&streetview=7). W P3 i P4 wszystkie 27 bloków ma wysoki parter i okienka piwniczne. W trybie streetview klawisze 7, 8, 9 pokazują kolejno 18, 17 i 26. Usługi bez zmian. Po rozszerzeniu przeszło 371 testów Art Lab i kontrola typów. Pomiary światła poniżej pochodzą sprzed dodania pozostałych 23 piwnic. P5 jeszcze nie rozpoczęto.
+
+[P4 · złota godzina na podwórku](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=golden&weather=clear&pilot=4&grove=1). W menu „Pora dnia” dostępne jest pięć ujęć czasowych oraz „Pełna doba” od świtu, 90 sekund czasu symulacji na dobę. Wybór pojedynczej pory przywraca zwykłe tempo. Klawisze 1–6 zmieniają kadr jak w P3. Do porównań z nieruchomą kamerą użyj `freeze=1` i zmieniaj `pilot=3` / `pilot=4`. Bez rozprowadzania detalu na pozostałe bloki.
+
+P4 dostraja istniejący cykl oświetlenia i niebo. W podwórku 27 dodatkowe smugi światła, cienie koron i odbicie na górnych kondygnacjach są stylizowane. Horyzont, dalsze drzewa i skala detalu trawnika nadal odbiegają od ilustracji. W Chrome przy 960 × 600, DPR 1, High, na trasie świt → poranek → południe → złota godzina → noc w kadrze 1 obie wersje przy złotej godzinie raportowały 2516 wywołań, 6 762 649 trójkątów, 768 geometrii, 37 tekstur, p95 klatki 18,5 ms i CPU 7,5 ms. Krótka próbka z synchronizacją, bez wniosków o zapasie GPU. Do 40. klatki od nawigacji około 5,6 s P3 i 5,5 s P4 w oddzielnych uruchomieniach Chrome.
 
 Zaakceptowany pilot `pilot=1` obejmuje tylną elewację bloku 27 i fragment podwórka. Bez parametru pozostaje P0.
 
 P2 zaakceptowane. [Otwórz blok 6](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&freeze=1&pilot=2&facade=5). W tej samej karcie po kliknięciu sceny klawisze 1 i 2 pokazują blok 21, 3 i 4 blok 11, 5 i 6 blok 6. Pierwsze ujęcie każdej pary jest od strony wejść. Skróty działają tylko z parametrem `facade`. Do A/B zmień `pilot=2` na `pilot=1`. Zmiany dotyczą tych trzech adresów i zachowują próbkę P1 na 27.
 
 
-P3 zaakceptowane. [Wysoki parter](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=3&streetview=1) obejmuje bloki 6, 11, 21 i 27. Klawisze 1–6 pokazują wejście i tył 6, ogródki 27, wejścia 21 i 11 oraz całą 6. Porównanie w P3 z parametrem `basement=0` przywraca poprzedni parter. Widoczna część piwnicy ma w makiecie 1,35 m. Wejścia pozostają przy chodniku. Inspiracją były [zdjęcia E i F na s. 85](https://repozytorium.biblos.pk.edu.pl/redo/resources/46943/file/resourceFiles/KranskaA_ProblematykaPoznanskich.pdf#page=9).
+P3 zaakceptowane. [Wysoki parter](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=3&streetview=1) pierwotnie obejmował bloki 6, 11, 21 i 27. Klawisze 1–6 pokazują wejście i tył 6, ogródki 27, wejścia 21 i 11 oraz całą 6. Porównanie w P3 z parametrem `basement=0` przywraca poprzedni parter. Widoczna część piwnicy ma w makiecie 1,35 m. Wejścia pozostają przy chodniku. Inspiracją były [zdjęcia E i F na s. 85](https://repozytorium.biblos.pk.edu.pl/redo/resources/46943/file/resourceFiles/KranskaA_ProblematykaPoznanskich.pdf#page=9).
 
  [Poranek z ruchem traw i koron](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=3&grove=1). Klawisze 1–6 wybierają podwórko, skrót, ogródki, łąkę, rosę i widok z góry. Do porównań z tym samym czasem dodaj `freeze=1` i zmieniaj `pilot=2` / `pilot=3`. Parametr `grove` wybiera zestaw ujęć zamiast `facade`. Bez rozprowadzania na całe U4.
 

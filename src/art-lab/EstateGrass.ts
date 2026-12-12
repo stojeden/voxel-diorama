@@ -155,5 +155,5 @@ export function createEstateGrass(){
     drops.emissive.setRGB(.21,.32,.38).multiplyScalar(dewLight);
     for(const {mesh,bounds,dew} of patches)mesh.visible=(!dew||dewLight>.005)&&bounds.distanceToPoint(camera)<(dew?22:76);
   }
-  return {mount,lawn,shadeBlades,update,dispose:()=>turf.value.dispose()};
+  return {turf,mount,lawn,shadeBlades,update,dispose:()=>turf.value.dispose()};
 }

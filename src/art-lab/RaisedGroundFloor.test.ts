@@ -6,7 +6,24 @@ import {BASEMENT_HEIGHT as lift,cellarBays} from './RaisedGroundFloor';
 import {SUNNY_QUARTER} from './SunnyQuarterLayout';
 import {createSunnyWorldLandmarks} from './SunnyWorldLandmarks';
 
-for(const b of SUNNY_QUARTER.buildings.filter(b=>['6','11','21','27'].includes(b.id))){
+import {createFilmPilot} from './FilmPilot';
+import {createSunnyQuarterStudy} from './SunnyQuarterStudy';
+
+test('P4 raises every residential address, independent of facade fittings',()=>{
+  const pilot=createFilmPilot(true,true,true,true);
+  const {group}=createSunnyQuarterStudy(false,pilot);
+  expect(SUNNY_QUARTER.buildings).toHaveLength(27);
+  for(const {id} of SUNNY_QUARTER.buildings){
+    const block=group.getObjectByName(id)!;
+    expect(block.userData.residentialLift).toBe(lift);
+    expect(block.getObjectByName('Estate / cellar windows')).toBeDefined();
+    expect(block.getObjectByName('continuous-body')!.position.y).toBe(lift);
+  }
+  expect(group.getObjectByName('quarter-grocery')!.userData.residentialLift).toBeUndefined();
+  pilot.grove?.dispose();
+});
+
+for(const b of SUNNY_QUARTER.buildings){
   test('raised windows and street-level doors at '+b.id,()=>{
     const root=new THREE.Group();
     const plan=b.kind==='family'?getFamilyPlan(b.variant):getRibbonPlan(b.variant);

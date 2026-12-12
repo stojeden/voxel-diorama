@@ -406,7 +406,9 @@ pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy(isBlock21):null;
 const stage=params.get('pilot');
-const pilot=isSunnyQuarter&&(stage==='1'||stage==='2'||stage==='3')?createFilmPilot(stage!=='1',stage==='3',stage==='3'&&params.get('basement')!=='0'):undefined;
+const planted=stage==='3'||stage==='4';
+const pilot=isSunnyQuarter&&(stage==='1'||stage==='2'||planted)
+  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'):undefined;
 quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot):isQuarter?createQuarterStudy():null;
 actors=isActors?createActorsStudy():null;
 if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
@@ -450,12 +452,22 @@ if(sunnyEnvironment){
     for(const [value,text]of options){const option=document.createElement('option');option.value=value;option.textContent=text;select.appendChild(option);}select.value=initial;select.addEventListener('change',()=>onChange(select.value));row.appendChild(select);tools.appendChild(row);
   };
   const initialEnvironment=sunnyEnvironment.getState();
-  addSelect('Pora dnia',[['dawn','Świt'],['morning','Poranek'],['day','Dzień'],['golden','Złota godzina'],['night','Noc']],initialEnvironment.moment,v=>sunnyEnvironment.setMoment(v as SunnyMoment));
+  const pause=document.createElement('button');
+  addSelect('Pora dnia',[['dawn','Świt'],['morning','Poranek'],['day','Dzień'],['golden','Złota godzina'],['night','Noc'],
+    ...(pilot?.cinematic?[['cycle','Pełna doba'] as const]:[])],initialEnvironment.moment,v=>{
+      const cycle=v==='cycle';
+      sunnyEnvironment.setCycle(cycle);
+      sunnyEnvironment.setMoment(cycle?'dawn':v as SunnyMoment);
+      if(cycle){
+        sunnyEnvironment.setPaused(false);
+        pause.textContent='Zatrzymaj czas';pause.setAttribute('aria-pressed','false');
+      }
+    });
   addSelect('Pogoda',[['auto','Automatyczna'],['clear','Pogodnie'],['cloudy','Pochmurno'],['rain','Deszcz'],['snow','Śnieg'],['fog','Mgła']],initialEnvironment.weatherSetting,v=>sunnyEnvironment.setWeather(v as WeatherSetting));
   if(isSunnyReview){
   addSelect('Pora roku',[['summer','Lato'],['winter','Zima']],initialEnvironment.season,v=>sunnyEnvironment.setSeason(v as 'summer'|'winter'));
   const eclipseButton=document.createElement('button');eclipseButton.textContent='Zaćmienie';eclipseButton.addEventListener('click',()=>sunnyEnvironment.startEclipse());tools.appendChild(eclipseButton);
-  const pause=document.createElement('button');pause.textContent=initialEnvironment.paused?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(initialEnvironment.paused));pause.addEventListener('click',()=>{const stopped=!sunnyEnvironment.getState().paused;sunnyEnvironment.setPaused(stopped);pause.textContent=stopped?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(stopped));});tools.appendChild(pause);
+  pause.textContent=initialEnvironment.paused?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(initialEnvironment.paused));pause.addEventListener('click',()=>{const stopped=!sunnyEnvironment.getState().paused;sunnyEnvironment.setPaused(stopped);pause.textContent=stopped?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(stopped));});tools.appendChild(pause);
   }
   const status=document.createElement('output');status.id='environment-status';tools.appendChild(status);document.body.appendChild(tools);
 }
@@ -643,6 +655,8 @@ if(isSunnyQuarter&&(params.has('streetview')||params.has('facade')||params.has('
     [[157,2.1,209],[146,2.45,198]], [[149,2.8,177],[139,2.5,189]],
     [[46,2.4,41],[63,2.25,32]], [[14,2.8,-4],[20,2.35,-14]],
     [[85,2.1,127],[94,2.5,113]], [[163,15,225],[145,7.5,198.5]],
+    [[25,2.7,10],[13,2.4,22.5]], [[-38,2.7,12],[-45,2.3,27.5]],
+    [[337,2.7,129],[354,2.4,116.5]],
   ]:grove?[
     [[3,18,103],[67,11,68]], [[45,2.1,78],[57,1.8,66]],
     [[46,3.8,42],[65,2.1,34]], [[59,6,-23],[100,4,-56]],

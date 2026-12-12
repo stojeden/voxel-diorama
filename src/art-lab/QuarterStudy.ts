@@ -57,7 +57,7 @@ export function createQuarterStudy(options?:QuarterStudyOptions){
   for(const placement of layout.buildings){
     const fit=options?.fittings?.(placement.id);
     const rear=options?.rearFacade?.id===placement.id?options.rearFacade.build:undefined;
-    const lift=options?.raisedGroundFloor&&(fit||rear)?BASEMENT_HEIGHT:0;
+    const lift=options?.raisedGroundFloor?BASEMENT_HEIGHT:0;
     const building=placement.kind==='ribbon'?createRibbonBuilding(placement.variant,rear,fit,lift):createFamilyBuilding(placement.variant,fit,lift);
     building.name=placement.id;building.position.set(placement.x,0,placement.z);building.rotation.y=placement.rotation;architecture.add(building);
     if(options&&options.withSigns!==false){const plan=placement.kind==='ribbon'?getRibbonPlan(placement.variant):getFamilyPlan(placement.variant);building.add(createBuildingAddresses(Number(placement.id),plan.entrances));}

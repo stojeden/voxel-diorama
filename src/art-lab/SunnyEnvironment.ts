@@ -1,3 +1,4 @@
+import {createFilmDay} from './FilmDay';
 import * as THREE from 'three';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {EffectComposer,RenderPass,EffectPass,NormalPass,SSAOEffect,SelectiveBloomEffect,ToneMappingEffect,ToneMappingMode,SMAAEffect,SMAAPreset,LambdaPass} from 'postprocessing';
@@ -37,7 +38,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   const overcastFog=new THREE.Color(0xb5bdc4);
   scene.background=null;scene.fog=fog;
   renderer.toneMapping=THREE.NoToneMapping;
-  const lights=createSunnyEnvironmentLighting(root);root.add(lights.group);
+  const lights=createSunnyEnvironmentLighting(root,pilot?.cinematic);root.add(lights.group);
   const surfaces=bindSunnyEnvironmentSurfaces(root);
   const nightShop=root.getObjectByName('B3 / ĆMA do osadzenia');
   const shopLight=nightShop?.userData.nightLight as THREE.PointLight|undefined;
@@ -61,8 +62,11 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
     sky.material.fragmentShader='uniform float estateHaze;\nuniform vec3 estateHazeColor;\n'+sky.material.fragmentShader.replace(skyOutput,
       'texColor = mix(texColor, estateHazeColor, estateHaze * (1.0 - smoothstep(0.07, 0.48, direction.y)));\n'+skyOutput);
   }
+  const film=pilot?.cinematic&&sky?createFilmDay(scene,sky,fog,pilot.drift.value):null;
+  let keyLight:THREE.DirectionalLight;
   dayNight.camera=camera;
   dayNight.setShadowAdapter(light=>{
+    keyLight=light;
     const penumbra=light.shadow.radius;
     fitQuarterShadow(light,bounds);
     light.shadow.radius=penumbra;
@@ -102,7 +106,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   const visibility:boolean[]=[];
   const hide=new LambdaPass(()=>{excluded.forEach((o,i)=>{visibility[i]=o.visible;o.visible=false;});});
   const normal=new NormalPass(scene,camera,{resolutionScale:.5});
-  const occlusion=new SSAOEffect(camera,normal.texture,{samples:8,rings:5,radius:.085,intensity:.82,bias:.035,fade:.025,luminanceInfluence:.78,worldDistanceThreshold:32,worldDistanceFalloff:18,worldProximityThreshold:1.1,worldProximityFalloff:.75,resolutionScale:.5});
+  const occlusion=new SSAOEffect(camera,normal.texture,{samples:8,rings:5,radius:.085,intensity:.82,bias:.035,fade:.025,luminanceInfluence:.78,worldDistanceThreshold:pilot?.cinematic?110:32,worldDistanceFalloff:pilot?.cinematic?55:18,worldProximityThreshold:1.1,worldProximityFalloff:.75,resolutionScale:.5});
   const ao=new EffectPass(camera,occlusion);
   const restore=new LambdaPass(()=>{excluded.forEach((o,i)=>o.visible=visibility[i]);});
   composer.addPass(hide);composer.addPass(normal);composer.addPass(restore);composer.addPass(ao);
@@ -153,6 +157,9 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   const snapshot=()=>({seed,moment,season,paused,elapsed:frame.elapsedSimulation,clock:experience.getState().t01,hour:experience.getState().t01*24,weather:weather.getKind(),weatherSetting:weather.getSetting(),night:lastNight,snowCover:weather.getSnowCover(),wind:{...weather.getWindVector()},eclipse:{phase:eclipseState.phase,progress:eclipseState.progress,coverage:eclipseState.coverage},schedule:schedule.getState(),rainbow:rainbow?.getDebugState()??null,rainbowError,lightCounts:{street:lights.hooks.streetLights.length,bus:lights.hooks.busStopLights.length,station:lights.hooks.stationLights.length,window:lights.hooks.windowLights.length},windows:lights.windowCount});
   return {
     setMoment,setQuality,startEclipse,getState:snapshot,
+    setCycle(enabled:boolean){
+      experience.setTimeScale(enabled?(fastReview?DAY_SECONDS:SUNNY_DAY_SECONDS)/90:1);
+    },
     getElapsed(){return frame.elapsedSimulation;},
     getClockSeconds(){return experience.getState().t01*SUNNY_DAY_SECONDS;},
     setWeather(setting:WeatherSetting){weather.setExternal(null,0);for(let i=0;i<6&&weather.getSetting()!==setting;i++)weather.cycle();if(paused&&setting!=='auto'){weather.debugSetImmediate(setting);weather.setExternal(null,0);weather.pinClock(frame.elapsedSimulation);advanceWeather(0);}},
@@ -198,6 +205,10 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       scene.environmentIntensity*=(.42+.58*highSun)*(1-.7*light.night);
       grade.parameters.time.value=frame.elapsedSimulation;grade.parameters.golden.value=light.golden;grade.parameters.night.value=light.eclipse>.001?Math.min(light.night,.25):light.night;
       sunDirectionAt(state.t01,declination,sunDirection);pilot?.update(sunDirection,light.directSun);
+      if(film){
+        renderer.toneMappingExposure*=film(keyLight,sunDirection,weather.getCloudCover(),light.eclipse,light.night,frame.elapsedSimulation,distance);
+        grade.parameters.golden.value*=.48;
+      }
       pilot?.grove?.update(frame.elapsedSimulation,wind,weather.getSnowCover(),camera.position,pilot.sun.value);
       sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);
       Object.assign(rainbowFrame,{sunElevation:light.sunElevation,directSun:light.directSun,cloudCover:weather.getCloudCover(),rainIntensity:weather.getRainIntensity(),airborneMoisture:weather.getAirborneMoisture(),wind:wind.strength,realDelta:delta,elapsed:frame.elapsedSimulation});
