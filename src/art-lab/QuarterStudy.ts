@@ -1,3 +1,4 @@
+import {estateCars} from './EstateCars';
 import {BASEMENT_HEIGHT} from './RaisedGroundFloor';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -28,6 +29,7 @@ export interface QuarterSceneLayout {
 type View={p:readonly [number,number,number];t:readonly [number,number,number]};
 export interface QuarterStudyOptions {
   raisedGroundFloor?:boolean;
+  neighbourhood?:boolean;
   fittings?: (id:string)=>import('./EstateFacades').Fittings|undefined;
   rearFacade?: {id:string;build:NonNullable<Parameters<typeof createRibbonBuilding>[1]>};
   layout:QuarterSceneLayout;entrances:()=>QuarterEntrance[];
@@ -60,7 +62,7 @@ export function createQuarterStudy(options?:QuarterStudyOptions){
     const lift=options?.raisedGroundFloor?BASEMENT_HEIGHT:0;
     const building=placement.kind==='ribbon'?createRibbonBuilding(placement.variant,rear,fit,lift):createFamilyBuilding(placement.variant,fit,lift);
     building.name=placement.id;building.position.set(placement.x,0,placement.z);building.rotation.y=placement.rotation;architecture.add(building);
-    if(options&&options.withSigns!==false){const plan=placement.kind==='ribbon'?getRibbonPlan(placement.variant):getFamilyPlan(placement.variant);building.add(createBuildingAddresses(Number(placement.id),plan.entrances));}
+    if(options&&options.withSigns!==false){const plan=placement.kind==='ribbon'?getRibbonPlan(placement.variant):getFamilyPlan(placement.variant);building.add(createBuildingAddresses(Number(placement.id),plan.entrances,building.userData.addressMount));}
   }
   if(layout.shop){const shop=createGrocery(options?.withSigns??true);shop.name='quarter-grocery';shop.position.set(layout.shop.x,0,layout.shop.z);shop.rotation.y=layout.shop.rotation;architecture.add(shop);}
   group.userData.batching=batchStaticBoxes(architecture);
@@ -117,23 +119,26 @@ export function createQuarterStudy(options?:QuarterStudyOptions){
       box(0xeee5cd,x,.058,z,.07,.014,row.depth-.12,row.rotation);
     }
   }
-  for(const bench of layout.benches){
+  if(!options?.neighbourhood)for(const bench of layout.benches){
     const local=(finish:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{const [wx,wz]=transformQuarterPoint([x,z],bench);box(finish,wx,y,wz,w,h,d,bench.rotation);};
     for(const p of quarterBenchParts())local(p.finish,p.x,p.y,p.z,p.w,p.h,p.d);
   }
-  const wheelMatrices:THREE.Matrix4[]=[],paint=[0x8b9ca0,0xc4b78c,0x8a5444,0x75816b,0xb1b8aa,0xb6a9a0];
   const cars=layout.carSlots.filter((_,i)=>i%2===0);group.userData.cars=cars;
-  for(const [index,slot]of cars.entries()){
-    const local=(finish:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{const [wx,wz]=transformQuarterPoint([x,z],slot);box(finish,wx,y,wz,w,h,d,slot.rotation);};
-    local(paint[index%paint.length],0,.58,0,1.8,.55,4.3);local(0x4b6465,0,1.04,-.1,1.55,.48,2.2);local(paint[index%paint.length],0,1.34,-.1,1.58,.15,2.22);
-    for(const x of [-.74,.74])local(paint[index%paint.length],x,1.03,-.1,.08,.52,2.22);
-    for(const x of [-.6,.6]){local(0xeee5c7,x,.6,2.17,.32,.17,.03);local(0x9d6253,x,.6,-2.17,.32,.17,.03);}
-    for(const x of [-.86,.86])for(const z of [-1.35,1.35]){
-      const [wx,wz]=transformQuarterPoint([x,z],slot);dummy.position.set(wx,.36,wz);dummy.rotation.set(0,slot.rotation,Math.PI/2);dummy.scale.set(.31,.18,.31);dummy.updateMatrix();wheelMatrices.push(dummy.matrix.clone());
+  if(options?.neighbourhood)group.add(estateCars(cars));
+  else {
+    const wheelMatrices:THREE.Matrix4[]=[],paint=[0x8b9ca0,0xc4b78c,0x8a5444,0x75816b,0xb1b8aa,0xb6a9a0];
+    for(const [index,slot]of cars.entries()){
+      const local=(finish:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{const [wx,wz]=transformQuarterPoint([x,z],slot);box(finish,wx,y,wz,w,h,d,slot.rotation);};
+      local(paint[index%paint.length],0,.58,0,1.8,.55,4.3);local(0x4b6465,0,1.04,-.1,1.55,.48,2.2);local(paint[index%paint.length],0,1.34,-.1,1.58,.15,2.22);
+      for(const x of [-.74,.74])local(paint[index%paint.length],x,1.03,-.1,.08,.52,2.22);
+      for(const x of [-.6,.6]){local(0xeee5c7,x,.6,2.17,.32,.17,.03);local(0x9d6253,x,.6,-2.17,.32,.17,.03);}
+      for(const x of [-.86,.86])for(const z of [-1.35,1.35]){
+        const [wx,wz]=transformQuarterPoint([x,z],slot);dummy.position.set(wx,.36,wz);dummy.rotation.set(0,slot.rotation,Math.PI/2);dummy.scale.set(.31,.18,.31);dummy.updateMatrix();wheelMatrices.push(dummy.matrix.clone());
+      }
     }
+    const wheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,12),material(0x444b45),wheelMatrices.length);
+    wheelMatrices.forEach((m,i)=>wheels.setMatrixAt(i,m));wheels.castShadow=wheels.receiveShadow=true;wheels.computeBoundingSphere();group.add(wheels);
   }
-  const wheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,12),material(0x444b45),wheelMatrices.length);
-  wheelMatrices.forEach((m,i)=>wheels.setMatrixAt(i,m));wheels.castShadow=wheels.receiveShadow=true;wheels.computeBoundingSphere();group.add(wheels);
   const unit=new RoundedBoxGeometry(1,1,1,2,.025);
   for(const [finish,matrices]of batches){const mesh=new THREE.InstancedMesh(unit,material(finish),matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);}
 

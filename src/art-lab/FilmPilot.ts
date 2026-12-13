@@ -1,3 +1,5 @@
+import {streetEdges,streetFinish} from './StreetFinish';
+import {fitParapet,fitWindow} from './ApartmentFacade';
 import {courtyardLight} from './FilmDay';
 import * as THREE from 'three';
 import {createGrove,plantGrove} from './EstateGrove';
@@ -8,12 +10,13 @@ import type {RibbonPlan} from './RibbonBuilding';
 // A single directional sample shared by masonry, glazing, leaves and turf.
 export const pilotTrees=[{x:49.8,z:58.8,h:10.8,r:1.55},{x:68,z:71,h:5.8,r:1.6}];
 
-export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant,cinematic=false){
+export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant,cinematic=false,apartments=false,streets=false,neighbourhood=false,housing=false){
   const drift={value:new THREE.Vector2()};
   const grove=plant||cinematic?createGrove():undefined;
   const sun={value:new THREE.Vector4()};
-  function light(material:THREE.MeshStandardMaterial,lawn=false,pane=false){
-    material.customProgramCacheKey=()=>(cinematic?'cycle-':'')+(lawn?'film-lawn':pane?'film-glass':'film-local');
+  function light(material:THREE.MeshStandardMaterial,lawn=false,pane=false,paving=0){
+    const surface=streets&&cinematic?streetFinish(paving):'';
+    material.customProgramCacheKey=()=>(cinematic?'cycle-':'')+(lawn?'film-lawn':pane?'film-glass':'film-local')+(surface?'|street-'+paving:'');
     material.onBeforeCompile=shader=>{
       shader.uniforms.filmSun=sun;
       if(cinematic){
@@ -28,7 +31,7 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
         filmPoint = (modelMatrix * filmLocal).xyz;
         #include <project_vertex>`);
       shader.fragmentShader='varying vec3 filmPoint; uniform vec4 filmSun; uniform vec2 filmDrift; uniform sampler2D filmGrain;\n'+shader.fragmentShader
-        .replace('#include <color_fragment>', '#include <color_fragment>\n'+(lawn?lawnColour:''))
+        .replace('#include <color_fragment>', surface+'\n#include <color_fragment>\n'+(lawn?lawnColour:''))
         .replace('#include <opaque_fragment>',`
           ${cinematic?courtyardLight:`
           // Project a soft break in the cloud layer along the current solar ray.
@@ -55,8 +58,9 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
     grove?.grass.lawn(ground.material);
     grove?.canopy.shade(ground.material,cinematic);
     root.getObjectByName('Quarter / disjoint paving')!.children.forEach(child=>{
-      if(child instanceof THREE.Mesh){light(child.material);grove?.canopy.shade(child.material,cinematic);}
+      if(child instanceof THREE.Mesh){light(child.material,false,false,child.material.color.getHex());grove?.canopy.shade(child.material,cinematic);}
     });
+    if(streets)root.add(streetEdges());
     if(grove){
       grove.grass.shadeBlades(light);
       plantGrove(root,light,canPlant);
@@ -100,7 +104,8 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
       }
     });
   }
-  return {cinematic,drift,raisedGroundFloor,grove,sun,fittings:extend?createEstateFacades(sun):undefined,dressYard,facade:(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light,raisedGroundFloor?.12:.7),
+  const facade=(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light,raisedGroundFloor?.12:.7,apartments);
+  return {cinematic,neighbourhood,drift,raisedGroundFloor,grove,sun,fittings:extend?createEstateFacades(sun,neighbourhood?grove?.grass.turf.value:undefined,housing?facade:undefined):undefined,dressYard,facade,
     update(direction:THREE.Vector3,direct:number){
       sun.value.set(direction.x,direction.y,direction.z,THREE.MathUtils.clamp(direct,0,1));
     }};
@@ -135,9 +140,9 @@ const lawnColour=`
   }
 `;
 
-function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStandardMaterial,lawn:boolean,pane:boolean)=>THREE.MeshStandardMaterial,skirt:number){
+function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStandardMaterial,lawn:boolean,pane:boolean)=>THREE.MeshStandardMaterial,skirt:number,apartments:boolean){
   // Local rear of the straight slab. Depth zero is the concrete core.
-  type Part=[x:number,y:number,width:number,height:number,back:number,front:number,colour:number];
+  type Part=[x:number,y:number,width:number,height:number,back:number,front:number,colour:number,tilt?:number];
   const solid:Part[]=[],glass:Part[]=[];
   const box=(x:number,y:number,w:number,h:number,back:number,front:number,color:number)=>
     solid.push([x,y,w,h,back,front,color]);
@@ -152,6 +157,8 @@ function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStanda
     const x=entry.rearAlong;
     box(x,(plan.height+skirt)/2,1.44,plan.height-skirt,.05,.22,[0x777239,0x73773d,0x59613a,0x7d8048,0x656938][j]);
   }
+  const face=apartments?.42:.32;
+  if(apartments)fitParapet(plan,span,box);
   for(const o of openings){
     const {along:x,y,width:w,height:h}=o;
     const stair=o.kind==='stair',floor=Math.floor(y/3),r=hash(x,y);
@@ -163,28 +170,41 @@ function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStanda
       const end=i===row.length-1?span:plan.entrances.some(e=>e.rearAlong===next)?next-.72:(x+next)/2;
       const bottom=floor?floor*3+.018:skirt,top=floor*3+2.982;
       const a=x-w/2-.06,b=x+w/2+.06;
-      const panel=(l:number,u:number,lo:number,hi:number)=>box((l+u)/2,(lo+hi)/2,u-l,hi-lo,.08,.32,colour);
+      const panel=(l:number,u:number,lo:number,hi:number)=>box((l+u)/2,(lo+hi)/2,u-l,hi-lo,.08,face,colour);
       panel(start+.009,a,bottom,top);
       panel(b,end-.009,bottom,top);
       panel(a,b,bottom,y-h/2-.06);
       panel(a,b,y+h/2+.06,top);
       // Painted inner returns and a drip edge catch grazing light.
-      box(a+.025,y,.05,h+.12,.19,.32,0x957e68);
-      box(b-.025,y,.05,h+.12,.19,.32,0xbda387);
-      box(x,y+h/2+.03,w+.02,.06,.19,.32,0x806f60);
-      box(x,y-h/2-.055,w+.19,.08,.19,.43,0xe4d6be);
+      box(a+.025,y,.05,h+.12,apartments?.145:.19,face,0x957e68);
+      box(b-.025,y,.05,h+.12,apartments?.145:.19,face,0xbda387);
+      box(x,y+h/2+.03,w+.02,.06,apartments?.145:.19,face,0x806f60);
+      box(x,y-h/2-.055,w+.19,.08,.19,apartments?.54:.43,0xe4d6be);
     }
     // Match the existing night cohort plane, 4 mm beyond the original glass.
     const depth=stair?.24:.1375;
     glass.push([x,y,w,h,depth-.04,depth,stair?0x3c545a:[0x283e51,0x435768,0x5c7582,0x354757,0x78949a][Math.floor(r*5)]]);
-    for(const s of [-1,1]){
-      box(x+s*(w/2+.03),y,.06,h+.12,depth-.04,depth+.045,0xffefd6);
-      box(x,y+s*(h/2+.03),w,.06,depth-.04,depth+.045,0xffefd6);
+    if(apartments)fitWindow(box,x,y,w,h,stair,r);
+    else {
+      for(const s of [-1,1]){
+        box(x+s*(w/2+.03),y,.06,h+.12,depth-.04,depth+.045,0xffefd6);
+        box(x,y+s*(h/2+.03),w,.06,depth-.04,depth+.045,0xffefd6);
+      }
+      box(x+.11,y,.052,h,depth,depth+.04,0xffefd6);
     }
-    box(x+.11,y,.052,h,depth,depth+.04,0xffefd6);
     if(stair)continue;
-    if(r>.67)box(x-.42,y,.39,h-.03,.145,.153,r>.88?0xcfad83:0xb1b5b1);
-    if(r<.037){
+    if(!apartments&&r>.67)box(x-.42,y,.39,h-.03,.145,.153,r>.88?0xcfad83:0xb1b5b1);
+    if(apartments&&r<.068){
+      box(x,y-.612,1.04,.209,.265,.524,0x90412a);
+      box(x,y-.506,1.09,.043,.25,.548,0xb96841);
+      for(let j=0;j<13;j++){
+        const dx=(j-6)*.076,t=hash(x+j,y+.67);
+        solid.push([x+dx,y-.437+.061*t,.117,.146,.32,.49+.06*t,j%3?0x47632c:0x708036,j*2.4]);
+        const top=y-.386+.187*t;
+        solid.push([x+dx,top,.094,.084,.33,.46,j%3?0xd82318:0x9b151b,j*2.1]);
+        solid.push([x+dx+.022,top+.035,.065,.055,.38,.48,j%2?0xf8502e:0xe83220,-j]);
+      }
+    }else if(r<.037){
       box(x,y-.59,1.06,.18,.27,.54,0x893e26);
       for(let i=-2;i<=2;i++){
         box(x+i*.19,y-.46,.18,.17,.34,.55,0x42602c);
@@ -199,8 +219,11 @@ function buildFacade(group:THREE.Group,plan:RibbonPlan,light:(m:THREE.MeshStanda
     const mesh=new THREE.InstancedMesh(geo,mat,parts.length);
     mesh.name=pane?'27 / glass':'27 / prefab';
     const matrix=new THREE.Matrix4(),color=new THREE.Color();
-    parts.forEach(([x,y,w,h,back,front,c],i)=>{
-      mesh.setMatrixAt(i,matrix.makeScale(w,h,front-back).setPosition(x,y,-(plan.thickness+front+back)/2));
+    const scale=new THREE.Vector3();
+    parts.forEach(([x,y,w,h,back,front,c,tilt],i)=>{
+      if(tilt)matrix.makeRotationZ(tilt).scale(scale.set(w,h,front-back));
+      else matrix.makeScale(w,h,front-back);
+      mesh.setMatrixAt(i,matrix.setPosition(x,y,-(plan.thickness+front+back)/2));
       mesh.setColorAt(i,color.setHex(c));
     });
     mesh.receiveShadow=true;mesh.castShadow=!pane;group.add(mesh);

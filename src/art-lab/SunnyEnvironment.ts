@@ -1,3 +1,5 @@
+import {setSchoolTime} from './SchoolRenewal';
+import {dressResidents} from './Residents';
 import {courtyardGarden} from './CourtyardGarden';
 import {airWeight,estateAir} from './EstateAir';
 import {courtyardContact} from './CourtyardContact';
@@ -43,16 +45,19 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   const overcastFog=new THREE.Color(0xb5bdc4);
   scene.background=null;scene.fog=fog;
   renderer.toneMapping=THREE.NoToneMapping;
-  const lights=createSunnyEnvironmentLighting(root,pilot?.cinematic);root.add(lights.group);
+  const lights=createSunnyEnvironmentLighting(root,pilot?.cinematic,pilot?.neighbourhood);root.add(lights.group);
   const challenge=phenomena?new URLSearchParams(location.search).get('challenge'):null;
-  const garden=challenge==='4'&&pilot?.grove?courtyardGarden(root,seed):null;
+  const apartments=challenge==='5'||challenge==='6'||challenge==='7'||challenge==='7.1'||challenge==='7.2'||challenge==='7.3'||challenge==='7.4'||challenge==='7.5'||challenge==='7.6';
+  const dial=root.getObjectByName('School / clock')?.userData.dial?.value as THREE.Vector2|undefined;
+  const residents=phenomena&&(challenge==='7.5'||challenge==='7.6')?dressResidents(root):null;
+  const garden=(challenge==='4'||apartments)&&pilot?.grove?courtyardGarden(root,seed):null;
   const surfaces=bindSunnyEnvironmentSurfaces(root,phenomena?pilot?.grove?.grass.turf.value:undefined);
   const atmosphere=challenge==='3'||!!garden;
   const airState=atmosphere?new THREE.Vector3():undefined;
   const contact=(challenge==='2'||atmosphere)&&pilot?.grove
     ?courtyardContact({cars:root.userData.cars,planting:root.userData.planting}):undefined;
   const study=pilot?.grove&&(challenge==='1'||challenge==='2'||atmosphere)
-    ?bindCourtyardSun(root,pilot.grove.grass.turf.value,contact,airState,!!garden):null;
+    ?bindCourtyardSun(root,pilot.grove.grass.turf.value,contact,airState,!!garden,apartments):null;
   const nightShop=root.getObjectByName('B3 / ĆMA do osadzenia');
   const shopLight=nightShop?.userData.nightLight as THREE.PointLight|undefined;
   const shopLamp=nightShop?.userData.lampMaterial as THREE.MeshStandardMaterial|undefined;
@@ -252,6 +257,8 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
         fog.density*=1-.28*weight;
       }
       horizon?.time.set(frame.elapsedSimulation,light.night,light.golden*(1-weather.getCloudCover()));
+      if(dial)setSchoolTime(dial,state.t01*SUNNY_DAY_SECONDS);
+      if(residents)residents.value=frame.elapsedSimulation;
       garden?.update(frame.elapsedSimulation,wind,camera.position);
       pilot?.grove?.update(frame.elapsedSimulation,wind,weather.getSnowCover(),camera.position,pilot.sun.value);
       sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);

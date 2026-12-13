@@ -1,16 +1,86 @@
 # Miasto — start kolejnego wątku
 
 13 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
-**Piotr zaakceptował P0–P5 i C1–C4. Obecna wersja odniesienia to C4.**
+**Piotr zaakceptował P0–P5 i challenge wizualny do C7.6 włącznie. P6 nie rozpoczęto. Kolejny etap dopiero po resecie limitu i sygnale Piotra.**
+
+[Otwórz C7.6 przy szkole](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=15&challenge=7.6) · [Zaakceptowany kadr z Chrome](checkpoints/C76-school.png). W razie potrzeby uruchom w tym worktree `npm run dev -- --config vite.art-lab.config.ts --host 127.0.0.1 --port 4190 --strictPort`. Używaj jednej karty. Po kliknięciu sceny wybierz 1 dla podwórka, O dla pociągu, X dla graffiti, Z dla peronu, S dla szkoły.
+
+Kontrola końcowa C5–C7.6 po poprawkach obejmowała TypeScript, 1185 zaliczonych testów w 157 plikach i kompilację Vite z `vite.art-lab.config.ts`. Build zawiera `rosa.webp`. Główny plik JS laboratorium ma 1,43 MB po minifikacji (458 kB gzip). Vite ostrzega o przekroczeniu 500 kB. W P6 warto oddzielnie sprawdzić koszt startu i koszt renderowania w ruchu.
+
 To nie jest wydanie produkcyjne. Piotr zatwierdza każdy etap osobno po obejrzeniu działającej sceny.
 
 Kontrola P5 obejmowała 586 zaliczonych testów w 70 plikach, kontrolę typów i kadry w Chrome. W krótkiej próbie 960 × 600, DPR 1, High, deszcz, p95 wyniósł 17,2 ms.
 
 ## Challenge przed P6 · 13 grudnia 2026
 
-Piotr zaakceptował [C1 po korektach](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=1) oraz [C2 · kontakt i światło odbite](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=2). Piotr zaakceptował również [C3 · warstwy powietrza i chmury](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=3) oraz [C4 · korony, krzewy i trawy](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=4). Porównuj kolejno w jednej karcie przy 1585 × 992, DPR 1, High, z dodatkowym freeze=1. Bez challenge pozostaje P5. C5 (materiały elewacji i okna) zaczynamy dopiero na sygnał Piotra po odnowieniu limitu. P6 nadal czeka.
+Piotr zaakceptował [C1 po korektach](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=1) oraz [C2 · kontakt i światło odbite](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=2). Piotr zaakceptował również [C3 · warstwy powietrza i chmury](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=3) oraz [C4 · korony, krzewy i trawy](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=4). Porównuj kolejno w jednej karcie przy 1585 × 992, DPR 1, High, z dodatkowym freeze=1. Bez challenge pozostaje P5.
 
 [Zaakceptowany render C4 z Chrome](checkpoints/C4-yard.png) przedstawia podwórko przy 27, lato, godz. 07:50, seed 20260722. W próbie 180 klatek z zatrzymaną symulacją na M1 Pro zarejestrowano 2529 wywołań, 7 209 799 trójkątów, 773 geometrie i 39 tekstur. Czas klatki p95 wyniósł 16,8 ms, CPU p95 8,6 ms. Przy C5 zachowaj dostęp do wariantu challenge=4.
+
+### C5 · elewacja podwórkowa bloku 27 · zaakceptowane
+
+[Otwórz C5](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=5). Po kliknięciu sceny wybierz 0 dla zbliżenia okien w C4 lub C5, 1 dla podwórka, 2 dla ulicy. Zmiany dotyczą tylko strony rear-0 bloku 27. Wnętrza i odbicia są symulowane w shaderze, nocne światła nadal mają osobne płaszczyzny. Kontrola typów i 388 testów Art Lab zaliczone. Kadr 1, parametry jak C4, 180 próbek, 2529 wywołań, 7 262 359 trójkątów, 773 geometrie, 39 tekstur, p95 klatki 17,4 ms i CPU 8,9 ms.
+
+### C6 · nawierzchnie przy bloku 27 · zaakceptowane
+
+[Ulica](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=2&challenge=6). Po kliknięciu sceny wybierz 1 dla podwórka, 2 dla przejścia lub 6 dla płyt chodnikowych. Materiały nakładane na istniejące powierzchnie przed śniegiem i deszczem. Krawężniki i wpusty w jednej grupie instancji na dwóch ulicach pilota. W C6 zachowany kadr 0. Kontrola typów i 391 testów Art Lab zaliczone. Kadr 1 jak w C5, 180 próbek, 2532 wywołania, 7 293 859 trójkątów, 774 geometrie, 39 tekstur, p95 klatki 17,5 ms i CPU 9,4 ms.
+
+### C7 · pozostałe bloki i ulica · zaakceptowane z C7.1
+
+[Obejrzyj osiedle](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=2&challenge=7). W C6 i C7 po kliknięciu sceny B pokazuje blok 19, P parking (scene=10 i 11). 27 zachowuje własną elewację. Pozostałe 26 bloków korzysta z EstateFacades, z wariantami kolorów, śladami pogody i firankami. Jeden atlas na numery i szyld, cztery grupy instancji aut, wspólna geometria ławek i detali sklepu. Bez przebudowy obiektów przemysłowych i usługowych.
+
+Typy i 393 testy Art Lab zaliczone. Kadr 1, parametry jak w C6, 180 próbek, 2571 wywołań, 6 101 639 trójkątów, 779 geometrii, 40 tekstur, p95 klatki 17,4 ms i CPU 9,5 ms. Bez osobnego pomiaru GPU. Sprawdzone obrót, deszcz, złota godzina, noc i start zaćmienia.
+
+### C7.1 · architektura mieszkalna · zaakceptowane
+
+[Blok 19](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=10&challenge=7.1). W C7 i C7.1 skróty B, K, D, L pokazują kolejno balkony 19, wejście 19 B, dach i front 27 (scene=10, 12, 13, 14). W C7.1 wszystkie bloki mają detale wejść, balkonów, pokryć dachowych i anten. Tył 27 korzysta z osobnej geometrii C5. Wnętrza pozostałych mieszkań są symulowane w shaderze. Pokrycie dachów wykorzystuje istniejącą teksturę szumu.
+
+Kontrola typów i 395 testów Art Lab zaliczone. Kadr 1, parametry jak w C7, 180 próbek, 2564 wywołania, 6 918 443 trójkąty, 779 geometrii, 40 tekstur, p95 klatki 18,2 ms i CPU 9,3 ms. Bez osobnego pomiaru GPU. Sprawdzone obrót, złota godzina, deszcz, noc i start zaćmienia. W kolejnych dzielnicach ograniczać drobne detale oddalonych bloków.
+
+### C7.2 · szkoła, boisko i usługi · po przeglądzie
+
+[Wejście do szkoły](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=15&challenge=7.2). W C7.1 i C7.2 po kliknięciu sceny S szkoła, F boisko, W pawilony, A przychodnia, M market, N Ćma, U szkoła z góry, G spożywczy (scene=15–22). W C7.2 sześć zestawów detali współdzieli geometrię i materiał. Mozaika z papierowymi samolotami ma własną teksturę. Boisko i dojścia zachowują geometrię U4 oraz reakcje pogodowe. Oryginalne wnętrza sklepów za przezroczystymi szybami.
+
+Kontrola typów i 396 testów Art Lab zaliczone. Chrome High 1585 × 992, DPR 1, freeze=1, 180 próbek. Pod szkołą C7.1 → C7.2 wywołania 2410 → 2420, trójkąty 5 839 687 → 5 876 843, geometrie 745 → 747, tekstury 42 → 43, p95 klatki 18,2 → 18,5 ms i CPU 8,1 → 8,6 ms. C7.2 kadr 1, 2572 wywołania, 6 937 691 trójkątów, 780 geometrii, 40 tekstur, p95 klatki 18,1 ms i CPU 9,2 ms. Bez osobnego pomiaru GPU. Sprawdzone obrót, złota godzina, deszcz, noc i start zaćmienia. Korekty poniżej. P6 nadal czeka.
+
+### C7.3 · wieża RTV, ciepłownia, transport · pociąg poprawiony w C7.4
+
+[Poranny kurs przegubowca](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=32&clock=07:59:55&challenge=7.3) · [Korona RTV](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=24&challenge=7.3). Po kliknięciu sceny w C7.2 i C7.3 skróty T wieża, R korona, H hala, J komin, V pętla, C peron, O skład, I przystanek, Y podstawa RTV, Q widok kursu z drugiej strony (scene=23–32). Zwykła godzina początkowa 07:50. Zegar 08:00:03 i freeze=1 pozwalają ocenić postój.
+
+Na życzenie Piotra w C7.3 oba autobusy mają dwa człony, trzy osie i trzy pary drzwi. Zatoka PT ma 18 m. Autobus na pętli stoi. Na kursie do centrum tylny człon podąża za przednim, przegub ugina się lekko na łagodnym łuku przy przystanku. Zachowana trasa pasażera i czas otwarcia drzwi. Dodatkowe 8 m przejazdu przy wyjeździe poza mapę. Wcześniejsze warianty zachowują krótki autobus.
+
+TypeScript i 398 testów Art Lab zaliczone. W Chrome sprawdzone przyjazd, postój i odjazd, obrót kamery, deszcz, noc i start zaćmienia. Kadr R, 1585 × 992, DPR 1, High, freeze=1, 180 próbek. C7.2 → C7.3 wywołania 1954 → 1788, trójkąty 5 063 105 → 5 103 417, geometrie 750 → 671, tekstury 35 → 35. Klatka p95 około 18 ms, CPU p95 około 7 ms. Bez osobnego pomiaru GPU. P6 nadal czeka.
+
+### C7.4 · zieleń dzielnicy i kolejka
+
+[Kolejka z graffiti ROSA](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=29&challenge=7.4) · O widok od torów, C peron, U teren szkoły, S wejście, 1 podwórko. Skład pozostaje statyczny. Zmienione poszycie, czoła i dach, szyby, reflektory i tablice. Jeden atlas napisów. Zachowane drzwi, koła i pantografy.
+
+Dawne korony poza ogrodem C4 zastąpione na istniejących osiach wiatru. Trawniki korzystają z dodatkowej mapy R8 dla cienia pod roślinami i z kafli trawy C4. Kępy respektują rezerwacje terenu. Przy rozbudowie wydziel mapę i grupy roślin na dzielnicę.
+
+TypeScript i 400 testów Art Lab zaliczone. Chrome High 1585 × 992, DPR 1, freeze=1, 180 próbek w kadrze 1. C7.3 → C7.4 wywołania 2364 → 2363, trójkąty 6 976 995 → 7 688 403, tekstury 40 → 41, p95 klatki 17,8 → 16,9 ms, CPU p95 8,8 → 8,5 ms. Przy obrocie nad szkołą p95 odstępów requestAnimationFrame 16,8 ms (94 próbki). Krótka próba nie dowodzi przyspieszenia. Bez osobnego pomiaru GPU. P6 nadal czeka.
+
+### C7.5 · mieszkańcy i ROSA · dalsze poprawki odłożone
+
+[Peron](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=33&challenge=7.5) · Z pasażerowie, X graffiti, E szkoła (scene 33–35). Te same kadry dostępne od C7.4. O widok całego pociągu. Nowa wygenerowana grafika rosa.webp jest lokalna, trafia do wspólnego atlasu z CENTRUM. W C7.4 zachowany stary napis.
+
+Sylwetki stojące i siedzące grupowane przestrzennie, sześć wariantów stroju, subtelny ruch tułowia, czas związany z symulacją. Kontrakt kolizji powstaje przed podmianą figur. Podróżny wsiadający do autobusu ma nadal własny szkielet. Brak autonomicznych tras dla pozostałych postaci. Korekta szkoły w C7.6.
+
+Chrome, High, DPR 1, 1585 × 992, freeze=1, kadr 1. C7.4 → C7.5 wywołania 2363 → 1359, trójkąty 7 688 403 → 8 104 655, geometrie 687 → 268, tekstury 41 → 41. W C7.5 p95 klatki 17,5 ms, CPU p95 7,4 ms (180 próbek). Bez pomiaru GPU. Sprawdzone obrót, noc i deszcz. TypeScript OK. 402/403 testy w pełnej próbie, po dołączeniu pociągu do stacji w teście 3/3 testy Residents OK. P6 nadal czeka.
+
+### C7.6 · szkoła · zaakceptowane
+
+[Wejście do szkoły](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=15&challenge=7.6) · S wejście, U boisko, Shift+L zegar (36), Shift+G sala gimnastyczna (37). Kadry 36 i 37 także w C7.5. Zachowana mozaika. Zegar korzysta z czasu symulacji. Ceramiczne pasy, obudowa drzwi, przeszklenia i wnętrza klas z paralaksą. Poprawione połączenie dachów i tablica sali.
+
+TypeScript i 19 testów w czterech plikach zaliczone. Kadr S, High, freeze=1, 1585 × 992, DPR 1, po 180 próbek przed końcową korektą szyb drzwi i kadru 36. C7.5 → C7.6 wywołania 1399 → 1401, trójkąty 6 890 707 → 6 897 531, tekstury 44 → 44, p95 klatki 18,1 → 17,9 ms, CPU p95 6,7 → 7,1 ms. Bez odrębnego pomiaru GPU.
+
+### Lista korekt po przeglądzie C7.2
+
+Piotrowi podoba się obecny kierunek. Po C7.4 Piotr poprosił o zmianę graffiti i kontynuację.
+
+- [x] C7.6 · szkoła odebrana wraz z korektami dachów, okien i wejścia.
+- [x] C7.4 · Drzewa — zastąpić uproszczone korony bardziej naturalnymi, zróżnicowanymi sylwetkami.
+- [x] C7.4 · Trawniki — przełamać płaskie powierzchnie kępami traw i różnicami wysokości oraz koloru.
+- [ ] Po decyzji Piotra poprawki w kolejnych iteracjach · Postacie — poprawić proporcje, sylwetki i pozy, żeby mieszkańcy wyglądali naturalniej.
 
 ## Tryb pracy na Plus
 
@@ -21,7 +91,9 @@ Piotr zaakceptował [C1 po korektach](http://127.0.0.1:4190/art-lab.html?study=s
 
 ## Prompt do wklejenia
 
-> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. P5 zakończone. Stosuj sekcję „Tryb pracy na Plus”. Audyt zakończony, C1–C4 zaakceptowane. Po sygnale Piotra przejdź do C5 w trybie Średnim. Porównaj wynik z zapisanym kadrem C4. Jedna działająca instancja. Bez merge, push i deployu.
+> Kontynuujemy Miasto w /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Sprawdź stan worktree i ostatni commit. Przeczytaj docs/miasto/HANDOVER.md oraz trzy powiązane dokumenty i obejrzyj trzy PNG z references. P0–P5 i C1–C7.6 zaakceptowane. Bazą jest pilot=5&challenge=7.6. P6 nie rozpoczęto. Po resecie ustal ze mną zakres pierwszego kroku P6. Poprawki mieszkańców zostają na kolejne iteracje. Jedna instancja dioramy, tryb Średni, oszczędzaj limit. Bez merge, push i deployu bez mojego nowego polecenia.
+
+## Wcześniejsze etapy i skróty
 
 [P5 · powidok miasta za torami](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=golden&weather=clear&pilot=5&scene=9) · zaakceptowane. Piotr określił układ miasta. Osiedle zamyka miasto od południa. Za południową łąką nie stawiać dzielnic. Miasto będzie rosło na północ, dzielnica po dzielnicy. Po kliknięciu sceny 7 i 8 pokazują wyjazdy Słonecznej, 9 widok na północ, 4 otwartą łąkę. CityBeyond i RailVerge to wizualna zapowiedź, bez adresów, nawigacji i zmian rozkładów. Usunąć odpowiednie fragmenty przy budowie realnych dzielnic. Cel orbity ograniczono do obszaru U4. Kamera może nadal orbitować za obrysem osiedla.
 
@@ -48,7 +120,7 @@ P3 zaakceptowane. [Wysoki parter](http://127.0.0.1:4190/art-lab.html?study=sunny
 
 1. Sprawdź `pwd`, `git status -sb`, `git log -2 --oneline`. Zwykły katalog projektu to inny checkout. Nie przełączaj go, nie resetuj zmian ani nie zakładaj, że lokalne commity są na serwerze.
 2. Przeczytaj [kierunek artystyczny](ART_DIRECTION.md) i otwórz obrazy, następnie [etapy i kryteria odbioru](ROADMAP.md) i [techniczne zasady pracy](TECHNICAL_CONSTRAINTS.md).
-3. Otwórz [Słoneczne U4](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter). To pełna makieta 27 bloków w Art Lab, nie strona główna, historyczne próbki quarter/courtyard ani dawne ?layout=sloneczne. Najpierw utrwal bazę. Nie generuj kolejnej ilustracji zamiast działającego 3D.
+3. Otwórz [Słoneczne U4](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&pilot=5&challenge=7.6&scene=1&seed=20260722&moment=morning&weather=clear). To pełna makieta 27 bloków w Art Lab, nie strona główna, historyczne próbki quarter/courtyard ani dawne ?layout=sloneczne. Najpierw utrwal bazę. Nie generuj kolejnej ilustracji zamiast działającego 3D.
 4. Po odbiorze aktualizuj w tym miejscu stan, decyzję Piotra i następny krok. Nie dopisuj akceptacji za niego.
 
 ## Co zachować

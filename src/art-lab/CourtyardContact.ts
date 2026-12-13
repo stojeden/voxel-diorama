@@ -100,7 +100,12 @@ export const paneContact=`
   reflectedLight.indirectDiffuse*=skyAccess;
   reflectedLight.indirectSpecular*=skyAccess;
   vec2 jambClearance=.5-sign(cSun.xy)*vec2(-cPane.x,cPane.y);
-  vec2 depth=abs(cSun.xy)*vec2(.10,.13)/max(.04,cSun.z);
+  #ifdef APARTMENT_REVEAL
+    vec2 inset27=(vCell27.z>.9?vec2(.2825):vec2(.02))/vCell27.zw;
+  #else
+    vec2 inset27=vec2(.10,.13);
+  #endif
+  vec2 depth=abs(cSun.xy)*inset27/max(.04,cSun.z);
   vec2 beam=smoothstep(depth-widthPx,depth+widthPx,jambClearance);
   reflectedLight.directDiffuse*=mix(1.,beam.x*beam.y,cSun.w*detail);
   float sill=exp(-max(0.,cPane.y+.5)*11.);

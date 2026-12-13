@@ -1,3 +1,4 @@
+import {articulate,busExtension,joint,rearAxle} from './ArticulatedBus';
 import * as THREE from 'three';
 import {getArtMaterials} from './ArtMaterials';
 import {SUNNY_STOP_POSE,SUNNY_TERMINAL} from './SunnyMarketHub';
@@ -193,12 +194,41 @@ export function createSunnyJourneyBus(){
   return {group,seat,update};
 }
 
-export function createSunnyCityboundBus(){
+// Integrate a no-side-slip rear axle along the actual hinge path. A lookup by
+// route progress makes a clock seek agree with uninterrupted playback.
+function trailerCurve(depart:boolean,initial:number){
+  const count=1024,angles=new Float32Array(count+1);
+  let yaw=initial,px=0,pz=0;
+  for(let i=0;i<=count;i++){
+    const pose=depart?extendedPose(1,i/count):sunnyCityboundBusPose(i/count);
+    const c=Math.cos(pose.rotation),s=Math.sin(pose.rotation);
+    const x=pose.x+joint*c+TRANSIT.bus.z*s,z=pose.z-joint*s+TRANSIT.bus.z*c;
+    if(i)yaw-=((x-px)*Math.sin(yaw)+(z-pz)*Math.cos(yaw))/Math.abs(rearAxle);
+    angles[i]=yaw-pose.rotation;px=x;pz=z;
+  }
+  return {yaw,sample(t:number){
+    const u=THREE.MathUtils.clamp(t,0,1)*count,i=Math.min(count-1,Math.floor(u));
+    return THREE.MathUtils.lerp(angles[i],angles[i+1],u-i);
+  }};
+}
+
+function extendedPose(approach:number,departure:number){
+  const progress=departure*(1+busExtension/SUNNY_CITYBOUND_DEPARTURE_LENGTH);
+  const pose=sunnyCityboundBusPose(approach,Math.min(1,progress));
+  return progress<=1?pose:{...pose,x:pose.x-(progress-1)*SUNNY_CITYBOUND_DEPARTURE_LENGTH};
+}
+
+export function createSunnyCityboundBus(longBus=false,withSigns=true){
   const {group,seat,setPose}=createOperatingBus();
   group.name='Sunny journey / citybound bus';
+  const bend=longBus?articulate(group,true,withSigns):null;
+  const incoming=longBus?trailerCurve(false,Math.PI):null;
+  const outgoing=incoming?trailerCurve(true,incoming.yaw):null;
   const update=(approachProgress:number,doorOpen:number,departureProgress=0)=>{
     const dwelling=approachProgress>=1&&departureProgress<=0;
-    setPose(sunnyCityboundBusPose(approachProgress,departureProgress),dwelling?doorOpen:0);
+    const open=dwelling?THREE.MathUtils.clamp(doorOpen,0,1):0;
+    setPose((longBus?extendedPose:sunnyCityboundBusPose)(approachProgress,departureProgress),open);
+    if(bend&&incoming&&outgoing)bend(departureProgress>0?outgoing.sample(departureProgress):incoming.sample(approachProgress),open);
   };
   update(0,0);
   return {group,seat,update};

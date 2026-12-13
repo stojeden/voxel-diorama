@@ -88,6 +88,8 @@ export const SUNNY_SERVICE_TREES=[
 export function batchSunnyServicePeople(source:THREE.Group){
   source.updateMatrixWorld(true);
   const batches=new Map<THREE.Material,THREE.BufferGeometry[]>(),originals=new Set<THREE.BufferGeometry>(),group=new THREE.Group();
+  // Keep the posed transforms before the reference meshes are baked away.
+  group.userData.residentPoses=source.children.map(o=>({matrix:o.matrixWorld.clone(),seated:o.name==='Transit / pasażer siedzący'}));
   source.traverse(o=>{if(!(o instanceof THREE.Mesh)||Array.isArray(o.material))return;
     const geometry=o.geometry.clone().applyMatrix4(o.matrixWorld),list=batches.get(o.material)??[];list.push(geometry);batches.set(o.material,list);originals.add(o.geometry);
   });

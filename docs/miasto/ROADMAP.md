@@ -1,6 +1,6 @@
 # Etapy wizualne — od próbki do całego Słonecznego
 
-Stan 12.12.2026. Każdy etap kończy się pokazem i pauzą do wyraźnej decyzji Piotra. Numery dotyczą grafiki, nie listopadowego planu zachowań. Kolejność zatwierdzona; rozwiązania techniczne poniżej są propozycjami do sprawdzenia.
+Stan 13.12.2026. Każdy etap kończy się pokazem i pauzą do wyraźnej decyzji Piotra. Numery dotyczą grafiki, nie listopadowego planu zachowań. Kolejność zatwierdzona; rozwiązania techniczne poniżej są propozycjami do sprawdzenia.
 
 ## P0 · Stabilizacja — wykonane
 
@@ -30,8 +30,12 @@ Skalibrować światło bezpośrednie i odbite, ekspozycję, refleksy, cienie chm
 
 Deszcz, stopniowe wysychanie, tęcza zależna od kąta widzenia, śnieg, zaćmienie z jasnym horyzontem i czytelnym podwórkiem. Odbiór: przed, w trakcie, po; obie wody, ruch kamery, pierwsze uruchomienie i powtórka. Sierpy światła pod drzewami to pomysł, nie warunek.
 
-Przed P6 dopracować jeden kadr na wzór Filmowego Miasta i ocenić go w działającej scenie. Dalsza zabudowa tylko na północy. Południowa łąka zamyka miasto.
+## Challenge wizualny C1–C7.6 · zaakceptowany 13.12.2026
 
-## P6 · Pełne U4
+Punktem wyjścia był kadr przy bloku 27 i referencja 03. C1–C4 objęły światło, atmosferę i ogród. C5–C6 rozwinęły elewacje i nawierzchnie. C7–C7.6 objęły pozostałe bloki, usługi, przemysł, transport, zieleń, mieszkańców i szkołę. [Kadry, pomiary i skróty](HANDOVER.md). Dalsze korekty postaci pozostają na późniejsze iteracje.
+
+Bazą do porównań jest `pilot=5&challenge=7.6`. Dalsza zabudowa tylko na północy. Południowa łąka zamyka miasto.
+
+## P6 · Pełne U4 · po resecie i decyzji Piotra
 
 Rozprowadzić styl, zweryfikować 27 bloków, usługi i obrzeża, obie jakości, zachowania i koszt na docelowych urządzeniach. Oddzielić regresje od starszych braków parytetu. Odbiór osiedla nie jest zgodą na publikację.

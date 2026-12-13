@@ -1,3 +1,6 @@
+import {upgradeTrain} from './Train74';
+import {detailInfrastructure} from './InfrastructureDetail';
+import {detailServices} from './ServiceDetail';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -409,9 +412,21 @@ ribbon=isRibbon?createRibbonStudy(isBlock21):null;
 const stage=params.get('pilot');
 const phenomena=stage==='5';
 const planted=stage==='3'||stage==='4'||phenomena;
+const renewal=phenomena&&params.get('challenge')==='7.6';
+const residents=renewal||phenomena&&params.get('challenge')==='7.5';
+const district=residents||phenomena&&params.get('challenge')==='7.4';
+const industry=district||phenomena&&params.get('challenge')==='7.3';
+const civic=industry||phenomena&&params.get('challenge')==='7.2';
+const housing=civic||phenomena&&params.get('challenge')==='7.1';
+const neighbourhood=housing||(phenomena&&params.get('challenge')==='7');
+const streets=neighbourhood||(phenomena&&params.get('challenge')==='6');
+const apartments=streets||(phenomena&&params.get('challenge')==='5');
 const pilot=isSunnyQuarter&&(stage==='1'||stage==='2'||planted)
-  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'||phenomena):undefined;
-quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot):isQuarter?createQuarterStudy():null;
+  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'||phenomena,apartments,streets,neighbourhood,housing):undefined;
+quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot,industry,district):isQuarter?createQuarterStudy():null;
+if(civic&&pilot&&quarter)detailServices(quarter.group,pilot,true,renewal);
+if(industry&&pilot&&quarter)detailInfrastructure(quarter.group,pilot,true,district);
+if(district&&quarter)upgradeTrain(quarter.group.getObjectByName('Sunny / municipal rail station')!,true,residents);
 actors=isActors?createActorsStudy():null;
 if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
 if(isSunnyQuarter&&quarter)fitQuarterShadow(sun,quarter.getBounds());
@@ -435,10 +450,12 @@ else if(ribbon)world.add(ribbon.group);
 else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.add(greenery!.group);}
 
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
-const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot,phenomena):null;
 const sunnyQuarter=isSunnyQuarter?quarter as ReturnType<typeof createSunnyQuarterStudy>:null;
+// Capture navigation before replacing the old anonymous collision geometry.
+if(residents)sunnyQuarter?.getWorldContract();
+const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot,phenomena):null;
 const journey=sunnyQuarter&&!(isSunnyReview&&params.get('fastClock')==='1')
-  ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract()):null;
+  ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract(),industry):null;
 if(sunnyEnvironment){scene.remove(ambient,sun,sun.target);backdrop.visible=false;}
 const renderTarget=sunnyEnvironment?null:new THREE.WebGLRenderTarget(size.x,size.y,{samples:4});
 const composer=renderTarget?new EffectComposer(renderer,renderTarget):null;
@@ -686,9 +703,48 @@ if(isSunnyQuarter&&(phenomena||params.has('streetview')||params.has('facade')||p
     [[53,55,149],[91,17,114]], [[144,32,58],[91,17,113]],
     [[163,15,225],[145,7.5,198.5]], [[156,14,163],[145,7.5,193.5]],
   ];
+  if(streets&&weatherTour)views.push([[251,16,54],[222.5,14,26]],[[58,2.1,44],[54,1.1,50.5]]);
+  const housingTour=neighbourhood&&weatherTour;
+  if(housingTour)views.push(
+    [[234.7,2.1,26.4],[227.5,1.92,23.45]],
+    [[251,45,51],[224,37,25]],
+    [[79,10.4,6],[67,8.5,22.5]],
+  );
+  if(housing&&weatherTour)views.push(
+    [[-46,4.3,203],[-42,4,177]],
+    [[2,20,225],[-16,2,195]],
+    [[242,3.55,246],[247,2.1,227]],
+    [[216,3.15,243],[224,2.6,227]],
+    [[378,3.8,247],[368,2.1,229]],
+    [[325,2.1,112],[315.5,1.8,119]],
+    [[-12,31,226],[-30,3,186]],
+    [[306,2.3,241],[300,1.7,230]],
+  );
+  if(civic&&weatherTour)views.push(
+    [[594,66,143],[510,33,60]],
+    [[532,52,79],[510,45,60]],
+    [[584,13,249],[545,7,207]],
+    [[600,33,296],[545,19,205]],
+    [[465,4.1,212],[482,1.8,229]],
+    [[168,3.8,277],[183,2.1,284]],
+    [[217,4,296],[199,2.2,285]],
+    [[194,8.4,238],[212,1.65,252]],
+    [[522,4,82],[511,3.2,61]],
+    [[199,12.5,270],[212,1.35,252]],
+  );
+  if(district&&weatherTour)views.push(
+    [[202.25,2.32,284.75],[199,1.91,280.6]],
+    [[200,1.68,292],[198.1,1.36,286.4]],
+    [[-38,1.62,193],[-41,1.2,188]],
+  );
+  if(residents&&weatherTour)views.push(
+    [[-42,8.85,187],[-45.3,7.63,177]],
+    [[-3,3.8,193],[-9,3.3,178]],
+  );
   const orbitLimit=controls.maxPolarAngle;
   const inspect=(index:number)=>{
-    const pose=views[index-1];
+    // Compare C4 and C5 up close and retain all nine existing weather and travel shortcuts.
+    const pose=weatherTour&&(apartments||params.get('challenge')==='4')&&index===0?[[55,8.4,44],[62,6.6,31.7]]:views[index-1];
     if(!pose)return;
     if(weatherTour){
       controls.maxPolarAngle=index===5?Math.PI*.499:orbitLimit;
@@ -703,7 +759,24 @@ if(isSunnyQuarter&&(phenomena||params.has('streetview')||params.has('facade')||p
   if(weatherTour)inspect(Number(params.get('scene')||1));
   else inspect(Number(params.get(street?'streetview':grove?'grove':'facade')));
   window.addEventListener('keydown',event=>{
-    if(event.target===document.body&&!event.altKey&&!event.ctrlKey&&!event.metaKey)inspect(Number(event.key));
+    if(event.target!==document.body||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(/^[0-9]$/.test(event.key))inspect(Number(event.key));
+    if(streets&&weatherTour){
+      if(event.key.toLowerCase()==='b')inspect(10);
+      if(event.key.toLowerCase()==='p')inspect(11);
+      if(housingTour){
+        if(residents&&event.shiftKey&&event.key.toLowerCase()==='l')return inspect(36);
+        if(residents&&event.shiftKey&&event.key.toLowerCase()==='g')return inspect(37);
+        const index=['k','d','l'].indexOf(event.key.toLowerCase());
+        if(index>=0)inspect(12+index);
+        const place=['s','f','w','a','m','n','u','g'].indexOf(event.key.toLowerCase());
+        if(housing&&place>=0)inspect(15+place);
+        const infrastructure=['t','r','h','j','v','c','o','i','y','q'].indexOf(event.key.toLowerCase());
+        if(civic&&infrastructure>=0)inspect(23+infrastructure);
+        const portrait=['z','x','e'].indexOf(event.key.toLowerCase());
+        if(district&&portrait>=0)inspect(33+portrait);
+      }
+    }
   });
 }
 const dialog=document.getElementById('reference') as HTMLDialogElement;

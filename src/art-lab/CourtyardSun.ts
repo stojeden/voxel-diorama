@@ -1,3 +1,4 @@
+import {facadeFields,facadeVertex,renderRoom,renderPlaster} from './ApartmentFacade';
 import {aerialPerspective} from './EstateAir';
 import {groundContact,paneContact,slabBounce} from './CourtyardContact';
 import {courtyardLight} from './FilmDay';
@@ -84,7 +85,7 @@ const illuminate=`
 `;
 
 /** C1 / C2. Wrap the final weather materials once, preserving existing program keys. */
-export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact?:THREE.DataTexture,air?:THREE.Vector3,garden=false){
+export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact?:THREE.DataTexture,air?:THREE.Vector3,garden=false,apartments=false){
   const sun={value:new THREE.Vector4()},wind={value:new THREE.Vector2()};
   const undo=new Map<THREE.MeshStandardMaterial,()=>void>();
   function bind(mat:THREE.Material,kind:'LEAVES'|'PANE'|'SLAB'|'GROUND'|'VERGE'|'LAWN'|''){
@@ -93,7 +94,8 @@ export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact
     const compile=mat.onBeforeCompile,key=mat.customProgramCacheKey;
     const base=key.call(mat);
     const local=contact&&(kind==='GROUND'||kind==='LAWN')?groundContact:contact&&kind==='SLAB'?slabBounce:contact&&kind==='PANE'?paneContact:'';
-    mat.customProgramCacheKey=()=>base+'|courtyard-sun|'+kind+(local?'|contact':'')+(air?'|air':'');
+    const finish=apartments&&(kind==='SLAB'||kind==='PANE');
+    mat.customProgramCacheKey=()=>base+'|courtyard-sun|'+kind+(local?'|contact':'')+(air?'|air':'')+(finish?'|homes':'');
     mat.onBeforeCompile=(shader,renderer)=>{
       compile.call(mat,shader,renderer);
       // Keep P5 texture and glass variables. Crossfade the original stylised
@@ -118,6 +120,11 @@ export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact
         shader.vertexShader='varying vec2 cPane;\n'+shader.vertexShader
           .replace('#include <begin_vertex>','#include <begin_vertex>\ncPane=position.xy;');
         shader.fragmentShader='varying vec2 cPane;\n'+shader.fragmentShader;
+      }
+      if(finish){
+        shader.vertexShader=facadeFields+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+facadeVertex);
+        shader.fragmentShader='#define APARTMENT_REVEAL\n'+facadeFields+shader.fragmentShader.replace('#include <opaque_fragment>',
+          (kind==='PANE'?renderRoom:renderPlaster)+'\n#include <opaque_fragment>');
       }
       if(air){
         shader.uniforms.cAir={value:air};

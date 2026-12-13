@@ -37,7 +37,7 @@ export const SUNNY_HUB_ROUTES=[
 export const SUNNY_HUB_PLATFORM_WALK={width:1.2,points:[[306,131],[304.4,131],[304.4,139]].map(rebase)};
 export function sunnyTerminalEntryCurve(){const t=SUNNY_TERMINAL;return new THREE.CubicBezierCurve3(new THREE.Vector3(t.x,.045,254.5),new THREE.Vector3(t.x,.045,251),new THREE.Vector3(t.x+6,.045,246),new THREE.Vector3(t.x+10,.045,244));}
 
-export function sunnyHubPaving():PavingPatch[]{
+export function sunnyHubPaving(longBus=false):PavingPatch[]{
   const t=SUNNY_TERMINAL,patches:PavingPatch[]=[];
   for(const [i,r]of marketPaving().entries()){
     if(i>=8)continue; // The former west-facing loading apron is obsolete.
@@ -53,7 +53,7 @@ export function sunnyHubPaving():PavingPatch[]{
     patches.push({id:`hub/loop-${i}`,color:grey,points:[[inner*Math.cos(a)+t.x,inner*Math.sin(a)+t.z],[outer*Math.cos(a)+t.x,outer*Math.sin(a)+t.z],[outer*Math.cos(b)+t.x,outer*Math.sin(b)+t.z],[inner*Math.cos(b)+t.x,inner*Math.sin(b)+t.z]]});
   }
   // Straight docking edge over the circular pavement; bus remains metric scale.
-  patches.push({id:'hub/stop-bay',color:grey,points:pavingRectangle(t.x+19.3,t.z,3.6,10)});
+  patches.push({id:'hub/stop-bay',color:grey,points:pavingRectangle(t.x+19.3,t.z,3.6,longBus?18:10)});
   patches.push({id:'hub/terminal-entry-flare',color:grey,points:[[t.x-3.5,255],[t.x+3.5,255],[t.x+9,247],[t.x-9,247]]});
   return [...patches,...pavingNetwork(SUNNY_HUB_ROUTES)];
 }

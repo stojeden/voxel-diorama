@@ -1,3 +1,5 @@
+import {roofDetails} from './RoofDetails';
+import {entrance,balcony,roofFelt} from './HousingDetails';
 import * as THREE from 'three';
 import type {FamilyEdge,FamilyPart,FamilyPlan} from './BuildingFamily';
 import type {RibbonPart,RibbonPlan} from './RibbonBuilding';
@@ -14,6 +16,21 @@ const schemes=new Map([
   ['11',{wall:0xe3d7bd,band:0x91aca8,core:0x507477,screens:[0x486367,0x87a5a2,0xa9b8ae,0xc6c7ae]}],
   ['6',{wall:0xe7cead,band:0xd39470,core:0x905e4a,screens:[0xb26b4c,0xa45438,0xc58460,0xd7b887]}],
 ]);
+
+// The pilot rear at 27 keeps its own geometry. Address-based paint survives
+// reordering of the district and shares programs across identical heights.
+const renovations=[
+  {wall:0xe9d5af,band:0xd59951,core:0x787434,screens:[0x987536,0xc88d46,0xd4b574,0x89935b]},
+  {wall:0xdcd2bf,band:0x75a3a2,core:0x3f7579,screens:[0x446769,0x7ca19d,0xafbdad,0xe6d6ba]},
+  {wall:0xe3c9ad,band:0xca7653,core:0x974f36,screens:[0xa95136,0xc68767,0x904737,0xebc584]},
+  {wall:0xe2dabe,band:0x9ca66a,core:0x647449,screens:[0x57644e,0x868c52,0xa4ad78,0xcfbd91]},
+  {wall:0xead8bc,band:0x7791ac,core:0x465f76,screens:[0x556b80,0x839da9,0xc0ad8e,0x9baeb0]},
+];
+
+// Separate the two gables that frame the eastern side of the courtyard.
+export function renovationIndex(address:number){
+  return address===19?0:address%renovations.length;
+}
 
 // No sequential RNG: adding a box or changing the order of wings cannot move a towel.
 export function household(address:string,edge:string,u:number,floor:number,channel:string){
@@ -44,10 +61,26 @@ export function infillBays(plan:Plan,e:FamilyEdge){
   return bays;
 }
 
-function finish(sun:Sun,kind:'wall'|'glass'|'paint',height=0,band=0){
+function finish(sun:Sun,kind:'wall'|'glass'|'paint',height=0,band=0,grain?:THREE.Texture,housing=false){
   const mat=new THREE.MeshStandardMaterial({roughness:kind==='glass'?.16:.93,metalness:kind==='glass'?.29:0});
-  mat.customProgramCacheKey=()=> 'estate-v1/'+kind;
+  mat.customProgramCacheKey=()=> 'estate-v1/'+kind+(grain?'|renovated':'')+(housing?'|housing':'');
   mat.onBeforeCompile=shader=>{
+    if(grain&&kind==='glass'){
+      shader.vertexShader='varying vec3 paneLocal; varying vec3 paneEye;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        ${housing?`
+          mat4 paneWorld=modelMatrix*instanceMatrix;
+          vec3 ray=cameraPosition-paneWorld[3].xyz;
+          paneEye=vec3(dot(ray,normalize(paneWorld[0].xyz)),dot(ray,normalize(paneWorld[1].xyz)),abs(dot(ray,normalize(paneWorld[2].xyz))));
+        `:''}
+        paneLocal=vec3(position.xy+.5,fract(dot(instanceMatrix[3].xyz,vec3(.317,.461,.269))));
+      `);
+      shader.fragmentShader='varying vec3 paneLocal; varying vec3 paneEye;\n'+shader.fragmentShader;
+    }
+    if(grain&&kind==='wall'){
+      shader.uniforms.estateGrain={value:grain};
+      shader.fragmentShader='uniform sampler2D estateGrain;\n'+shader.fragmentShader;
+    }
     shader.uniforms.estateSun=sun;
     shader.uniforms.estateHeight={value:height};
     shader.uniforms.estateBand={value:new THREE.Color(band)};
@@ -60,7 +93,7 @@ function finish(sun:Sun,kind:'wall'|'glass'|'paint',height=0,band=0){
       ${kind==='wall'?'estatePoint.y=ep.y;':''}
       #include <project_vertex>`);
     shader.fragmentShader='varying vec3 estatePoint; uniform vec4 estateSun; uniform float estateHeight; uniform vec3 estateBand;\n'+shader.fragmentShader
-      .replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='wall'?plaster:''))
+      .replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='wall'?plaster+(grain?weathered:''):grain&&kind==='glass'?(housing?room+curtains:curtains):''))
       .replace('#include <opaque_fragment>',`
         vec3 nEstate=inverseTransformDirection(normal,viewMatrix);
         float beam=estateSun.w*smoothstep(.15,.83,abs(estateSun.x));
@@ -85,6 +118,41 @@ const plaster=`
   diffuseColor.rgb=mix(diffuseColor.rgb,estateBand,tier);
   diffuseColor.rgb*=1.-.41*joint+.038*age-.13*(1.-smoothstep(0.,2.8,estatePoint.y));
 `;
+const weathered=`
+  float castNoise=texture2D(estateGrain,panelUV*.037).r;
+  float runoff=texture2D(estateGrain,panelUV*vec2(.016,.0018)).r;
+  float stain=texture2D(estateGrain,panelUV*.0033).r;
+  float underJoint=exp(-dist.y*3.);
+  vec3 panelTint=mix(vec3(.86,.87,.89),vec3(1.11,1.05,.94),stain);
+  float weathering=.96+.32*(castNoise-.5)+.22*(stain-.5)-.28*underJoint*runoff;
+  diffuseColor.rgb*=panelTint*weathering;
+`;
+// Parallax on a second plane behind the glazing. Keep the curtains at the window.
+const room=`
+  vec2 inside=paneLocal.xy-.32*paneEye.xy/max(.35,paneEye.z);
+  float aaRoom=max(.008,length(fwidth(inside)));
+  float style=fract(paneLocal.z*17.);
+  vec2 edgeRoom=abs(inside-.5);
+  float back=1.-smoothstep(.59-aaRoom,.59+aaRoom,max(edgeRoom.x,edgeRoom.y));
+  float cabinet=smoothstep(.57-aaRoom,.57+aaRoom,inside.x+.21*style)
+               *(1.-smoothstep(.57-aaRoom,.57+aaRoom,inside.y));
+  float frame=1.-smoothstep(.12-aaRoom,.12+aaRoom,max(abs(inside.x-.28),abs(inside.y-.64)*1.3));
+  vec3 plasterRoom=mix(vec3(.15,.23,.26),vec3(.46,.29,.15),style)*(.41+.59*back);
+  plasterRoom*=1.-.6*cabinet-.55*frame;
+  diffuseColor.rgb=mix(diffuseColor.rgb,plasterRoom,.66*(1.-smoothstep(.08,.27,aaRoom)));
+`;
+// Suppress the folds before they shimmer at distance.
+const curtains=`
+  vec2 pane=paneLocal.xy;
+  float home=paneLocal.z;
+  float gap=abs(pane.x-.5+.13*sin(home*37.));
+  float px=max(fwidth(pane.x),.002);
+  float veil=smoothstep(.04+home*.46-px,.04+home*.46+px,gap);
+  float pleats=cos(pane.x*76.+sin(pane.y*3.+home*16.))*(1.-smoothstep(.012,.065,px));
+  vec3 cloth=mix(vec3(.24,.21,.17),vec3(.56,.49,.39),home)*(.78+.18*pleats);
+  diffuseColor.rgb=mix(diffuseColor.rgb,cloth,.76*veil);
+  diffuseColor.rgb*=.54+.46*smoothstep(0.,.24,min(1.-pane.y,.5-abs(pane.x-.5)));
+`;
 const reflection=`
   vec3 gaze=normalize(cameraPosition-estatePoint);
   vec3 skyRay=reflect(-gaze,nEstate);
@@ -93,22 +161,26 @@ const reflection=`
   outgoingLight+=estateSun.w*(vec3(.12,.22,.33)*(sheen+.26*smoothstep(-.25,.25,skyRay.y))+vec3(1.,.72,.4)*spark);
 `;
 
-export function createEstateFacades(sun:Sun){
+export function createEstateFacades(sun:Sun,grain?:THREE.Texture,pilotRear?:(group:THREE.Group,plan:RibbonPlan)=>void){
   const unit=new THREE.BoxGeometry(),palette=getArtMaterials();
+  const roofing=pilotRear&&grain?roofFelt(grain):undefined;
   const finishes=new Map<number,THREE.MeshStandardMaterial[]>();
   function materials(height:number){
-    if(!finishes.has(height))finishes.set(height,[finish(sun,'paint',height),finish(sun,'glass',height)]);
+    if(!finishes.has(height))finishes.set(height,[finish(sun,'paint',height),finish(sun,'glass',height,0,grain,!!pilotRear)]);
     return finishes.get(height)!;
   }
   return (address:string):Fittings|undefined=>{
-    const scheme=schemes.get(address);
+    const index=Number(address);
+    const pilot=address==='27'&&pilotRear;
+    const scheme=pilot?renovations[0]:schemes.get(address)??(grain&&index>=1&&index<27?renovations[renovationIndex(index)]:undefined);
     if(!scheme)return;
     return (group,plan,parts)=>{
-      const wall=finish(sun,'wall',plan.height,scheme.band);
+      const wall=finish(sun,'wall',plan.height,scheme.band,grain);
       wall.color.setHex(scheme.wall);
       for(const child of group.children){
         if(!(child instanceof THREE.Mesh))continue;
         if(child.name==='continuous-body')child.material=wall;
+        else if(roofing&&child.name==='single-roof-cap')child.material=roofing;
         else child.material=child.name==='continuous-plinth'?palette.steel:palette.concrete;
       }
       const opaque:Part[]=[],panes:Part[]=[],extra:Part[]=[];
@@ -123,13 +195,23 @@ export function createEstateFacades(sun:Sun){
         colors.set(p,c);(glass?panes:opaque).push(p);
         if(glass)extra.push(p);
       };
+      if(pilotRear){
+        group.userData.addressMount='spine' in plan?{height:2.591,depth:1.256}:{height:2.661,depth:1.441};
+        roofDetails(plan,address,(x,y,z,w,h,d,c,rotation=0)=>{
+          const part:Part={x,y,z,w,h,d,rotation,edgeId:plan.edges[0].id,purpose:'roof',finish:'concrete'};
+          colors.set(part,c);opaque.push(part);
+        });
+      }
       for(const [index,p] of parts.entries()){
+        if(pilot&&p.edgeId==='rear-0')continue;
         if(p.finish==='curtain'||p.finish==='green'||(p.finish==='wood'&&p.purpose!=='entry'))continue;
         if(p.purpose==='trim'&&p.y<plan.height)continue;
         if(p.purpose==='stair'&&p.finish==='olive')continue;
         const e=edges.get(p.edgeId)!;
         const u=((p.x-e.from[0])*(e.to[0]-e.from[0])+(p.z-e.from[1])*(e.to[1]-e.from[1]))/e.length;
         const floor=Math.floor(p.y/3);
+        if(pilotRear&&p.purpose==='entry'&&p.finish==='olive'&&p.h<.2)
+          entrance(add,e,u,p.y,'spine' in plan,scheme.core);
         // Replace rather than stack the old surrounds. Keep stair frames and mullions.
         if(p.purpose==='window'&&(p.finish==='dark'||p.finish==='frame')&&p.w>.056){
           const stair=stairs.some(o=>o.edgeId===e.id&&Math.abs(o.along-u)<.55);
@@ -159,6 +241,15 @@ export function createEstateFacades(sun:Sun){
           colors.set(p,scheme.screens[Math.floor(screen*4)]);
           const d=p.purpose==='loggia'?.975:1.35;
           const life=chance('outside');
+          if(pilotRear){
+            balcony(add,e,u,floor*3+1.5,p.purpose==='loggia',life,chance('shade'),scheme.core);
+            // Lower only the infill. Preserve the original balcony handrail.
+            const screenPart={...p,h:p.h-.19,y:p.y-.095};
+            colors.set(screenPart,colors.get(p)!);
+            opaque.push(screenPart);
+          }else{
+            opaque.push(p);
+          }
           if(life<.17){
             add(e,u+.16,p.y+.56,d,.85,.18,.27,0x944125);
             add(e,u+.16,p.y+.69,d,.88,.17,.28,0x405e32);
@@ -169,11 +260,13 @@ export function createEstateFacades(sun:Sun){
             add(e,u-.23,p.y+.21,d+.07,.5,.61,.038,cloth);
             add(e,u-.23,p.y+.01,d+.095,.5,.05,.016,0xe6dccc);
           }
+          continue;
         }else if(p.finish==='olive')colors.set(p,scheme.core);
         else if(p.purpose==='roof')colors.set(p,p.h<.2?0x64594e:0xb5a490);
         opaque.push(p);
       }
       for(const e of plan.edges){
+        if(pilot&&e.id==='rear-0')continue;
         const modules=plan.openings.filter(o=>o.edgeId===e.id&&o.kind==='window');
         const extraStart=extra.length;
         const fill=infillBays(plan,e);
@@ -190,6 +283,16 @@ export function createEstateFacades(sun:Sun){
           for(const side of [-1,1])add(e,x+side*(w/2+.048),y,inset,.095,h+.16,.33,side<0?0xcbb59a:0xebd8b8);
           add(e,x,y+h/2+.04,inset,w,.08,.33,0xab957e);
           add(e,x,y-h/2-.055,inset+.04,w+.24,.105,.41,0xe9dcc7);
+          if(grain&&chance('box')<.07&&w>1){
+            add(e,x,y-h/2+.102,depth+.19,.84,.16,.22,0x91442d);
+            add(e,x,y-h/2+.22,depth+.19,.89,.13,.23,0x4c6030);
+            for(let j=-2;j<=2;j++)add(e,x+j*.16,y-h/2+.31+chance('bloom'+j)*.1,depth+.22,.125,.129,.15,j%2?0xd53c21:0xa92519);
+          }
+          if(pilotRear){
+            const trim=chance('trim');
+            if(trim<.38)add(e,x,y+h*.225,depth+.07,w,.046,.069,trim<.12?0x976548:0xede2c9);
+            add(e,x,y-h/2-.092,inset+.254,w+.24,.055,.046,0x897e6b);
+          }
           const r=chance('linen');
           if(r<.34){
             const side=chance('side')<.5?-1:1;
@@ -200,13 +303,27 @@ export function createEstateFacades(sun:Sun){
             add(e,x,y+(h-drop)/2,depth+.017,w-.04,drop,.015,0xb6aca1);
           }
         }
+        if(grain&&e.role==='end'){
+          // Narrow stair window axis with a painted return and a roof drip.
+          add(e,e.length/2,plan.height/2,.067,1.63,plan.height-.1,.036,scheme.core);
+          add(e,e.length/2,plan.height+.16,.095,e.length-.04,.13,.19,0x877b69);
+          for(const side of [-1,1]){
+            add(e,e.length/2+side*.87,plan.height/2,.085,.075,plan.height-.1,.08,0xb7ac94);
+          }
+          for(let f=1;f<plan.floors;f++)add(e,e.length/2,f*3,.11,1.64,.075,.09,0xbeb296);
+        }
         if(e.role!=='end'){
           add(e,e.length/2,plan.height+.19,.07,e.length-.08,.16,.17,0x6a645c);
           for(const {along:x} of stairs.filter(o=>o.edgeId===e.id)){
+            if(pilotRear){
+              for(const s of [-1,1])add(e,x+s*.695,plan.height/2,.124,.062,plan.height-.08,.13,0x716756);
+              for(let i=1;i<plan.floors;i++)add(e,x,i*3-.12,.112,1.31,.079,.059,0xb7ac94);
+            }
             add(e,x,plan.height/2,.079,1.35,plan.height-.36,.034,scheme.core);
           }
         }
       }
+      if(pilot&&'spine' in plan)pilot(group,plan);
       group.userData.extraGlazing=extra.map(p=>({...p,pairedIndex:pairedGlass.get(p)}));
       const matrix=new THREE.Matrix4(),scale=new THREE.Vector3(),color=new THREE.Color();
       for(const list of [opaque,panes]){

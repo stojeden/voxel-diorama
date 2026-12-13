@@ -58,7 +58,7 @@ function poolMaterial(alpha:number){return new THREE.ShaderMaterial({
  * untouched: separate window-only planes form deterministic household cohorts.
  * No clock, night schedule or scene-wide glass emissive is implemented here.
  */
-export function createSunnyEnvironmentLighting(root:THREE.Group,cinematic=false){
+export function createSunnyEnvironmentLighting(root:THREE.Group,cinematic=false,neighbourhood=false){
   const group=new THREE.Group();group.name='Sunny / original environment light rig';
   const disposables=new Set<{dispose():void}>();
   const own=<T extends {dispose():void}>(resource:T)=>{disposables.add(resource);return resource;};
@@ -80,6 +80,16 @@ export function createSunnyEnvironmentLighting(root:THREE.Group,cinematic=false)
     const angle=Math.atan2(s.nx,s.nz),fx=s.x-s.nx*shape.arm,fz=s.z-s.nz*shape.arm;
     poleMatrices.push(matrix(s.x,shape.base+shape.height/2,s.z,shape.pole,shape.height,shape.pole),
       matrix(s.x-s.nx*shape.arm/2,top-.075,s.z-s.nz*shape.arm/2,.1,.1,shape.arm+.1,angle));
+    if(neighbourhood){
+      const size=shape.pole;
+      poleMatrices.push(matrix(s.x,shape.base+.39,s.z,size*1.65,.78,size*1.65),
+        matrix(s.x,shape.base+.82,s.z,size*1.85,.085,size*1.85),
+        matrix(fx,top-.026,fz,shape.fixtureWidth+.07,.105,shape.fixtureDepth+.1,angle));
+      const brace=new THREE.Matrix4();
+      brace.makeRotationY(angle).multiply(new THREE.Matrix4().makeRotationX(Math.atan2(.58,shape.arm*.64)))
+        .scale(new THREE.Vector3(.055,.055,Math.hypot(.58,shape.arm*.64))).setPosition(s.x-s.nx*shape.arm*.32,top-.37,s.z-s.nz*shape.arm*.32);
+      poleMatrices.push(brace);
+    }
     fixtureMatrices.push(matrix(fx,top-.135,fz,shape.fixtureWidth,.12,shape.fixtureDepth,angle));
     poolMatrices.push(matrix(s.x-s.nx*shape.poolReach,.075,s.z-s.nz*shape.poolReach,shape.poolWidth,shape.poolDepth,1,0,-Math.PI/2));
   }

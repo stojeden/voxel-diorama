@@ -1,3 +1,4 @@
+import {busExtension} from './ArticulatedBus';
 import * as THREE from 'three';
 import {createMiniaturePerson} from './MiniaturePeople';
 import {createSunnyCityboundBus,SUNNY_CITYBOUND_APPROACH_LENGTH,SUNNY_CITYBOUND_DEPARTURE_LENGTH,SUNNY_JOURNEY_BUS_BOARDING,SUNNY_JOURNEY_BUS_SEAT} from './SunnyJourneyBus';
@@ -11,14 +12,14 @@ const turn=(a:number,b:number,t:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a
 /** Ease braking/acceleration without slowing the entire run or bending its path. */
 const easeIn=(u:number)=>u<.15?u*u/(.3*.925):(u-.075)/.925;
 
-export function createSunnyJourney(root:THREE.Group,contract:SunnyWorldContract){
+export function createSunnyJourney(root:THREE.Group,contract:SunnyWorldContract,longBus=false){
   const points=createSunnyJourneyWalk(contract),walk=sunnyJourneyPath(points,1.05);
-  const bus=createSunnyCityboundBus(),rider=createMiniaturePerson('hero');
+  const bus=createSunnyCityboundBus(longBus),rider=createMiniaturePerson('hero');
   const door=transitBusDoors()[0],boarding=SUNNY_JOURNEY_BUS_BOARDING,seat=SUNNY_JOURNEY_BUS_SEAT;
   bus.update(1,0);
   const curb=bus.group.worldToLocal(new THREE.Vector3().copy(points[points.length-1]));
   const board=sunnyJourneyPath([curb,door,...boarding],.76);
-  const timeline=sunnyJourneyTimeline(walk.duration,board.duration,SUNNY_CITYBOUND_APPROACH_LENGTH/8,SUNNY_CITYBOUND_DEPARTURE_LENGTH/8);
+  const timeline=sunnyJourneyTimeline(walk.duration,board.duration,SUNNY_CITYBOUND_APPROACH_LENGTH/8,(SUNNY_CITYBOUND_DEPARTURE_LENGTH+(longBus?busExtension:0))/8);
   const busStart=8*3600-timeline.approach;
   const endClock=timeline.startClock+timeline.duration;
   const joints=Object.values(rider.joints),point=new THREE.Vector3();

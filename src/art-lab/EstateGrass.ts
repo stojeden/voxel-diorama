@@ -1,3 +1,4 @@
+import {districtGreenery,type PlantCheck} from './DistrictGreenery';
 import * as THREE from 'three';
 import type {WindVector} from '../environment/wind';
 import {pointSegmentDistance} from './CourtyardLayout';
@@ -19,12 +20,12 @@ function turfMap(){
   return map;
 }
 
-const carpet=`
+const carpet=(district:boolean)=>`
   vec2 lawn=filmPoint.xz;
   float field=1.-smoothstep(-44.,-24.,lawn.y);
   float near27=1.-smoothstep(.72,1.,length((lawn-vec2(67.,53.))/vec2(65.,57.)));
   float meadow=field*(1.-smoothstep(80.,128.,abs(lawn.x-105.)));
-  float zone=max(near27,meadow);
+  float zone=${district?'1.':'max(near27,meadow)'};
   float coarse=texture2D(turf,lawn*.00089).r;
   float mid=texture2D(turf,lawn*.0081).r;
   float flecks=texture2D(turf,lawn*.047).r;
@@ -73,17 +74,27 @@ export function createEstateGrass(){
       deform.call(blades,shader,renderer);
     };
   }
+  let soil:THREE.DataTexture|undefined;
   function lawn(material:THREE.MeshStandardMaterial){
     const original=material.onBeforeCompile;
-    material.customProgramCacheKey=()=> 'grove-ground';
+    material.customProgramCacheKey=()=>soil?'district-ground':'grove-ground';
     material.onBeforeCompile=(shader,renderer)=>{
       original.call(material,shader,renderer);
       shader.uniforms.turf=turf;
-      shader.fragmentShader='uniform sampler2D turf;\n'+shader.fragmentShader.replace('#include <color_fragment>',carpet+'\n#include <color_fragment>');
+      if(soil){
+        shader.uniforms.soil={value:soil};
+        shader.fragmentShader='uniform sampler2D soil;\n'+shader.fragmentShader;
+      }
+      shader.fragmentShader='uniform sampler2D turf;\n'+shader.fragmentShader.replace('#include <color_fragment>',(soil?carpet(true)+`
+        float undergrowth=texture2D(soil,(lawn+vec2(80.,150.))/700.).r;
+        float turfPatch=texture2D(turf,lawn*.00032).r;
+        vec3 summer=mix(vec3(.64,.83,.94),vec3(1.43,1.21,.86),smoothstep(.2,.8,.68*turfPatch+.32*mid));
+        diffuseColor.rgb*=mix(summer,vec3(1.),max(near27,meadow))*(1.-.78*undergrowth);
+      `:carpet(false))+'\n#include <color_fragment>');
     };
   }
 
-  function mount(root:THREE.Group,walk:readonly (readonly [number,number])[]){
+  function mount(root:THREE.Group,walk:readonly (readonly [number,number])[],district?:PlantCheck){
     // Reserve the complete width, including the offset of the curved blade tips.
     const onWalk=(x:number,z:number,r:number)=>z< -37&&x>=67&&x<=86&&z>=-64&&
       walk.some((a,i)=>i>0&&pointSegmentDistance(x,z,walk[i-1],a)<.8+r);
@@ -135,6 +146,11 @@ export function createEstateGrass(){
         push(matrix.makeScale(.006,.006,.006).setPosition(p),color,true);
       }
     }
+    if(district)soil=districtGreenery(root,district,(x,z,h)=>{
+      dummy.position.set(x,0,z);dummy.scale.set(.24,h,.24);dummy.rotation.set(0,rand()*6.28,0);
+      dummy.updateMatrix();
+      push(dummy.matrix,color.setHex([0x657835,0x899444,0xb4ad59,0x4c683c][Math.floor(rand()*4)]),false);
+    });
     for(const [key,cell] of cells){
       const wet=key.startsWith('dew');
       const mesh=new THREE.InstancedMesh(wet?dropShape:meadow.geometry,wet?drops:blades,cell.length);
@@ -155,5 +171,5 @@ export function createEstateGrass(){
     drops.emissive.setRGB(.21,.32,.38).multiplyScalar(dewLight);
     for(const {mesh,bounds,dew} of patches)mesh.visible=(!dew||dewLight>.005)&&bounds.distanceToPoint(camera)<(dew?22:76);
   }
-  return {turf,mount,lawn,shadeBlades,update,dispose:()=>turf.value.dispose()};
+  return {turf,mount,lawn,shadeBlades,update,dispose:()=>{turf.value.dispose();soil?.dispose();}};
 }

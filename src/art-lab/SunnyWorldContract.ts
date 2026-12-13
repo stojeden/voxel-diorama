@@ -1,3 +1,4 @@
+import {busExtension,rearDoor} from './ArticulatedBus';
 import * as THREE from 'three';
 import {SUNNY_QUARTER,getSunnyQuarterEntrances} from './SunnyQuarterLayout';
 import {type QuarterPoint} from './QuarterLayout';
@@ -25,7 +26,7 @@ export interface SunnyEntrance extends SunnyAnchor {
 /** Metres in estate-local coordinates, NOT the archived urban-plan world frame.
  * Built lazily after composition; never discovered again during animation.
  */
-export function createSunnyWorldContract(root:THREE.Group){
+export function createSunnyWorldContract(root:THREE.Group,longBus=false){
   root.updateWorldMatrix(true,true);
   const inverse=new THREE.Matrix4().copy(root.matrixWorld).invert();
   const model=(name:string)=>{
@@ -80,9 +81,12 @@ export function createSunnyWorldContract(root:THREE.Group){
   };
   const busStop=(id:string,name:string,busLift:number,doorOffset=0)=>{
     const space=model(name);
+    const doors:(typeof rearDoor)[]=transitBusDoors();
+    if(longBus&&id!=='P0')doors.push(rearDoor);
+    const shift=longBus&&id==='PT'?busExtension/2:0;
     return {id,kind:'bus' as const,
       waiting:WAITING.map(p=>space.point(p.x,TRANSIT.floor,p.z)),
-      doors:transitBusDoors().map((d,index)=>({...space.point(d.x,d.y+busLift,d.z+doorOffset),id:`${id}/door-${index}`,width:d.width,height:d.height,normal:space.normal(0,1)})),
+      doors:doors.map((d,index)=>({...space.point(d.x+shift,d.y+busLift,d.z+doorOffset),id:`${id}/door-${index}`,width:d.width,height:d.height,normal:space.normal(0,1)})),
       // Model front is +X; production Bus has front -Z. Adapter must convert it.
       vehicleForward:space.normal(1,0),doorSide:'model-local-positive-Z' as const,
       hasRenderedVehicle:id==='PT',
