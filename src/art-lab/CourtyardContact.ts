@@ -1,0 +1,108 @@
+import * as THREE from 'three';
+import {transformQuarterPoint,type QuarterPose} from './QuarterLayout';
+import {quarterBenchParts} from './QuarterBench';
+import {getSunnyQuarterFootprints,SUNNY_QUARTER} from './SunnyQuarterLayout';
+
+// One pilot tile in world metres. R is contact, G is the low obstruction,
+// B is the upper car body and A is proximity to a wall. No sun is baked in.
+const side=128, size=1024, step=side/size;
+interface Yard {cars:readonly QuarterPose[];planting:readonly {x:number;z:number;kind:string}[]}
+export function courtyardContact({cars,planting}:Yard){
+  const pixels=new Uint8Array(size*size*4);
+  function stamp(p:QuarterPose,x:number,z:number,w:number,d:number,blur:number,weight:number,channel=0){
+    const [cx,cz]=transformQuarterPoint([x,z],p);
+    const c=Math.cos(p.rotation),s=Math.sin(p.rotation);
+    const rx=(Math.abs(c)*w+Math.abs(s)*d)*.5+blur;
+    const rz=(Math.abs(s)*w+Math.abs(c)*d)*.5+blur;
+    const xmax=Math.min(size,Math.ceil((cx+rx)/step)),zmax=Math.min(size,Math.ceil((cz+rz)/step));
+    for(let j=Math.max(0,Math.floor((cz-rz)/step));j<zmax;j++){
+      for(let i=Math.max(0,Math.floor((cx-rx)/step));i<xmax;i++){
+        const dx=(i+.5)*step-cx,dz=(j+.5)*step-cz;
+        const u=Math.max(0,Math.abs(c*dx-s*dz)-w*.5),v=Math.max(0,Math.abs(s*dx+c*dz)-d*.5);
+        const t=Math.max(0,1-Math.sqrt(u*u+v*v)/blur);
+        const index=4*(i+j*size)+channel;
+        pixels[index]=Math.max(pixels[index],Math.round(255*weight*t*t*(3-2*t)));
+      }
+    }
+  }
+  for(const p of cars){
+    if(p.x< -4||p.x>side+4||p.z< -4||p.z>side+4)continue;
+    stamp(p,0,0,1.42,3.8,.85,.77);
+    stamp(p,0,0,1.73,4.18,.27,1,1);
+    stamp(p,0,-.1,1.46,2.1,.37,1,2);
+    for(const x of [-.86,.86])for(const z of [-1.35,1.35])stamp(p,x,z,.17,.22,.27,.96);
+  }
+  const parts=quarterBenchParts();
+  for(const p of SUNNY_QUARTER.benches){
+    stamp(p,0,0,1.38,.32,.54,.49);
+    stamp(p,0,0,1.64,.49,.21,.9,1);
+    for(const b of parts)if(b.role==='leg'||b.role==='bin'){
+      stamp(p,b.x,b.z,b.w,b.d,.22,.94);
+      stamp(p,b.x,b.z,b.w,b.d,.17,.88,1);
+    }
+  }
+  for(const tree of planting)if(tree.kind==='tree-trunk'){
+    const p={...tree,rotation:0};
+    stamp(p,0,0,.26,.26,.55,.88);
+    stamp(p,0,0,.22,.22,.18,1,1);
+  }
+  for(const footprint of getSunnyQuarterFootprints()){
+    const points=footprint.points;
+    points.forEach(([x,z],i)=>{
+      const [u,v]=points[(i+1)%points.length];
+      const p={x:(x+u)/2,z:(z+v)/2,rotation:Math.atan2(z-v,u-x)};
+      const length=Math.hypot(u-x,v-z);
+      stamp(p,0,0,length,.28,.96,.85);
+      stamp(p,0,0,length,.4,8,1,3);
+    });
+  }
+  const map=new THREE.DataTexture(pixels,size,size);
+  map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.needsUpdate=true;
+  return map;
+}
+
+export const groundContact=`
+  vec2 localUV=cPoint.xz/${side}.;
+  vec2 margin=min(localUV,1.-localUV);
+  float tileFade=smoothstep(.0,.055,min(margin.x,margin.y));
+  vec4 yardMask=texture2D(cContact,localUV)*tileFade;
+  vec2 reach=cSun.xz/max(.33,cSun.y)/${side}.;
+  float lowShade=max(texture2D(cContact,localUV+reach*.31).g,
+                     texture2D(cContact,localUV+reach*.69).g);
+  float roofShade=texture2D(cContact,localUV+reach*1.29).b;
+  float intercept=max(lowShade,roofShade)*tileFade;
+  float ambientLoss=yardMask.r;
+  reflectedLight.directDiffuse*=1.-.91*intercept*cSun.w;
+  reflectedLight.indirectDiffuse*=1.-.38*yardMask.a;
+  // Diffuse return at the foot of the wall, dimmed under a cloud.
+  reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.39,.21,.075)*
+    yardMask.a*cSun.w*(.14+.86*cGap)*smoothstep(.0,.25,cSun.z+.1);
+`;
+
+export const slabBounce=`
+  float cBaseHeight=max(0.,cPoint.y-1.35);
+  float cGrassLight=exp(-cBaseHeight*.125)*cWall;
+  reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.29,.215,.085)*
+    cGrassLight*cSun.w*(.26+.74*cGap);
+  reflectedLight.indirectDiffuse*=1.-.37*exp(-cBaseHeight*3.);
+`;
+
+// Unit boxes carry the aperture coordinates before their instance transforms.
+// Filter the sill and jamb shading as the opening shrinks in screen space.
+export const paneContact=`
+  vec2 widthPx=max(fwidth(cPane),vec2(.001));
+  vec2 reveal=.5-abs(cPane);
+  vec2 aperture=smoothstep(vec2(.0),vec2(.12,.17)+widthPx,reveal);
+  float inner=aperture.x*aperture.y;
+  float detail=1.-smoothstep(.13,.5,max(widthPx.x,widthPx.y));
+  float skyAccess=mix(.83,.36+.64*inner,detail);
+  reflectedLight.indirectDiffuse*=skyAccess;
+  reflectedLight.indirectSpecular*=skyAccess;
+  vec2 jambClearance=.5-sign(cSun.xy)*vec2(-cPane.x,cPane.y);
+  vec2 depth=abs(cSun.xy)*vec2(.10,.13)/max(.04,cSun.z);
+  vec2 beam=smoothstep(depth-widthPx,depth+widthPx,jambClearance);
+  reflectedLight.directDiffuse*=mix(1.,beam.x*beam.y,cSun.w*detail);
+  float sill=exp(-max(0.,cPane.y+.5)*11.);
+  reflectedLight.indirectSpecular+=vec3(.38,.185,.054)*sill*detail*cGap*cSun.w;
+`;

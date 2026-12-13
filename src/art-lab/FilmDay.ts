@@ -28,6 +28,7 @@ const summerSky=(phenomena:boolean)=>`
   vec3 crest=mix(vec3(.095,.12,.19),vec3(1.65,1.69,1.75),dayMix);
   crest+=vec3(1.45,.17,-.55)*(dusk+morning);
   airLight=mix(airLight,mix(shade,crest,silver),veil*.89);
+  // C3_SKY_LAYER
   // The scene already draws the eclipse disc and corona. Retain the Sky
   // shader's irradiance and umbra without blowing out a second, wider disc.
   ${phenomena?`

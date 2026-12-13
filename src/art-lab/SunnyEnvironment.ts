@@ -1,3 +1,7 @@
+import {courtyardGarden} from './CourtyardGarden';
+import {airWeight,estateAir} from './EstateAir';
+import {courtyardContact} from './CourtyardContact';
+import {bindCourtyardSun} from './CourtyardSun';
 import {estateHorizon} from './EstateHorizon';
 import {createFilmDay} from './FilmDay';
 import * as THREE from 'three';
@@ -40,7 +44,15 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   scene.background=null;scene.fog=fog;
   renderer.toneMapping=THREE.NoToneMapping;
   const lights=createSunnyEnvironmentLighting(root,pilot?.cinematic);root.add(lights.group);
+  const challenge=phenomena?new URLSearchParams(location.search).get('challenge'):null;
+  const garden=challenge==='4'&&pilot?.grove?courtyardGarden(root,seed):null;
   const surfaces=bindSunnyEnvironmentSurfaces(root,phenomena?pilot?.grove?.grass.turf.value:undefined);
+  const atmosphere=challenge==='3'||!!garden;
+  const airState=atmosphere?new THREE.Vector3():undefined;
+  const contact=(challenge==='2'||atmosphere)&&pilot?.grove
+    ?courtyardContact({cars:root.userData.cars,planting:root.userData.planting}):undefined;
+  const study=pilot?.grove&&(challenge==='1'||challenge==='2'||atmosphere)
+    ?bindCourtyardSun(root,pilot.grove.grass.turf.value,contact,airState,!!garden):null;
   const nightShop=root.getObjectByName('B3 / ĆMA do osadzenia');
   const shopLight=nightShop?.userData.nightLight as THREE.PointLight|undefined;
   const shopLamp=nightShop?.userData.lampMaterial as THREE.MeshStandardMaterial|undefined;
@@ -71,6 +83,8 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       'texColor = mix(texColor, estateHazeColor, estateHaze * (1.0 - smoothstep(0.07, 0.48, direction.y)));\n'+skyOutput);
   }
   const film=pilot?.cinematic&&sky?createFilmDay(scene,sky,fog,pilot.drift.value,phenomena):null;
+  const air=airState&&sky&&film?estateAir(sky,airState):null;
+  const distantBlue=new THREE.Color(0xb7d8f6);
   if(phenomena)dayNight.setDiffuseCorona();
   let keyLight:THREE.DirectionalLight;
   dayNight.camera=camera;
@@ -226,11 +240,19 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       scene.environmentIntensity*=(.42+.58*highSun)*(1-.7*light.night);
       grade.parameters.time.value=frame.elapsedSimulation;grade.parameters.golden.value=light.golden;grade.parameters.night.value=light.eclipse>.001?Math.min(light.night,.25):light.night;
       sunDirectionAt(state.t01,declination,sunDirection);pilot?.update(sunDirection,light.directSun);
+      study?.update(sunDirection,weather.getCloudCover(),light.eclipse,frame.elapsedSimulation);
       if(film){
         renderer.toneMappingExposure*=film(keyLight,sunDirection,weather.getCloudCover(),light.eclipse,light.night,frame.elapsedSimulation,distance);
         grade.parameters.golden.value*=.48;
       }
+      if(air){
+        const weight=airWeight(sunDirection.y,weather.getCloudCover(),light.eclipse);
+        air.update(weight,frame.elapsedSimulation,level==='low');
+        fog.color.lerp(distantBlue,.78*weight);
+        fog.density*=1-.28*weight;
+      }
       horizon?.time.set(frame.elapsedSimulation,light.night,light.golden*(1-weather.getCloudCover()));
+      garden?.update(frame.elapsedSimulation,wind,camera.position);
       pilot?.grove?.update(frame.elapsedSimulation,wind,weather.getSnowCover(),camera.position,pilot.sun.value);
       sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);
       Object.assign(rainbowFrame,{sunElevation:light.sunElevation,directSun:light.directSun,cloudCover:weather.getCloudCover(),rainIntensity:weather.getRainIntensity(),airborneMoisture:weather.getAirborneMoisture(),wind:wind.strength,realDelta:delta,elapsed:frame.elapsedSimulation});
@@ -245,6 +267,6 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       bloomPass.enabled=profile.bloom&&bloom.intensity>0;
     },
     render(dt:number){composer.render(dt);},
-    dispose(){disposed=true;horizon?.dispose();weather.dispose();dayNight.dispose();birds.dispose();balloon.dispose();smoke.dispose();lights.dispose();surfaces.dispose();pilot?.grove?.dispose();composer.dispose();if(oldSmoke)oldSmoke.visible=true;},
+    dispose(){disposed=true;horizon?.dispose();weather.dispose();dayNight.dispose();birds.dispose();balloon.dispose();smoke.dispose();lights.dispose();study?.dispose();contact?.dispose();air?.dispose();surfaces.dispose();garden?.dispose();pilot?.grove?.dispose();composer.dispose();if(oldSmoke)oldSmoke.visible=true;},
   };
 }

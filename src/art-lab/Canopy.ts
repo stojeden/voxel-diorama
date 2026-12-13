@@ -62,6 +62,11 @@ export function createCanopy(){
         `:''}
         float contact=texture2D(groveMask,uvGrove).a;
         shade=max(shade,.61*texture2D(groveMask,uvGrove+ray*3.4).r);
+        #ifdef COURTYARD_STUDY
+          // Keep the contact term separate. In cloud shade the canopy mostly
+          // blocks diffuse sky, and the directional shadow is already present.
+          shade*=mix(1.,.15+.34*cGap,cSun.w);
+        #endif
         outgoingLight*=mix(vec3(1.),vec3(.29,.44,.68),shade*filmSun.w);
         ${cinematic?'outgoingLight*=mix(vec3(1.),vec3(.38,.51,.73),shade*smoothstep(.0,.44,filmSun.w));':''}
         outgoingLight*=1.-.56*contact;

@@ -1,14 +1,27 @@
 # Miasto — start kolejnego wątku
 
-12 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
-**Piotr zaakceptował wizualne P5 wraz z powidokiem miasta 12 grudnia 2026.**
+13 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
+**Piotr zaakceptował P0–P5 i C1–C4. Obecna wersja odniesienia to C4.**
 To nie jest wydanie produkcyjne. Piotr zatwierdza każdy etap osobno po obejrzeniu działającej sceny.
 
 Kontrola P5 obejmowała 586 zaliczonych testów w 70 plikach, kontrolę typów i kadry w Chrome. W krótkiej próbie 960 × 600, DPR 1, High, deszcz, p95 wyniósł 17,2 ms.
 
+## Challenge przed P6 · 13 grudnia 2026
+
+Piotr zaakceptował [C1 po korektach](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=1) oraz [C2 · kontakt i światło odbite](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=2). Piotr zaakceptował również [C3 · warstwy powietrza i chmury](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=3) oraz [C4 · korony, krzewy i trawy](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=1&challenge=4). Porównuj kolejno w jednej karcie przy 1585 × 992, DPR 1, High, z dodatkowym freeze=1. Bez challenge pozostaje P5. C5 (materiały elewacji i okna) zaczynamy dopiero na sygnał Piotra po odnowieniu limitu. P6 nadal czeka.
+
+[Zaakceptowany render C4 z Chrome](checkpoints/C4-yard.png) przedstawia podwórko przy 27, lato, godz. 07:50, seed 20260722. W próbie 180 klatek z zatrzymaną symulacją na M1 Pro zarejestrowano 2529 wywołań, 7 209 799 trójkątów, 773 geometrie i 39 tekstur. Czas klatki p95 wyniósł 16,8 ms, CPU p95 8,6 ms. Przy C5 zachowaj dostęp do wariantu challenge=4.
+
+## Tryb pracy na Plus
+
+- Zacznij od GPT-6.3 Astra, poziom Średni, prędkość Standard. Audyt względem referencji 03 zakończony.
+- Przy wdrożeniach, testach i poprawkach domyślnie zalecaj Średni. Wyższy poziom proponuj dla konkretnej trudnej decyzji. Ultra rezerwuj na pojedynczy problem, gdy tańsza próba nie wystarczyła. Przed takim zadaniem podaj cel i kryterium zakończenia. Po nim przypomnij o powrocie na Średni.
+- Po każdym zadaniu zakończ odpowiedź wierszem „**Następny tryb — [poziom]** · [kolejne zadanie i krótkie uzasadnienie]”. Wskaż też, kiedy wrócić na Średni. Tryb przełącza Piotr. Zaczekaj na jego sygnał przed kolejnym etapem.
+- Ograniczaj powtarzanie analiz, liczbę renderów i zakres pracy agentów. Nie zgaduj pozostałego limitu. Przed Ultra przypomnij Piotrowi o sprawdzeniu zużycia w ustawieniach.
+
 ## Prompt do wklejenia
 
-> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. P5 zakończone. Przed rozprowadzeniem stylu na pełne U4 dopracuj jeden kadr w stronę wzorca 03. Pokaż go Piotrowi do oceny. Jedna działająca instancja. Bez merge, push i deployu.
+> Pracuj w istniejącym /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Przeczytaj docs/miasto/HANDOVER.md i trzy podlinkowane dokumenty, obejrzyj wszystkie trzy PNG. P5 zakończone. Stosuj sekcję „Tryb pracy na Plus”. Audyt zakończony, C1–C4 zaakceptowane. Po sygnale Piotra przejdź do C5 w trybie Średnim. Porównaj wynik z zapisanym kadrem C4. Jedna działająca instancja. Bez merge, push i deployu.
 
 [P5 · powidok miasta za torami](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=golden&weather=clear&pilot=5&scene=9) · zaakceptowane. Piotr określił układ miasta. Osiedle zamyka miasto od południa. Za południową łąką nie stawiać dzielnic. Miasto będzie rosło na północ, dzielnica po dzielnicy. Po kliknięciu sceny 7 i 8 pokazują wyjazdy Słonecznej, 9 widok na północ, 4 otwartą łąkę. CityBeyond i RailVerge to wizualna zapowiedź, bez adresów, nawigacji i zmian rozkładów. Usunąć odpowiednie fragmenty przy budowie realnych dzielnic. Cel orbity ograniczono do obszaru U4. Kamera może nadal orbitować za obrysem osiedla.
 

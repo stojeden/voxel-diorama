@@ -132,6 +132,7 @@ export function createGreenery(options:GreeneryOptions={}): { group: THREE.Group
     hedgeMesh.setColorAt(i, colour);
     planting.push({ x, z, radius: r * 1.18 * maxLobeRadius, kind: 'shrub' });
   });
+  hedgeMesh.name='courtyard-hedge';
   hedgeMesh.castShadow = true;
   hedgeMesh.receiveShadow = true;
   group.add(hedgeMesh);
