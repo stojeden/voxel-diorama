@@ -1,7 +1,65 @@
 # Miasto — start kolejnego wątku
 
-13 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
-**Piotr zaakceptował P0–P5 i challenge wizualny do C7.6 włącznie. P6 nie rozpoczęto. Kolejny etap dopiero po resecie limitu i sygnale Piotra.**
+14 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
+**Piotr zaakceptował P0–P5 i challenge wizualny do C7.6 włącznie. Piotr zlecił zabezpieczenie P6.1–P6.8 na gałęzi roboczej, aktualizację planu i P6.9. [Plan do premiery i po niej](ROADMAP.md#plan-wydań).**
+
+## P6.8 · z poziomu trawy · punkt kontrolny
+
+[Spacer w deszczu](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=6.8&scene=49&clock=07:49:54). Shift+P powtarza spacer. Żeby sprawdzić dolny limit, ustaw orbitę poziomo i przeciągnij w górę prawym przyciskiem. Kamera sunny-quarter zachowuje 6,5 cm zapasu nad zerem, a w wariantach z nawigacją także nad wykrytą nawierzchnią. Korekta obejmuje śledzenie pasażera i bliską płaszczyznę odcinania. Ściany pozostają przenikalne.
+
+W pilot=6.8 trawa i kwiaty dochodzą lokalnie wokół alejki i ławki. Dodatkowe liście krzewów z grupy courtyard-hedge wygasają między 13 a 23 m od kamery. Chrome High 1585 × 992, DPR 1, scene=48, freeze=1, 07:50, pogodnie, 180 próbek. P6.7 → P6.8 wywołania 1635 → 1641, trójkąty 8 890 919 → 9 089 913, tekstury 72 → 72, p95 17,6 → 17,5 ms, CPU p95 8,4 → 9,6 ms. Krótka próba bez pomiaru GPU. Sprawdzone również Low w deszczu, dwa zbliżenia przy ziemi i przejście do śledzenia.
+
+## P6.7 · rytm podwórka
+
+[Spacer przy ławce](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=6.7&scene=49&clock=07:49:54). Shift+P powtarza poranny spacer. Na tej samej kamerze ustaw moment=day&clock=12:29:55 albo moment=golden&clock=18:19:53. Pies idzie obok opiekuna, węszy, a w deszczu otrzepuje głowę. Trzy przejścia między blokami 27 i 18 różnią się tempem, kierunkiem i długością postoju. Smycz jest animowana pomiędzy dłonią i obrożą, nie ma własnej fizyki.
+
+Sąsiedzi z 21/G i 21/H spotykają się o 08:00, 12:10 i 18:10. Czytelnicy są na ławkach od 07:15 do 09:00 i od 16:00 do 19:45. Shift+B w razie potrzeby ustawia 08:00, aby pokazać czytelnika. Gazeta jest zadrukowana z obu stron, górna krawędź odchylona od twarzy. Grafik dotyczy tych scen, reszta statycznych mieszkańców pozostaje bez harmonogramu. Na granicach przedziałów postacie pojawiają się lub znikają bez animacji wejścia do domu.
+
+Chrome High 1585 × 992, DPR 1, scene=48, freeze=1, 07:50, pogodnie, 180 próbek przed końcową optymalizacją pauzy. P6.6 → P6.7 wywołania 1627 → 1635, trójkąty 8 873 007 → 8 890 919, p95 17,4 → 17,4 ms, CPU p95 8,8 → 9,5 ms. Krótka próba bez pomiaru GPU. Sprawdzone High i Low, deszcz, obrót w ruchu, noc, powrót do ławki i przerwa między spotkaniami. TypeScript i 413 testów Art Lab zaliczone.
+
+## P6.6 · sąsiedzi w deszczu
+
+[Wyjście z 21/G](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=6.6&scene=47&clock=07:59:35). Shift+H powtarza wyjście, Shift+Y pokazuje spotkanie sąsiadów z 21/G i 21/H, Shift+B czytelnika na ławce (scene 47, 46, 48). Shift+J wraca do autobusu. Pogodę zmieniaj w menu. Dwie ławki mają czytelników. Spotkanie na chodniku jest minutową pętlą. Przy klatkach spacer zaczyna się przy krawędzi daszku na przechodnim odcinku, bez animacji drzwi. Zastąpiono statycznego mieszkańca stojącego na trasie.
+
+Parasole korzystają z natężenia opadów, dwóch progów i wspólnej geometrii instancjonowanej. Osłony obejmują dachy z kontraktu, zadaszenia wejść, wiaty, peron, galerię i markizy. Pozycje nieruchomych mieszkańców są sprawdzane przy składaniu sceny. Ruchomi korzystają z bieżącego położenia i fazy podróży. Parasole znikają na granicy osłony oraz przed wejściem do pojazdu. Nie ma symulacji kolizji czaszy z otoczeniem, drzewa nie liczą się jako dach.
+
+Chrome High, 1585 × 992, DPR 1, scene=45, deszcz, freeze=1, 08:00, po 180 próbek. P6.5 → P6.6 wywołania 952 → 966, trójkąty 5 507 680 → 5 560 984, geometrie 185 → 192, tekstury 51 → 55, p95 18,4 → 18,0 ms, CPU p95 5,6 → 5,8 ms. Krótka próba bez pomiaru GPU. Sprawdzone High, Low, obrót, start na sucho i w deszczu, ponowne otwarcie, wybór kamer i wsiadanie. TypeScript OK. Pełne 412 testów Art Lab przed dodaniem czytelników, po tej zmianie powtórzono testy mieszkańców, osłon i podróży.
+
+## P6.5 · poranna kolejka
+
+[Poranny kurs](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.5&scene=32&trip=stop). Shift+J odtwarza dojście, Shift+D otwarcie drzwi. Zostaw mysz w spokoju do odjazdu, żeby zobaczyć automatyczną kamerę. Q daje plan ogólny. Dwie osoby z wiaty zajmują oddzielne miejsca za bohaterem w kolejności wejścia. Przednimi drzwiami wysiada pasażerka i wraca przez wschodnią rampę i pawilony do 21/F po odwróconej trasie bohatera. Drzwi pozostają otwarte do zajęcia miejsc. Scenariusz jednego kursu na P0, bez symulacji całej sieci i bez przebudowy statycznego kontraktu nawigacji. W trybie review z fastClock pozostają statyczne grupy P6.4. Po ręcznym obrocie kamera nie wykrywa przesłon.
+
+Chrome High, 1585 × 992, DPR 1, Q, zatrzymane 08:00:02,7, 180 próbek. P6.4 → P6.5 wywołania 1308 → 1324, trójkąty 6 547 069 → 6 556 225, geometrie 295 → 303, tekstury 56 → 60, p95 16,9 → 16,8 ms, CPU p95 6,1 → 7,5 ms. Krótka próba bez pomiaru GPU. Obrót w Low i włączenie deszczu bez błędów konsoli. TypeScript i 411 testów Art Lab zaliczone. Test sprawdza pozycje czterech osób co 25 ms przez 20 s od 07:59:56, odstęp środków powyżej 58 cm, powrót zegara i miejsca w ruchu. Nie mierzy kolizji kończyn i bagażu.
+
+## P6.4 · ludzie na przystanku
+
+[Poranny kurs](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.4&scene=32&trip=stop). Shift+J powtarza dojście, Shift+F pokazuje marsz od domu. Porównanie z pilot=6.3 w jednej karcie. Pięć osób na P0 w kierunku centrum porusza głowami w rytmie przyjazdu autobusu. To jeden wspólny materiał grupy z osobnym wariantem shadera. Nogi pozostają na miejscu, osoby z wiaty nie wsiadają. Bohater ma torbę, szalik, zmienioną fryzurę, chód i gest trzymania paska. Miękki cień kontaktowy pod sylwetką działa do rozpoczęcia wsiadania.
+
+Chrome High, 1585 × 992, DPR 1, zatrzymane 07:59:58 z kamerą trip=stop, 180 próbek. P6.3 → P6.4 przed końcową korektą ręki i kroku przy drzwiach, 1473 → 1478 wywołań, 5 925 731 → 5 928 911 trójkątów, 270 → 273 geometrie, 46 tekstur, p95 16,8 → 17,9 ms, CPU p95 7,4 → 7,5 ms. Krótka próba bez pomiaru GPU. TypeScript i 411 testów Art Lab zaliczone (limit 15 s na test). Chrome High i Low, obrót i włączenie deszczu bez błędów konsoli. Przy dalszych zmianach sprawdzić w WebGL kompilację materiału P0 z oświetleniem osiedla.
+
+## P6.3 · poranny kurs
+
+[Osiem sekund przed ósmą](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.3&scene=32&trip=stop). Shift+F zaczyna przed 21/F, Shift+J przy przystanku, Shift+D o 08:00 (trip=home, stop, board). Skrót uruchamia zegar w zwykłym tempie. Obrót myszą oddaje kontrolę nad kątem i odległością, Esc odłącza kamerę, Q przywraca plan ogólny. Przejazd bazuje na istniejącym rozkładzie i jednej postaci. Kierunek chodu wynika z wycinka trasy ±0,26 s. Pozycje i czasy przejścia pozostają bez zmian.
+
+Chrome High, scene=32, clock=07:59:56, freeze=1, 1585 × 992, DPR 1, po 180 próbek. P6.2 i P6.3 po 1305 wywołań, 6 543 937 trójkątów, 272 geometrie i 50 tekstur. Klatka p95 17,4 → 17,6 ms, CPU p95 po 6,9 ms. To porównanie nieruchomego kadru. W ruchu sprawdzono start, dojście, wejście, odjazd, obrót, Low z włączonym deszczem i powrót do Q. Kamera nie wykrywa przesłon na całym spacerze. W zbliżeniu brakuje kontaktu pod butami bohatera. Pozostali oczekujący są statyczni. TypeScript OK. 409/410 testów w przebiegu zbiorczym, ServiceDetail po przekroczeniu 5 s przeszedł osobno. Test przechodzi pełną trasę co 40 ms dla obu długości autobusu.
+
+## P6.2 · usługi i obrzeża
+
+[Skwer RTV](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.2&scene=41). Shift+4–8 pokazują skwer, market, parking strzeżony, ciepłownię i pawilony (scene 41–45). Porównuj z pilot=6 w tej samej karcie.
+
+Cienie kontaktowe pod 35 autami usługowymi, przy ławkach skweru i ścianach 13 brył. Zastosowano modele osiedlowe dla 9 aut marketu i 20 na parkingu strzeżonym. Zachowano pierwotne pozycje i kontrakt nawigacji sprzed wymiany aut. Siedem drzew przy ławkach i pasy nasadzeń korzystają z rezerwacji terenu. Mapa kontaktu rośnie do 2816 × 1280, czyli dodatkowe 3,75 MiB bufora CPU i około 5 MiB GPU z mipmapami.
+
+TypeScript i 409 testów Art Lab zaliczone. Chrome High 1585 × 992, DPR 1, poranek, freeze=1, skwer, 180 próbek. P6.1 → P6.2 wywołania 1451 → 1460, trójkąty 7 064 181 → 7 436 997, tekstury 40 → 40, p95 klatki 17,7 → 17,6 ms, CPU p95 8,9 → 7,4 ms. Przy obrocie Low p95 odstępów requestAnimationFrame 16,8 → 16,7 ms. Krótka próba bez osobnego pomiaru GPU. Sprawdzono także początek deszczu. Do pełnej weryfikacji P6 pozostają zachowania i koszt na docelowych urządzeniach.
+
+## P6.1 · cienie kontaktowe i korony
+
+[Parking 19](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6&scene=38) · Shift+1, Shift+2, Shift+3 pokazują kolejno 19, 25/26 i 8 (scene 38–40). Do porównań z tymi samymi kamerami w bieżącym worktree użyj `pilot=5&challenge=7.6` oraz `freeze=1` po obu stronach. Ostatni zaakceptowany commit to `01b0c56`.
+
+Mapa kontaktu obejmuje 27 bloków, sklep osiedlowy, zajęte miejsca parkingowe i ławki z planu osiedla. Mapa koron obejmuje całe U4 po montażu zieleni. C7.6 zachowuje oryginalne mapy. P6.1 zmienia rozdzielczość kontaktu z 12,5 na 25 cm na piksel i zwiększa szacowany koszt obu map RGBA8 z mipmapami o 14,7 MiB na GPU oraz 11 MiB w buforach CPU. Tych samych map używają oba profile jakości. Pozostałe obiekty usługowe i przemysłowe wymagają osobnego sprawdzenia.
+
+TypeScript i 407 testów Art Lab zaliczone. Chrome 1585 × 992, DPR 1, High, kadr 38, rano, 180 próbek. C7.6 i P6.1 mają po 971 wywołań, 6 343 867 trójkątów, 38 tekstur, p95 klatki 16,8 ms. CPU p95 5,6 → 5,5 ms. Przy krótkim obrocie na Low p95 odstępów requestAnimationFrame 16,8 ms w obu wersjach. Sprawdzono także początek deszczu. Bez osobnego pomiaru GPU i testu fizycznego telefonu. Czasy otwarcia w kolejnych nawigacjach nie są porównywalne ze względu na pamięć podręczną.
+
+## Zaakceptowana baza
 
 [Otwórz C7.6 przy szkole](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=5&scene=15&challenge=7.6) · [Zaakceptowany kadr z Chrome](checkpoints/C76-school.png). W razie potrzeby uruchom w tym worktree `npm run dev -- --config vite.art-lab.config.ts --host 127.0.0.1 --port 4190 --strictPort`. Używaj jednej karty. Po kliknięciu sceny wybierz 1 dla podwórka, O dla pociągu, X dla graffiti, Z dla peronu, S dla szkoły.
 
@@ -91,13 +149,13 @@ Piotrowi podoba się obecny kierunek. Po C7.4 Piotr poprosił o zmianę graffiti
 
 ## Prompt do wklejenia
 
-> Kontynuujemy Miasto w /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Sprawdź stan worktree i ostatni commit. Przeczytaj docs/miasto/HANDOVER.md oraz trzy powiązane dokumenty i obejrzyj trzy PNG z references. P0–P5 i C1–C7.6 zaakceptowane. Bazą jest pilot=5&challenge=7.6. P6 nie rozpoczęto. Po resecie ustal ze mną zakres pierwszego kroku P6. Poprawki mieszkańców zostają na kolejne iteracje. Jedna instancja dioramy, tryb Średni, oszczędzaj limit. Bez merge, push i deployu bez mojego nowego polecenia.
+> Kontynuujemy Miasto w /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Sprawdź stan worktree i ostatni commit. Przeczytaj docs/miasto/HANDOVER.md oraz trzy powiązane dokumenty i obejrzyj trzy PNG z references. P0–P5 i C1–C7.6 zaakceptowane. Bazą jest pilot=5&challenge=7.6. P6.8 jest lokalnie w pilot=6.8&weather=rain&scene=49&clock=07:49:54, porównuj z pilot=6.7 na wspólnych kamerach. Zaczekaj na mój odbiór przed dalszą pracą. Poprawki mieszkańców zostają na kolejne iteracje. Jedna instancja dioramy, tryb Średni, oszczędzaj limit. Bez merge, push i deployu bez mojego nowego polecenia.
 
 ## Wcześniejsze etapy i skróty
 
 [P5 · powidok miasta za torami](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=golden&weather=clear&pilot=5&scene=9) · zaakceptowane. Piotr określił układ miasta. Osiedle zamyka miasto od południa. Za południową łąką nie stawiać dzielnic. Miasto będzie rosło na północ, dzielnica po dzielnicy. Po kliknięciu sceny 7 i 8 pokazują wyjazdy Słonecznej, 9 widok na północ, 4 otwartą łąkę. CityBeyond i RailVerge to wizualna zapowiedź, bez adresów, nawigacji i zmian rozkładów. Usunąć odpowiednie fragmenty przy budowie realnych dzielnic. Cel orbity ograniczono do obszaru U4. Kamera może nadal orbitować za obrysem osiedla.
 
-Po uwagach Piotra o pionowych pasach deszczu i efekcie naklejonego zaćmienia poprawiono P5. Sprawdź klawisz 1, oddalenie za granicę osiedla i powrót, następnie 5 i Zaćmienie. EstateHorizon to dekoracyjne przedłużenie łąki i kępy drzew poza mapą, bez zmian nawigacji. W P5 zaćmienie wycina światło tarczy w warstwie słonecznej, rozproszenie i chmury pozostawia na niebie. P6 jeszcze nie rozpoczęto.
+Po uwagach Piotra o pionowych pasach deszczu i efekcie naklejonego zaćmienia poprawiono P5. Sprawdź klawisz 1, oddalenie za granicę osiedla i powrót, następnie 5 i Zaćmienie. EstateHorizon to dekoracyjne przedłużenie łąki i kępy drzew poza mapą, bez zmian nawigacji. W P5 zaćmienie wycina światło tarczy w warstwie słonecznej, rozproszenie i chmury pozostawia na niebie. P6.1 opisano na początku dokumentu.
 
 [P5 · deszcz przy 27](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=5&scene=2). Po kliknięciu sceny klawisze 1–6 wybierają podwórko, ulicę, jezioro, staw, widok w stronę zaćmienia i ogródki. W menu wybierz Pogodnie po ulewie i po około 8 sekundach obejrzyj oba zbiorniki. W ujęciach 3 i 4 strefa wilgoci jest zakotwiczona nad wybraną wodą dla powtarzalności, nadal potrzebuje światła, odpowiedniego kąta i wilgoci po deszczu. Inne ujęcia zwalniają blokadę. Śnieg narasta stopniowo. Klawisz 5 i przycisk Zaćmienie uruchamiają widok tarczy i 96 sekund przebiegu, klawisz 1 pozwala obejrzeć podwórko w tym samym czasie. Przycisk Zakończ przywraca wybraną porę. Do A/B z P4 używaj tego samego parametru grove=1 w obu wersjach. W trybie review=1 pozostają dotychczasowe przyciski laboratorium.
 

@@ -10,9 +10,9 @@ import type {RibbonPlan} from './RibbonBuilding';
 // A single directional sample shared by masonry, glazing, leaves and turf.
 export const pilotTrees=[{x:49.8,z:58.8,h:10.8,r:1.55},{x:68,z:71,h:5.8,r:1.6}];
 
-export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant,cinematic=false,apartments=false,streets=false,neighbourhood=false,housing=false){
+export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant,cinematic=false,apartments=false,streets=false,neighbourhood=false,housing=false,estate=false){
   const drift={value:new THREE.Vector2()};
-  const grove=plant||cinematic?createGrove():undefined;
+  const grove=plant||cinematic?createGrove(estate):undefined;
   const sun={value:new THREE.Vector4()};
   function light(material:THREE.MeshStandardMaterial,lawn=false,pane=false,paving=0){
     const surface=streets&&cinematic?streetFinish(paving):'';
@@ -64,7 +64,7 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
     if(grove){
       grove.grass.shadeBlades(light);
       plantGrove(root,light,canPlant);
-      grove.canopy.capture(root);
+      if(!estate)grove.canopy.capture(root);
       return;
     }
     const leaves=light(new THREE.MeshStandardMaterial({roughness:1,flatShading:true}));

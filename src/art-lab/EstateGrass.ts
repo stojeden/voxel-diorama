@@ -94,7 +94,7 @@ export function createEstateGrass(){
     };
   }
 
-  function mount(root:THREE.Group,walk:readonly (readonly [number,number])[],district?:PlantCheck){
+  function mount(root:THREE.Group,walk:readonly (readonly [number,number])[],district?:PlantCheck,publicSpace=false){
     // Reserve the complete width, including the offset of the curved blade tips.
     const onWalk=(x:number,z:number,r:number)=>z< -37&&x>=67&&x<=86&&z>=-64&&
       walk.some((a,i)=>i>0&&pointSegmentDistance(x,z,walk[i-1],a)<.8+r);
@@ -150,7 +150,7 @@ export function createEstateGrass(){
       dummy.position.set(x,0,z);dummy.scale.set(.24,h,.24);dummy.rotation.set(0,rand()*6.28,0);
       dummy.updateMatrix();
       push(dummy.matrix,color.setHex([0x657835,0x899444,0xb4ad59,0x4c683c][Math.floor(rand()*4)]),false);
-    });
+    },publicSpace);
     for(const [key,cell] of cells){
       const wet=key.startsWith('dew');
       const mesh=new THREE.InstancedMesh(wet?dropShape:meadow.geometry,wet?drops:blades,cell.length);

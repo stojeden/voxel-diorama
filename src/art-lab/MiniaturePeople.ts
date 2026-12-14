@@ -33,10 +33,10 @@ export interface PersonJoints {
   leftFoot:THREE.Group;rightFoot:THREE.Group;
   leftGrip:THREE.Group;rightGrip:THREE.Group;leftLapContact:THREE.Group;rightLapContact:THREE.Group;
 }
-export interface MiniaturePerson {group:THREE.Group;role:PersonRole;joints:PersonJoints;update(time:number,action:PersonAction):void}
+export interface MiniaturePerson {group:THREE.Group;role:PersonRole;joints:PersonJoints;holdUmbrella?:()=>void;update(time:number,action:PersonAction):void}
 const makeJoint=(parent:THREE.Object3D,name:string,x:number,y:number,z:number)=>{const j=new THREE.Group();j.name=name;j.position.set(x,y,z);parent.add(j);return j;};
 /** A reusable miniature skeleton, not the old static scale marker. Metres, +Z forward. */
-export function createMiniaturePerson(role:PersonRole='resident'):MiniaturePerson {
+export function createMiniaturePerson(role:PersonRole='resident',commuter=false):MiniaturePerson {
   const outfit=wardrobes[role],group=new THREE.Group();group.name=`Miniature / ${role}`;group.userData.role=role;group.userData.height=MINIATURE_PERSON.height;
   const body=makeJoint(group,'person/body',0,0,0);
   const add=(parent:THREE.Object3D,name:string,shape:keyof typeof shapes,color:number,x:number,y:number,z:number,w:number,h:number,d:number)=>{
@@ -160,12 +160,33 @@ export function createMiniaturePerson(role:PersonRole='resident'):MiniaturePerso
     body.position.y=action==='sit'?-.39:walk?-.01-.035*c*c:0;
     body.rotation.set(0,0,0);head.rotation.set(action==='sit'?.08:0,action==='wait'?Math.sin(time*.48)*.08:0,0);
     torso.scale.y=.47*(1+(action==='wait'?Math.sin(time*1.7)*.008:0));
+    if(commuter)torso.rotation.y=0;
     torso.rotation.x=action==='sit'?.025:walk?-.02:0;
     left.arm.rotation.set(walk?s*.36:.03,0,-.035);
     right.arm.rotation.set(walk?-s*.36:.03,0,.035);
     left.elbow.rotation.set(-.08,0,0);right.elbow.rotation.set(-.08,0,0);
     for(const limb of limbs){limb.hand.quaternion.identity();limb.lap.position.set(0,0,0);poseGrip(limb,false);}
-    if(action==='sit'){leg(left,.43,0);leg(right,.43,0);}
+    if(commuter&&walk){
+      // A planted shoe travels backwards at walking speed, the other swings through.
+      const stride=MINIATURE_PERSON.walkPeriod*1.05/4;
+      const cycle=(time/MINIATURE_PERSON.walkPeriod)%1;
+      body.position.y=-.018-.022*c*c;
+      torso.rotation.y=.105*c;
+      head.rotation.set(.065+.018*Math.sin(phase*2),.095*Math.sin(.82*time),.024*s);
+      for(const limb of limbs){
+        const u=((cycle+(limb.side>0?.5:0))%1)*2;
+        const z=stride*(u<1?2*THREE.MathUtils.smoothstep(u,0,1)-1:3-2*u);
+        leg(limb,z,u<1?.095*Math.sin(Math.PI*u)**2:0);
+        limb.arm.rotation.x=limb.side*.28*c+.095;
+        limb.elbow.rotation.x=-.29+limb.side*.09*c;
+      }
+    }else if(commuter&&action==='wait'){
+      torso.rotation.y=.085;
+      head.rotation.x=.055;
+      right.arm.rotation.set(.16,0,.08);right.elbow.rotation.x=-.29;
+      body.position.y=-.012;
+      leg(left,-.092,0);leg(right,.092,0);
+    }else if(action==='sit'){leg(left,.43,0);leg(right,.43,0);}
     else if(walk){leg(left,-MINIATURE_PERSON.stride*c,Math.max(0,s)*.105);leg(right,MINIATURE_PERSON.stride*c,Math.max(0,-s)*.105);}
     else if(action==='step'){
       // Lift before crossing the riser. A simultaneous diagonal interpolation
@@ -175,6 +196,10 @@ export function createMiniaturePerson(role:PersonRole='resident'):MiniaturePerso
       leg(left,.42*smooth,lift);leg(right,0,0);left.arm.rotation.x=-.16*smooth;
     }
     else{leg(left,0,0);leg(right,0,0);}
+    if(commuter&&(walk||action==='wait')){
+      armTo(left,-.085,1.08,.182,.2);
+      poseGrip(left,true);
+    }
     if(action==='sit')for(const limb of limbs)handOnThigh(limb);
     else if(role==='postman')armTo(right,.25,1.055,.18,0);
     if(backpack){
@@ -199,7 +224,10 @@ export function createMiniaturePerson(role:PersonRole='resident'):MiniaturePerso
     }
     group.updateMatrixWorld(true);
   };
-  update(0,'wait');return {group,role,joints,update};
+  update(0,'wait');return {group,role,joints,update,holdUmbrella(){
+    armTo(right,.17,1.19-body.position.y,.205,.12);
+    poseGrip(right,true);
+  }};
 }
 
 /** Dynamic instance matrices are the only per-frame GPU uploads. Hidden source

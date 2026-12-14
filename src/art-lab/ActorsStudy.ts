@@ -8,7 +8,7 @@ export function createActorsStudy(){
   const group=new THREE.Group();group.name='B3 / moving miniature cast';
   const base=new THREE.Mesh(new THREE.BoxGeometry(24,.2,12),new THREE.MeshStandardMaterial({color:0x8e9b58,roughness:1}));base.position.set(0,-.1,1);base.receiveShadow=true;group.add(base);
   const path=new THREE.Mesh(new THREE.BoxGeometry(22,.025,5),getArtMaterials().concrete);path.position.set(0,.0125,1);path.receiveShadow=true;group.add(path);
-  const actors=ACTOR_ROLES.map(createMiniaturePerson),batch=createMiniaturePeopleBatch(actors);group.add(batch.group);
+  const actors=ACTOR_ROLES.map(role=>createMiniaturePerson(role)),batch=createMiniaturePeopleBatch(actors);group.add(batch.group);
   const benches=ACTOR_ROLES.map(()=>{
     const seat=new THREE.Group(),wood=getArtMaterials().wood,metal=getArtMaterials().steel;
     const add=(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;seat.add(mesh);};

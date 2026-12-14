@@ -111,7 +111,8 @@ export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact
       shader.uniforms.cWind=wind;
       if(local===groundContact){
         shader.uniforms.cContact={value:contact};
-        shader.fragmentShader='uniform sampler2D cContact;\n'+shader.fragmentShader
+        shader.uniforms.cBounds={value:contact!.userData.bounds};
+        shader.fragmentShader='uniform vec4 cBounds;uniform sampler2D cContact;\n'+shader.fragmentShader
           .replace('#include <opaque_fragment>',`
             outgoingLight*=1.-.86*ambientLoss;
             #include <opaque_fragment>`);

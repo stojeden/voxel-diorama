@@ -1,3 +1,4 @@
+import type {PlantCheck} from './DistrictGreenery';
 import {pointSegmentDistance} from './CourtyardLayout';
 import * as THREE from 'three';
 import {createWorldRandom} from '../core/Random';
@@ -34,6 +35,92 @@ function spray(dense:boolean){
   return geometry(positions,colors);
 }
 
+// Dense only on the short hedge rows. Each shoot has a shaded interior
+// and several pairs of folded leaves reaching towards the light.
+function hedge(){
+  const rand=createWorldRandom(27).stream('privet');
+  const points:number[]=[],colors:number[]=[];
+  const core=new THREE.IcosahedronGeometry(1);
+  const p=core.getAttribute('position');
+  for(let i=0;i<19;i++){
+    const a=2.39996*i,y=(i+.5)/15-.38,r=Math.sqrt(1-y*y);
+    const dir=new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r);
+    const centre=dir.clone().multiplyScalar(.52+.1*rand());
+    const size=.32+.12*rand();
+    for(let j=0;j<p.count;j++){
+      const v=new THREE.Vector3().fromBufferAttribute(p,j).multiplyScalar(size).add(centre);
+      points.push(...v.toArray());
+      const t=.52+.35*v.y;
+      colors.push(t*.78,t,t*.85);
+    }
+    for(let j=0;j<13;j++){
+      const b=j*2.4+a,side=new THREE.Vector3(-Math.sin(b),0,Math.cos(b));
+      const shoot=new THREE.Vector3(Math.cos(b),rand()-.25,Math.sin(b)).add(dir).normalize();
+      const base=centre.clone().addScaledVector(shoot,size*.64);
+      const tip=base.clone().addScaledVector(shoot,.19+.1*rand());
+      tip.y+=.09;
+      const t=.66+rand()*.65+tip.y*.32;
+      for(const sign of [-1,1]){
+        const edge=base.clone().lerp(tip,.46).addScaledVector(side,sign*.08);
+        edge.y-=.036;
+        points.push(...base.toArray(),...edge.toArray(),...tip.toArray());
+        colors.push(.23,.39,.28,t*.85,t,t*.8,t*1.35,t*1.24,t*.68);
+      }
+    }
+  }
+  core.dispose();
+  return geometry(points,colors);
+}
+
+// Keep the coarse shadow caster. A single extra batch only carries foliage
+// inside the camera neighbourhood, with a 5 m margin beyond the fade.
+function nearHedges(root:THREE.Group,sources:THREE.InstancedMesh[]){
+  const poses:{matrix:THREE.Matrix4;color:THREE.Color;point:THREE.Vector3}[]=[];
+  root.updateWorldMatrix(true,true);
+  const inverse=root.matrixWorld.clone().invert();
+  for(const source of sources){
+    const local=inverse.clone().multiply(source.matrixWorld);
+    for(let i=0;i<source.count;i++){
+      const matrix=new THREE.Matrix4(),color=new THREE.Color();
+      source.getMatrixAt(i,matrix);
+      source.getColorAt(i,color);
+      matrix.premultiply(local);
+      poses.push({matrix,color,point:new THREE.Vector3().setFromMatrixPosition(matrix)});
+    }
+  }
+  const material=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1,vertexColors:true});
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      transformed*=1.-smoothstep(13.,23.,distance(cameraPosition,(modelMatrix*instanceMatrix[3]).xyz));
+    `);
+  };
+  const mesh=new THREE.InstancedMesh(hedge(),material,poses.length);
+  mesh.name='Garden / privet';mesh.receiveShadow=true;mesh.count=0;
+  root.add(mesh);
+  const last=new THREE.Vector3(Infinity,0,0),eye=new THREE.Vector3();
+  return {
+    update(camera:THREE.Vector3){
+      eye.copy(camera).applyMatrix4(inverse);
+      if(last.distanceToSquared(eye)<16)return;
+      last.copy(eye);
+      mesh.count=0;
+      for(const pose of poses){
+        if(pose.point.distanceToSquared(eye)>28*28)continue;
+        mesh.setMatrixAt(mesh.count,pose.matrix);
+        mesh.setColorAt(mesh.count++,pose.color);
+      }
+      mesh.visible=mesh.count>0;
+      if(mesh.visible){
+        mesh.instanceMatrix.needsUpdate=true;
+        mesh.instanceColor!.needsUpdate=true;
+        mesh.computeBoundingSphere();
+      }
+    },
+    dispose(){mesh.removeFromParent();mesh.geometry.dispose();material.dispose();mesh.dispose();},
+  };
+}
+
 function geometry(points:number[],colors:number[]){
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
@@ -61,9 +148,10 @@ function tuft(flower:boolean){
   return geometry(points,colors);
 }
 
-export function courtyardGarden(root:THREE.Group,seed:number){
+export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck){
   const rand=createWorldRandom(seed).stream('27-verge');
   const sprays=[spray(false),spray(true)];
+  const bushes:THREE.InstancedMesh[]=[];
   const leaves=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1,vertexColors:true});
   const restore:(()=>void)[]=[];
   root.traverse(o=>{
@@ -72,12 +160,14 @@ export function courtyardGarden(root:THREE.Group,seed:number){
     const shrub=o.name==='Grove / shrubs'||o.name==='courtyard-hedge';
     if(!shrub&&(o.name!=='tree-crown'||x<20||x>186||z< -56||z>115))return;
     const {geometry,material}=o;
+    if(allowed&&o.name==='courtyard-hedge'&&o.count)bushes.push(o);
     o.geometry=sprays[!shrub&&geometry.attributes.position.count>60?1:0];
     o.material=leaves;
     o.computeBoundingSphere();
     restore.push(()=>{o.geometry=geometry;o.material=material;o.computeBoundingSphere();});
   });
 
+  const detail=bushes.length?nearHedges(root,bushes):null;
   const gust={value:new THREE.Vector3()};
   const stems=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1,vertexColors:true});
   stems.customProgramCacheKey=()=>'courtyard-verge';
@@ -103,6 +193,17 @@ export function courtyardGarden(root:THREE.Group,seed:number){
     [30,92,80.45,81.8,140],
   ];
   const clusters=strips.reduce((total,row)=>total+row[4],0);
+  // One clearance test per island covers all its tufts, including tip sway.
+  const islands:number[][]=[];
+  if(allowed){
+    const sample=createWorldRandom(seed).stream('yard-grass');
+    for(let i=0;i<1580;i++){
+      const x=21+sample()*24,z=-14+sample()*40;
+      if(!allowed(x,z,.58))continue;
+      const growth=.5+.24*Math.sin(x*1.7+z*.52)+.26*Math.cos(z*1.22-x*.31);
+      islands.push([x,z,.065+.17*growth,sample()<.1?1:0]);
+    }
+  }
   const blades=new THREE.InstancedMesh(tuft(false),stems,clusters*11);
   const flowers=new THREE.InstancedMesh(tuft(true),stems,clusters*5);
   blades.count=flowers.count=0;
@@ -126,20 +227,44 @@ export function courtyardGarden(root:THREE.Group,seed:number){
       }
     }
   }
-  for(const m of [blades,flowers]){
+  const batches=[blades,flowers];
+  if(islands.length){
+    const grass=new THREE.InstancedMesh(blades.geometry,stems,islands.length*11);
+    const daisies=new THREE.InstancedMesh(flowers.geometry,stems,islands.length*4);
+    grass.count=daisies.count=0;
+    daisies.name='Grove / flowers';
+    batches.push(grass,daisies);
+    const tones=[0x697f36,0x899939,0x9ca74c,0x567235,0xb6ac52];
+    for(const [cx,cz,height,wild] of islands){
+      const tone=Math.floor(rand()*tones.length);
+      for(let i=0;i<11;i++){
+        const a=i*2.4+rand()*.6,r=.34*Math.sqrt(rand());
+        const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*.76;
+        const bloom=wild&&i<4,mesh=bloom?daisies:grass;
+        const h=height*(1.1-r)*(.6+.54*rand())+(bloom?.07:0),w=.09+.09*rand();
+        matrix.makeRotationY(a).scale(scale.set(w,h,w)).setPosition(x,0,z);
+        mesh.setMatrixAt(mesh.count,matrix);
+        mesh.setColorAt(mesh.count++,color.setHex(bloom?0xa9a67d:tones[i%3?tone:i%tones.length]));
+      }
+    }
+  }
+  for(const m of batches){
     m.receiveShadow=true;m.computeBoundingSphere();m.boundingSphere!.radius+=.5;
     group.add(m);
   }
   root.add(group);
   return {
     update(time:number,wind:WindVector,camera:THREE.Vector3){
+      detail?.update(camera);
       gust.value.set(wind.x*wind.strength,wind.z*wind.strength,time);
-      group.visible=blades.boundingSphere!.distanceToPoint(camera)<130;
+      group.visible=batches.some(m=>m.boundingSphere!.distanceToPoint(camera)<130);
     },
     dispose(){
+      detail?.dispose();
       restore.forEach(fn=>fn());
       group.removeFromParent();
-      for(const m of [blades,flowers]){m.geometry.dispose();m.dispose();}
+      for(const m of batches)m.dispose();
+      blades.geometry.dispose();flowers.geometry.dispose();
       sprays.forEach(g=>g.dispose());leaves.dispose();stems.dispose();
     },
   };

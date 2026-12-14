@@ -2,19 +2,21 @@ import * as THREE from 'three';
 
 // Three height slices of the actual crowns for soft, directional understory
 // shade below the resolution of the estate shadow map. Alpha is root contact.
-export function createCanopy(){
-  const size=512,step=208/size;
-  const pixels=new Uint8Array(size*size*4);
-  const texture=new THREE.DataTexture(pixels,size,size);
+export function createCanopy(estate=false){
+  const width=estate?1536:512,height=estate?1024:512,step=estate?.5:208/512;
+  const x0=estate?-112:2,z0=estate?-176:-96;
+  const bounds=new THREE.Vector4(x0,z0,width*step,height*step);
+  const pixels=new Uint8Array(width*height*4);
+  const texture=new THREE.DataTexture(pixels,width,height);
   texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps=true;
   function stamp(x:number,z:number,r:number,channel:number,weight:number){
-    const u=(x-2)/step-.5,v=(z+96)/step-.5,span=r/step;
-    for(let i=Math.max(1,Math.floor(u-span));i<=Math.min(size-2,u+span);i++){
-      for(let j=Math.max(1,Math.floor(v-span));j<=Math.min(size-2,v+span);j++){
+    const u=(x-x0)/step-.5,v=(z-z0)/step-.5,span=r/step;
+    for(let i=Math.max(1,Math.floor(u-span));i<=Math.min(width-2,u+span);i++){
+      for(let j=Math.max(1,Math.floor(v-span));j<=Math.min(height-2,v+span);j++){
         const d=((i-u)**2+(j-v)**2)/(span*span);
         if(d>=1)continue;
-        const offset=(i+j*size)*4+channel;
+        const offset=(i+j*width)*4+channel;
         pixels[offset]=Math.max(pixels[offset],Math.round(weight*(1-d*d)));
       }
     }
@@ -24,7 +26,7 @@ export function createCanopy(){
     root.traverse(obj=>{
       if(!(obj instanceof THREE.InstancedMesh)||obj.name!=='tree-crown'||!obj.parent)return;
       const origin=obj.parent.position;
-      if(origin.x<23||origin.x>202||origin.z< -90||origin.z>100)return;
+      if(!estate&&(origin.x<23||origin.x>202||origin.z< -90||origin.z>100))return;
       stamp(origin.x,origin.z,1.52,3,179);
       for(let i=0;i<obj.count;i++){
         obj.getMatrixAt(i,m);
@@ -43,9 +45,10 @@ export function createCanopy(){
     material.onBeforeCompile=(shader,renderer)=>{
       original.call(material,shader,renderer);
       shader.uniforms.groveMask={value:texture};
-      shader.fragmentShader='uniform sampler2D groveMask;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-        vec2 uvGrove=(filmPoint.xz-vec2(2.,-96.))/208.;
-        vec2 ray=filmSun.xz/max(.22,filmSun.y)/208.;
+      shader.uniforms.groveBounds={value:bounds};
+      shader.fragmentShader='uniform vec4 groveBounds; uniform sampler2D groveMask;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 uvGrove=(filmPoint.xz-groveBounds.xy)/groveBounds.zw;
+        vec2 ray=filmSun.xz/max(.22,filmSun.y)/groveBounds.zw;
         float shade=max(texture2D(groveMask,uvGrove+ray*5.).r,
           max(texture2D(groveMask,uvGrove+ray*9.5).g,texture2D(groveMask,uvGrove+ray*15.).b));
         ${cinematic?`
@@ -73,5 +76,5 @@ export function createCanopy(){
         #include <opaque_fragment>`);
     };
   }
-  return {capture,shade,dispose:()=>texture.dispose()};
+  return {estate,capture,shade,dispose:()=>texture.dispose()};
 }

@@ -10,7 +10,7 @@ import {createSunnyLandscape,sunnyLandscapeHeight} from './SunnyLandscape';
 import {createSunnyWorldContract,type SunnyWorldContract} from './SunnyWorldContract';
 
 /** First assembled slice of U4, not the old architectural composition enlarged. */
-export function createSunnyQuarterStudy(withSigns=true,pilot?:FilmPilot,longBus=false,district=false){
+export function createSunnyQuarterStudy(withSigns=true,pilot?:FilmPilot,longBus=false,district=false,publicSpace=false){
   const entrances=getSunnyQuarterEntrances(),f=entrances.find(e=>e.id==='21/entry-5')!;
   const b=SUNNY_QUARTER.bounds,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
   const services=createSunnyQuarterServices(withSigns);
@@ -33,7 +33,9 @@ export function createSunnyQuarterStudy(withSigns=true,pilot?:FilmPilot,longBus=
   if(pilot?.neighbourhood)quarter.group.add(streetFurniture(withSigns,pilot.raisedGroundFloor));
   pilot?.dressYard(quarter.group,canPlantSunnyComplete);
   quarter.group.add(services.group,hub.group,industrial.group,completion.group,landscape.group);
-  pilot?.grove?.grass.mount(quarter.group,SUNNY_QUARTER.paths.find(p=>p.id==='meadow-walk')!.points,district?canPlantSunnyComplete:undefined);
+  pilot?.grove?.grass.mount(quarter.group,SUNNY_QUARTER.paths.find(p=>p.id==='meadow-walk')!.points,district?canPlantSunnyComplete:undefined,publicSpace);
+  // Extended crowns are final only after all service sites and the C7.4 planting pass.
+  if(pilot?.grove?.canopy.estate)pilot.grove.canopy.capture(quarter.group);
   let worldContract:SunnyWorldContract|undefined;
   return {...quarter,getWorldContract(){return worldContract??=createSunnyWorldContract(quarter.group,longBus);},update(t:number){quarter.update(t);services.update(t);hub.update(t);industrial.update(t);completion.update(t);landscape.update(t);},getSchoolView:services.getSchoolView,getPavilionView:services.getPavilionView,getMarketView:hub.getMarketView,getTerminalView:hub.getTerminalView,getHeatingView:industrial.getHeatingView,getTowerView:industrial.getTowerView,getNightShopView:completion.getNightShopView,getRailView:completion.getRailView,getParkingView:completion.getParkingView,getLakeView:landscape.getLakeView};
 }

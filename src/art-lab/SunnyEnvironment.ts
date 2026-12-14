@@ -1,4 +1,5 @@
 import {setSchoolTime} from './SchoolRenewal';
+import type {createUmbrellas} from './SunnyUmbrellas';
 import {dressResidents} from './Residents';
 import {courtyardGarden} from './CourtyardGarden';
 import {airWeight,estateAir} from './EstateAir';
@@ -37,7 +38,7 @@ import {DAY_SECONDS} from '../world/WorldLayout';
 export type {SunnyMoment} from './SunnyEnvironmentPreset';
 
 /** Adapter, not a second simulation. All controllers are the original product controllers. */
-export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3,pilot?:import('./FilmPilot').FilmPilot,phenomena=false){
+export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3,pilot?:import('./FilmPilot').FilmPilot,phenomena=false,livingStop=false,queue=false,umbrellas?:ReturnType<typeof createUmbrellas>,gardenSpace?:import('./DistrictGreenery').PlantCheck){
   const landmarks=createSunnyWorldLandmarks(root),b=landmarks.bounds;
   const seed=normalizeSeed(new URLSearchParams(location.search).get('seed'));
   const random=createWorldRandom(seed),windUniforms={uTime:{value:0},uWind:{value:0},uWindDir:{value:new THREE.Vector2(1,0)}};
@@ -46,16 +47,17 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   scene.background=null;scene.fog=fog;
   renderer.toneMapping=THREE.NoToneMapping;
   const lights=createSunnyEnvironmentLighting(root,pilot?.cinematic,pilot?.neighbourhood);root.add(lights.group);
-  const challenge=phenomena?new URLSearchParams(location.search).get('challenge'):null;
+  const estate=!!pilot?.grove?.canopy.estate;
+  const challenge=estate?'7.6':phenomena?new URLSearchParams(location.search).get('challenge'):null;
   const apartments=challenge==='5'||challenge==='6'||challenge==='7'||challenge==='7.1'||challenge==='7.2'||challenge==='7.3'||challenge==='7.4'||challenge==='7.5'||challenge==='7.6';
   const dial=root.getObjectByName('School / clock')?.userData.dial?.value as THREE.Vector2|undefined;
-  const residents=phenomena&&(challenge==='7.5'||challenge==='7.6')?dressResidents(root):null;
-  const garden=(challenge==='4'||apartments)&&pilot?.grove?courtyardGarden(root,seed):null;
+  const residents=phenomena&&(challenge==='7.5'||challenge==='7.6')?dressResidents(root,livingStop,queue,umbrellas):null;
+  const garden=(challenge==='4'||apartments)&&pilot?.grove?courtyardGarden(root,seed,gardenSpace):null;
   const surfaces=bindSunnyEnvironmentSurfaces(root,phenomena?pilot?.grove?.grass.turf.value:undefined);
   const atmosphere=challenge==='3'||!!garden;
   const airState=atmosphere?new THREE.Vector3():undefined;
   const contact=(challenge==='2'||atmosphere)&&pilot?.grove
-    ?courtyardContact({cars:root.userData.cars,planting:root.userData.planting}):undefined;
+    ?courtyardContact({cars:root.userData.cars,planting:root.userData.planting},estate,root.userData.serviceGround):undefined;
   const study=pilot?.grove&&(challenge==='1'||challenge==='2'||atmosphere)
     ?bindCourtyardSun(root,pilot.grove.grass.turf.value,contact,airState,!!garden,apartments):null;
   const nightShop=root.getObjectByName('B3 / ĆMA do osadzenia');
@@ -196,6 +198,12 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       experience.setTimeScale(enabled?(fastReview?DAY_SECONDS:SUNNY_DAY_SECONDS)/90:1);
     },
     getElapsed(){return frame.elapsedSimulation;},
+    seekMorning(seconds:number){
+      setMoment('morning');
+      experience.setTime(seconds/SUNNY_DAY_SECONDS as Clock01);
+      previousTime=experience.getState().t01;
+    },
+    getRainIntensity:()=>weather.getRainIntensity(),
     getClockSeconds(){return experience.getState().t01*SUNNY_DAY_SECONDS;},
     setWeather(setting:WeatherSetting){weather.setExternal(null,0);for(let i=0;i<6&&weather.getSetting()!==setting;i++)weather.cycle();if(paused&&setting!=='auto'){weather.debugSetImmediate(setting);weather.setExternal(null,0);weather.pinClock(frame.elapsedSimulation);advanceWeather(0);}},
     setSeason(next:'summer'|'winter'){season=next;declination=declinationForDayOfYear(next==='winter'?355:172);setMoment(moment);},
@@ -258,7 +266,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       }
       horizon?.time.set(frame.elapsedSimulation,light.night,light.golden*(1-weather.getCloudCover()));
       if(dial)setSchoolTime(dial,state.t01*SUNNY_DAY_SECONDS);
-      if(residents)residents.value=frame.elapsedSimulation;
+      if(residents){residents.value=frame.elapsedSimulation;residents.arrival.value=state.t01*SUNNY_DAY_SECONDS-28800;}
       garden?.update(frame.elapsedSimulation,wind,camera.position);
       pilot?.grove?.update(frame.elapsedSimulation,wind,weather.getSnowCover(),camera.position,pilot.sun.value);
       sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);

@@ -170,8 +170,8 @@ export function plantGrove(root:THREE.Group,paint:Finish,canPlant:PlantCheck){
   root.add(garden);
 }
 
-export function createGrove(){
-  const grass=createEstateGrass(),canopy=createCanopy();
+export function createGrove(estate=false){
+  const grass=createEstateGrass(),canopy=createCanopy(estate);
   return {grass,canopy,dispose(){grass.dispose();canopy.dispose();},update(time:number,wind:WindVector,snow:number,camera:THREE.Vector3,sun:THREE.Vector4){
     grass.update(time,wind,snow,camera,sun);
   }};

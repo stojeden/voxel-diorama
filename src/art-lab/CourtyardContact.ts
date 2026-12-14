@@ -1,3 +1,4 @@
+import type {finishServiceGround} from './ServiceGround';
 import * as THREE from 'three';
 import {transformQuarterPoint,type QuarterPose} from './QuarterLayout';
 import {quarterBenchParts} from './QuarterBench';
@@ -5,35 +6,40 @@ import {getSunnyQuarterFootprints,SUNNY_QUARTER} from './SunnyQuarterLayout';
 
 // One pilot tile in world metres. R is contact, G is the low obstruction,
 // B is the upper car body and A is proximity to a wall. No sun is baked in.
-const side=128, size=1024, step=side/size;
+// Residential district at 25 cm/texel. The original 12.5 cm pilot remains selectable.
+export function contactBounds(estate:boolean,services=false){
+  return estate?new THREE.Vector4(-96,-48,services?704:512,320):new THREE.Vector4(0,0,128,128);
+}
 interface Yard {cars:readonly QuarterPose[];planting:readonly {x:number;z:number;kind:string}[]}
-export function courtyardContact({cars,planting}:Yard){
-  const pixels=new Uint8Array(size*size*4);
+export function courtyardContact({cars,planting}:Yard,estate=false,services?:ReturnType<typeof finishServiceGround>){
+  const bounds=contactBounds(estate,!!services),step=estate?.25:.125;
+  const width=bounds.z/step,height=bounds.w/step;
+  const pixels=new Uint8Array(width*height*4);
   function stamp(p:QuarterPose,x:number,z:number,w:number,d:number,blur:number,weight:number,channel=0){
-    const [cx,cz]=transformQuarterPoint([x,z],p);
+    const [wx,wz]=transformQuarterPoint([x,z],p);
+    const cx=wx-bounds.x,cz=wz-bounds.y;
     const c=Math.cos(p.rotation),s=Math.sin(p.rotation);
     const rx=(Math.abs(c)*w+Math.abs(s)*d)*.5+blur;
     const rz=(Math.abs(s)*w+Math.abs(c)*d)*.5+blur;
-    const xmax=Math.min(size,Math.ceil((cx+rx)/step)),zmax=Math.min(size,Math.ceil((cz+rz)/step));
+    const xmax=Math.min(width,Math.ceil((cx+rx)/step)),zmax=Math.min(height,Math.ceil((cz+rz)/step));
     for(let j=Math.max(0,Math.floor((cz-rz)/step));j<zmax;j++){
       for(let i=Math.max(0,Math.floor((cx-rx)/step));i<xmax;i++){
         const dx=(i+.5)*step-cx,dz=(j+.5)*step-cz;
         const u=Math.max(0,Math.abs(c*dx-s*dz)-w*.5),v=Math.max(0,Math.abs(s*dx+c*dz)-d*.5);
         const t=Math.max(0,1-Math.sqrt(u*u+v*v)/blur);
-        const index=4*(i+j*size)+channel;
+        const index=4*(i+j*width)+channel;
         pixels[index]=Math.max(pixels[index],Math.round(255*weight*t*t*(3-2*t)));
       }
     }
   }
-  for(const p of cars){
-    if(p.x< -4||p.x>side+4||p.z< -4||p.z>side+4)continue;
+  for(const p of services?[...cars,...services.cars]:cars){
     stamp(p,0,0,1.42,3.8,.85,.77);
     stamp(p,0,0,1.73,4.18,.27,1,1);
     stamp(p,0,-.1,1.46,2.1,.37,1,2);
     for(const x of [-.86,.86])for(const z of [-1.35,1.35])stamp(p,x,z,.17,.22,.27,.96);
   }
   const parts=quarterBenchParts();
-  for(const p of SUNNY_QUARTER.benches){
+  for(const p of services?[...SUNNY_QUARTER.benches,...services.benches]:SUNNY_QUARTER.benches){
     stamp(p,0,0,1.38,.32,.54,.49);
     stamp(p,0,0,1.64,.49,.21,.9,1);
     for(const b of parts)if(b.role==='leg'||b.role==='bin'){
@@ -46,8 +52,9 @@ export function courtyardContact({cars,planting}:Yard){
     stamp(p,0,0,.26,.26,.55,.88);
     stamp(p,0,0,.22,.22,.18,1,1);
   }
-  for(const footprint of getSunnyQuarterFootprints()){
-    const points=footprint.points;
+  const outlines=getSunnyQuarterFootprints().map(f=>f.points);
+  if(services)outlines.push(...services.walls);
+  for(const points of outlines){
     points.forEach(([x,z],i)=>{
       const [u,v]=points[(i+1)%points.length];
       const p={x:(x+u)/2,z:(z+v)/2,rotation:Math.atan2(z-v,u-x)};
@@ -56,18 +63,19 @@ export function courtyardContact({cars,planting}:Yard){
       stamp(p,0,0,length,.4,8,1,3);
     });
   }
-  const map=new THREE.DataTexture(pixels,size,size);
+  const map=new THREE.DataTexture(pixels,width,height);
+  map.userData.bounds=bounds;
   map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
   map.generateMipmaps=true;map.needsUpdate=true;
   return map;
 }
 
 export const groundContact=`
-  vec2 localUV=cPoint.xz/${side}.;
-  vec2 margin=min(localUV,1.-localUV);
-  float tileFade=smoothstep(.0,.055,min(margin.x,margin.y));
+  vec2 localUV=(cPoint.xz-cBounds.xy)/cBounds.zw;
+  vec2 margin=min(localUV,1.-localUV)*cBounds.zw;
+  float tileFade=smoothstep(.0,7.04,min(margin.x,margin.y));
   vec4 yardMask=texture2D(cContact,localUV)*tileFade;
-  vec2 reach=cSun.xz/max(.33,cSun.y)/${side}.;
+  vec2 reach=cSun.xz/max(.33,cSun.y)/cBounds.zw;
   float lowShade=max(texture2D(cContact,localUV+reach*.31).g,
                      texture2D(cContact,localUV+reach*.69).g);
   float roofShade=texture2D(cContact,localUV+reach*1.29).b;

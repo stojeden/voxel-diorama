@@ -159,9 +159,12 @@ export function createQuarterStudy(options?:QuarterStudyOptions){
   const field=new THREE.InstancedMesh(bladeGeometry,new THREE.MeshStandardMaterial({color:0x8fa25b,roughness:1,side:THREE.DoubleSide}),meadowMatrices.length);field.name='Quarter / south meadow grasses';
   meadowMatrices.forEach((m,i)=>field.setMatrixAt(i,m));field.instanceMatrix.setUsage(THREE.StaticDrawUsage);field.receiveShadow=true;field.computeBoundingSphere();group.add(field);group.userData.meadowGrass=meadowPoints;
 
-  const people=entrances().filter((_,i)=>i%2===0).map(e=>({x:e.x+e.normal[0]*2,z:e.z+e.normal[1]*2,heading:Math.atan2(-e.normal[0],-e.normal[1]),floorY:.045}));
+  const occupied=entrances().filter((_,i)=>i%2===0);
+  const people=occupied.map(e=>({x:e.x+e.normal[0]*2,z:e.z+e.normal[1]*2,heading:Math.atan2(-e.normal[0],-e.normal[1]),floorY:.045}));
   if(layout.shop){const [staffX,staffZ]=transformQuarterPoint([5.8,-3.5],layout.shop);people.push({x:staffX,z:staffZ,heading:0,floorY:SHOP.floorY+.03});}
-  group.add(createScalePeople(people));
+  const residents=createScalePeople(people);
+  occupied.forEach((entry,i)=>{residents.children[i].userData.entranceId=entry.id;});
+  group.add(residents);
   return {
     group,update:greenery.update,
     getPlaygroundView():View|null{const p=layout.playgrounds?.[0];return p?{p:[p.x-22,40,p.z+35],t:[p.x,1,p.z]}:null;},

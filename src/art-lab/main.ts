@@ -1,3 +1,7 @@
+import {createGardenWalk,walks} from './GardenWalk';
+import {createYardLife} from './SunnyYardLife';
+import {createUmbrellas} from './SunnyUmbrellas';
+import {finishServiceGround} from './ServiceGround';
 import {upgradeTrain} from './Train74';
 import {detailInfrastructure} from './InfrastructureDetail';
 import {detailServices} from './ServiceDetail';
@@ -33,7 +37,8 @@ import { createSunnyQuarterStudy } from './SunnyQuarterStudy';
 import {createSunnyJourney} from './SunnyJourney';
 import { SUNNY_QUARTER } from './SunnyQuarterLayout';
 import { fitQuarterShadow,tuneQuarterShadowBias } from './QuarterShadow';
-import {quarterNearPlane} from './QuarterCamera';
+import {canPlantSunnyComplete} from './SunnyCompletion';
+import {liftQuarterOrbit,quarterNearPlane} from './QuarterCamera';
 import {createActorsStudy} from './ActorsStudy';
 import type {PersonRole} from './MiniaturePeople';
 import {createSunnyEnvironment,type SunnyMoment} from './SunnyEnvironment';
@@ -311,7 +316,7 @@ renderer.domElement.setAttribute('aria-label','Obracana makieta fragmentu Osiedl
 document.body.prepend(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.target.copy(target);controls.enableDamping=true;controls.dampingFactor=.08;
-controls.minDistance=7;controls.maxDistance=isScale?1100:isExpanded?330:110;controls.maxPolarAngle=Math.PI*.48;
+controls.minDistance=7;controls.maxDistance=isScale?1100:isExpanded?330:110;controls.maxPolarAngle=isSunnyQuarter?Math.PI/2:Math.PI*.48;
 if(isMeadow){controls.minDistance=.7;controls.maxDistance=700;}
 if(isRibbon)controls.maxDistance=700;
 if(isQuarter){controls.minDistance=2;controls.maxDistance=isSunnyQuarter?3200:950;}
@@ -410,9 +415,17 @@ pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy(isBlock21):null;
 const stage=params.get('pilot');
-const phenomena=stage==='5';
+const lush=isSunnyQuarter&&stage==='6.8';
+const daily=lush||isSunnyQuarter&&stage==='6.7';
+const yardLife=daily||isSunnyQuarter&&stage==='6.6';
+const queue=isSunnyQuarter&&(yardLife||stage==='6.5')&&!(isSunnyReview&&params.get('fastClock')==='1');
+const livingStop=yardLife||queue||isSunnyQuarter&&(stage==='6.4'||stage==='6.5');
+const morningRide=livingStop||isSunnyQuarter&&stage==='6.3';
+const publicSpace=morningRide||stage==='6.2';
+const estate=publicSpace||stage==='6';
+const phenomena=estate||stage==='5';
 const planted=stage==='3'||stage==='4'||phenomena;
-const renewal=phenomena&&params.get('challenge')==='7.6';
+const renewal=estate||phenomena&&params.get('challenge')==='7.6';
 const residents=renewal||phenomena&&params.get('challenge')==='7.5';
 const district=residents||phenomena&&params.get('challenge')==='7.4';
 const industry=district||phenomena&&params.get('challenge')==='7.3';
@@ -422,8 +435,8 @@ const neighbourhood=housing||(phenomena&&params.get('challenge')==='7');
 const streets=neighbourhood||(phenomena&&params.get('challenge')==='6');
 const apartments=streets||(phenomena&&params.get('challenge')==='5');
 const pilot=isSunnyQuarter&&(stage==='1'||stage==='2'||planted)
-  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'||phenomena,apartments,streets,neighbourhood,housing):undefined;
-quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot,industry,district):isQuarter?createQuarterStudy():null;
+  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'||phenomena,apartments,streets,neighbourhood,housing,estate):undefined;
+quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot,industry,district,publicSpace):isQuarter?createQuarterStudy():null;
 if(civic&&pilot&&quarter)detailServices(quarter.group,pilot,true,renewal);
 if(industry&&pilot&&quarter)detailInfrastructure(quarter.group,pilot,true,district);
 if(district&&quarter)upgradeTrain(quarter.group.getObjectByName('Sunny / municipal rail station')!,true,residents);
@@ -452,10 +465,25 @@ else {world.add(createTerrain(),createArchitecture(),createScalePeople());world.
 const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
 const sunnyQuarter=isSunnyQuarter?quarter as ReturnType<typeof createSunnyQuarterStudy>:null;
 // Capture navigation before replacing the old anonymous collision geometry.
-if(residents)sunnyQuarter?.getWorldContract();
-const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot,phenomena):null;
+const groundNavigation=residents?sunnyQuarter?.getWorldContract().navigation:undefined;
+function constrainOrbit(){
+  const eye=camera.position;
+  const ground=groundNavigation?.surfaceAt(eye.x,eye.z)?.heightAt(eye.x,eye.z);
+  if(liftQuarterOrbit(eye,controls.target,ground))camera.updateMatrixWorld();
+  const near=quarterNearPlane(eye.distanceTo(controls.target),eye.y-Math.max(0,ground??0));
+  if(Math.abs(near-camera.near)>.005){camera.near=near;camera.updateProjectionMatrix();}
+}
+if(publicSpace&&sunnyQuarter)sunnyQuarter.group.userData.serviceGround=finishServiceGround(sunnyQuarter.group);
+const rainGear=yardLife&&sunnyQuarter?createUmbrellas(sunnyQuarter.group,sunnyQuarter.getWorldContract(),daily):undefined;
+const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot,phenomena,livingStop,queue,rainGear,lush?canPlantSunnyComplete:undefined):null;
 const journey=sunnyQuarter&&!(isSunnyReview&&params.get('fastClock')==='1')
-  ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract(),industry):null;
+  ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract(),industry,morningRide,livingStop,queue,rainGear):null;
+const neighbours=yardLife&&sunnyQuarter?createYardLife(sunnyQuarter.group,sunnyQuarter.getWorldContract(),daily):null;
+neighbours?.actors.forEach((actor,i)=>rainGear?.moving(actor,i?2:1));
+const gardenWalk=daily&&sunnyQuarter?createGardenWalk(sunnyQuarter.group,sunnyQuarter.getWorldContract()):null;
+const readers=daily?sunnyQuarter?.group.getObjectByName('Garden / reading hours'):null;
+if(gardenWalk)rainGear?.moving(gardenWalk.actor,4);
+const umbrellas=rainGear?.finish();
 if(sunnyEnvironment){scene.remove(ambient,sun,sun.target);backdrop.visible=false;}
 const renderTarget=sunnyEnvironment?null:new THREE.WebGLRenderTarget(size.x,size.y,{samples:4});
 const composer=renderTarget?new EffectComposer(renderer,renderTarget):null;
@@ -463,17 +491,49 @@ const ao=composer?new SSAOPass(scene,camera,innerWidth,innerHeight):null;
 if(composer&&ao){composer.addPass(new RenderPass(scene,camera));ao.kernelRadius=.65;ao.minDistance=.0008;ao.maxDistance=.055;composer.addPass(ao);composer.addPass(new OutputPass());}
 const debug={ready:true,frames:0,view:'garden',getMetrics:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,camera:camera.position.toArray(),target:controls.target.toArray(),canvases:document.querySelectorAll('canvas').length,quality,quarters:scaleStudy?.count??1,pixelRatio:renderer.getPixelRatio(),viewport:[innerWidth,innerHeight],visibility:document.visibilityState,...samples.summary()})};
 Object.assign(window,{__ART_LAB__:debug});
+let following=false,autoFrame=false;
+controls.addEventListener('start',()=>{autoFrame=false;});
+const platformTarget=new THREE.Vector3(208.8,1.18,250.6);
+function frameRide(clock:number,position:THREE.Vector3){
+  // Stay between the shelter and the bus, then pull back above the roof on departure.
+  const approach=THREE.MathUtils.smoothstep(clock,28780,28791);
+  const departure=queue?THREE.MathUtils.smoothstep(clock,28806.5,28812):THREE.MathUtils.smoothstep(clock,28802,28809);
+  if(queue){
+    const focus=THREE.MathUtils.smoothstep(clock,28800.85,28802)*(1-departure);
+    controls.target.copy(position);controls.target.y+=1;controls.target.lerp(platformTarget,focus);
+    if(clock>=28804){
+      // Stay outside the shelter eave until we clear its western end.
+      const west=THREE.MathUtils.smoothstep(clock,28804,28808);
+      camera.position.set(
+        position.x-3.45-7*west,
+        position.y+2.35+6*west,
+        THREE.MathUtils.lerp(250.96,position.z-13,departure),
+      );
+      camera.lookAt(controls.target);
+      return;
+    }
+  }
+  camera.position.set(
+    position.x-3.4-(queue?.05:.85)*approach-7*departure,
+    position.y+2.8-.45*approach+6*departure,
+    THREE.MathUtils.lerp(position.z+5,250.96,approach)*(1-departure)+(position.z-13)*departure,
+  );
+  camera.lookAt(controls.target);
+}
+const lastRider=new THREE.Vector3(),rideDelta=new THREE.Vector3();
+let seekRide:((seconds:number)=>void)|undefined;
 if(sunnyEnvironment){
-  Object.assign(debug,{environment:sunnyEnvironment});
+  Object.assign(debug,{environment:sunnyEnvironment,...(morningRide?{journey}:{}),...(umbrellas?{umbrellas,neighbours,gardenWalk,readers}:{})});
   const tools=document.createElement('section');tools.id='environment-tools';tools.setAttribute('aria-label','Pora dnia i pogoda');
   const addSelect=(label:string,options:readonly (readonly [string,string])[],initial:string,onChange:(value:string)=>void)=>{
     const row=document.createElement('label');row.textContent=label;const select=document.createElement('select');select.setAttribute('aria-label',label);
-    for(const [value,text]of options){const option=document.createElement('option');option.value=value;option.textContent=text;select.appendChild(option);}select.value=initial;select.addEventListener('change',()=>onChange(select.value));row.appendChild(select);tools.appendChild(row);
+    for(const [value,text]of options){const option=document.createElement('option');option.value=value;option.textContent=text;select.appendChild(option);}select.value=initial;select.addEventListener('change',()=>onChange(select.value));row.appendChild(select);tools.appendChild(row);return select;
   };
   const initialEnvironment=sunnyEnvironment.getState();
   const pause=document.createElement('button');
-  addSelect('Pora dnia',[['dawn','Świt'],['morning','Poranek'],['day','Dzień'],['golden','Złota godzina'],['night','Noc'],
+  const momentSelect=addSelect('Pora dnia',[['dawn','Świt'],['morning','Poranek'],['day','Dzień'],['golden','Złota godzina'],['night','Noc'],
     ...(pilot?.cinematic?[['cycle','Pełna doba'] as const]:[])],initialEnvironment.moment,v=>{
+      following=false;
       const cycle=v==='cycle';
       sunnyEnvironment.setCycle(cycle);
       sunnyEnvironment.setMoment(cycle?'dawn':v as SunnyMoment);
@@ -487,6 +547,7 @@ if(sunnyEnvironment){
     const button=document.createElement('button');
     button.id='solar-event';button.textContent='Zaćmienie';
     button.addEventListener('click',()=>{
+      following=false;
       const event=sunnyEnvironment.getState().eclipse;
       if(event.running||(event.progress>0&&event.progress<1)){
         sunnyEnvironment.setMoment(sunnyEnvironment.getState().moment);
@@ -505,6 +566,14 @@ if(sunnyEnvironment){
   const eclipseButton=document.createElement('button');eclipseButton.textContent='Zaćmienie';eclipseButton.addEventListener('click',()=>sunnyEnvironment.startEclipse());tools.appendChild(eclipseButton);
   pause.textContent=initialEnvironment.paused?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(initialEnvironment.paused));pause.addEventListener('click',()=>{const stopped=!sunnyEnvironment.getState().paused;sunnyEnvironment.setPaused(stopped);pause.textContent=stopped?'Wznów czas':'Zatrzymaj czas';pause.setAttribute('aria-pressed',String(stopped));});tools.appendChild(pause);
   }
+  if(morningRide&&journey)seekRide=seconds=>{
+    sunnyEnvironment.setCycle(false);
+    sunnyEnvironment.seekMorning(seconds);
+    sunnyEnvironment.setPaused(false);
+    momentSelect.value='morning';
+    pause.textContent='Zatrzymaj czas';pause.setAttribute('aria-pressed','false');
+    journey.update(seconds);
+  };
   const status=document.createElement('output');status.id='environment-status';tools.appendChild(status);document.body.appendChild(tools);
 }
 document.getElementById('loading')!.remove();
@@ -512,10 +581,11 @@ const poses={garden:{p:start,t:target},street:{p:new THREE.Vector3(15,7.8,19),t:
 let destination:typeof poses.garden|null=null;
 const ids=isSunnyQuarter?['garden','street','medium','rear','plan','playground','school','pavilion','market','terminal','heating','tower','night','rail','parking','lake'] as const:['garden','street','medium','rear','plan'] as const;
 for(const id of ids)document.getElementById(`view-${id}`)!.addEventListener('click',()=>{
+  following=false;
   actors?.selectView(id);
   destination=poses[id];debug.view=id;currentView=id;
   samples.reset();
-  controls.maxPolarAngle=isMeadow||isQuarter||(isExpanded&&!isFamily&&id==='street')||((isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&id==='medium')||((isSchool||isTower||isHeating||isPavilion)&&id==='rear')?Math.PI*.499:Math.PI*.48;
+  controls.maxPolarAngle=isSunnyQuarter?Math.PI/2:isMeadow||isQuarter||(isExpanded&&!isFamily&&id==='street')||((isRail||isSchool||isTower||isHeating||isNightShop||isPavilion)&&id==='medium')||((isSchool||isTower||isHeating||isPavilion)&&id==='rear')?Math.PI*.499:Math.PI*.48;
   for(const key of ids)document.getElementById(`view-${key}`)!.setAttribute('aria-pressed',String(key===id));
 });
 controls.addEventListener('start',()=>{destination=null;samples.reset();});
@@ -741,11 +811,24 @@ if(isSunnyQuarter&&(phenomena||params.has('streetview')||params.has('facade')||p
     [[-42,8.85,187],[-45.3,7.63,177]],
     [[-3,3.8,193],[-9,3.3,178]],
   );
+  if(renewal&&weatherTour)views.push(
+    [[247,6.8,61],[233,1.3,47]],
+    [[339,7,143],[357,1.2,151]],
+    [[-54,5.6,149],[-39,1.4,137]],
+    [[519,4.2,116],[505,1.2,105]],
+    [[403,8,239],[388,1.1,224]],
+    [[460,6.8,84],[450,1.2,70]],
+    [[538,5.6,245],[531,1.8,228]],
+    [[248,3.8,249],[238,1.7,231]],
+  );
+  if(yardLife&&housingTour)views.push([[33.4,2.45,4.1],[35.2,1.12,-2]],[[32.7,2.32,-6.8],[29.05,1.2,-11.65]],[[28.2,1.74,15.2],[31,.95,19]]);
+  if(daily&&housingTour)views.push([[28.6,1.44,12.95],[29.8,.99,17.85]]);
   const orbitLimit=controls.maxPolarAngle;
   const inspect=(index:number)=>{
     // Compare C4 and C5 up close and retain all nine existing weather and travel shortcuts.
     const pose=weatherTour&&(apartments||params.get('challenge')==='4')&&index===0?[[55,8.4,44],[62,6.6,31.7]]:views[index-1];
     if(!pose)return;
+    following=false;
     if(weatherTour){
       controls.maxPolarAngle=index===5?Math.PI*.499:orbitLimit;
       sunnyEnvironment?.setWaterView(index);
@@ -758,13 +841,47 @@ if(isSunnyQuarter&&(phenomena||params.has('streetview')||params.has('facade')||p
   };
   if(weatherTour)inspect(Number(params.get('scene')||1));
   else inspect(Number(params.get(street?'streetview':grove?'grove':'facade')));
+  const followTrip=(part:string)=>{
+    if(!seekRide||!journey)return;
+    const home=part==='home';
+    seekRide(home?journey.startClock+.1:part==='stop'?28792:28800);
+    inspect(32);
+    lastRider.copy(journey.position);
+    controls.target.copy(lastRider);controls.target.y+=1;
+    autoFrame=true;
+    frameRide(sunnyEnvironment!.getClockSeconds(),lastRider);
+    controls.update();
+    following=true;
+  };
+  const trip=params.get('trip');
+  if(trip==='home'||trip==='stop'||trip==='board')followTrip(trip);
   window.addEventListener('keydown',event=>{
+    if(event.key==='Escape')following=false;
     if(event.target!==document.body||event.altKey||event.ctrlKey||event.metaKey)return;
     if(/^[0-9]$/.test(event.key))inspect(Number(event.key));
     if(streets&&weatherTour){
-      if(event.key.toLowerCase()==='b')inspect(10);
-      if(event.key.toLowerCase()==='p')inspect(11);
+      if(event.key.toLowerCase()==='b'&&!(yardLife&&event.shiftKey))inspect(10);
+      if(event.key.toLowerCase()==='p'&&!(daily&&event.shiftKey))inspect(11);
       if(housingTour){
+        if(daily&&event.shiftKey&&event.code==='KeyP'){
+          seekRide?.(walks[0]-7);return inspect(49);
+        }
+        if(yardLife&&event.shiftKey&&event.code==='KeyB'){
+          if(daily&&(!readers?.visible||gardenWalk?.actor.visible))seekRide?.(28800);
+          return inspect(48);
+        }
+        if(yardLife&&event.shiftKey&&event.code==='KeyH'){
+          seekRide?.(28775);return inspect(47);
+        }
+        if(yardLife&&event.shiftKey&&event.code==='KeyY'){
+          seekRide?.(28789);return inspect(46);
+        }
+        if(morningRide&&event.shiftKey){
+          if(event.code==='KeyF')return followTrip('home');
+          if(event.code==='KeyJ')return followTrip('stop');
+          if(event.code==='KeyD')return followTrip('board');
+        }
+        if(renewal&&event.shiftKey&&/^Digit[1-8]$/.test(event.code))return inspect(37+Number(event.code.slice(5)));
         if(residents&&event.shiftKey&&event.key.toLowerCase()==='l')return inspect(36);
         if(residents&&event.shiftKey&&event.key.toLowerCase()==='g')return inspect(37);
         const index=['k','d','l'].indexOf(event.key.toLowerCase());
@@ -797,10 +914,30 @@ const render=()=>{
     const dz=THREE.MathUtils.clamp(t.z,b.minZ,b.maxZ)-t.z;
     t.x+=dx;t.z+=dz;camera.position.x+=dx;camera.position.z+=dz;
   }
+  if(isSunnyQuarter)constrainOrbit();
   actors?.update(elapsed);
-  if(isSunnyQuarter){const near=quarterNearPlane(camera.position.distanceTo(controls.target));if(Math.abs(near-camera.near)>.005){camera.near=near;camera.updateProjectionMatrix();}}
   sunnyEnvironment?.update(dt,controls.target);
-  if(journey&&sunnyEnvironment)journey.update(sunnyEnvironment.getClockSeconds());
+  if(journey&&sunnyEnvironment){
+    journey.update(sunnyEnvironment.getClockSeconds());
+    if(following){
+      if(journey.getPhase()==='inactive'||journey.position.x<SUNNY_QUARTER.bounds.minX)following=false;
+      else{
+        rideDelta.subVectors(journey.position,lastRider);
+        camera.position.add(rideDelta);controls.target.add(rideDelta);
+        lastRider.copy(journey.position);
+        if(autoFrame)frameRide(sunnyEnvironment.getClockSeconds(),lastRider);
+        constrainOrbit();
+        camera.updateMatrixWorld();
+      }
+    }
+  }
+  if(neighbours&&sunnyEnvironment&&umbrellas){
+    const clock=sunnyEnvironment.getClockSeconds();
+    neighbours.update(clock);
+    gardenWalk?.update(clock,sunnyEnvironment.getRainIntensity());
+    if(readers)readers.visible=clock>=7*3600+900&&clock<9*3600||clock>=16*3600&&clock<19*3600+2700;
+    umbrellas.update(sunnyEnvironment.getRainIntensity(),clock,dt,camera);
+  }
   renderer.info.reset();if(sunnyEnvironment)sunnyEnvironment.render(dt);else composer!.render();debug.frames++;
   if(sunnyEnvironment&&(debug.frames===1||debug.frames%30===0)){const state=sunnyEnvironment.getState(),minutes=Math.floor(state.hour*60),clock=`${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;document.getElementById('environment-status')!.textContent=clock;
     const eventButton=document.getElementById('solar-event');

@@ -79,11 +79,13 @@ function createGuardedParking(){
   add(451,1,85.5,.2,1.9,.2,0xeee5ce);add(453.8,1.88,85.5,5.4,.1,.1,0xe9e4cc);
   // Two banks of bays facing a wide central aisle; the north end stays open.
 for(const x of [437,449,455,471])for(let i=0;i<=8;i++)add(x,.065,52+i*3.5,6,.025,.07,0xeee5cd);
-  const cars:Part[]=[];for(const x of [437,449,455,471])for(let i=0;i<8;i++){if(i%3===1)continue;const z=53.75+i*3.5,pose={x,z,rotation:x<454?Math.PI/2:-Math.PI/2};for(const p of marketCarParts()){if(p.finish==='tyre')continue;const q=transformQuarterPoint([p.x,p.z],pose);cars.push({x:q[0],y:p.y-.005,z:q[1],w:p.w,h:p.h,d:p.d,rotation:pose.rotation,color:p.finish==='body'?[0x8b9b93,0xa17b64,0xb7b49b][i%3]:p.finish==='glass'?0x527a7d:0x293d40});}}
+  const occupied=[];
+  const cars:Part[]=[];for(const x of [437,449,455,471])for(let i=0;i<8;i++){if(i%3===1)continue;const z=53.75+i*3.5,pose={x,z,rotation:x<454?Math.PI/2:-Math.PI/2};occupied.push(pose);for(const p of marketCarParts()){if(p.finish==='tyre')continue;const q=transformQuarterPoint([p.x,p.z],pose);cars.push({x:q[0],y:p.y-.005,z:q[1],w:p.w,h:p.h,d:p.d,rotation:pose.rotation,color:p.finish==='body'?[0x8b9b93,0xa17b64,0xb7b49b][i%3]:p.finish==='glass'?0x527a7d:0x293d40});}}
   const group=batches(parts,'Sunny / guarded parking');group.add(batches(cars,'Guarded / parked cars'));
   // Reuse proper tyre geometry rather than square wheels.
 const wheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.3,.3,.14,12),getArtMaterials().dark,96),dummy=new THREE.Object3D();let index=0;
-  for(const x of [437,449,455,471])for(let i=0;i<8;i++){if(i%3===1)continue;const pose={x,z:53.75+i*3.5,rotation:x<454?Math.PI/2:-Math.PI/2};for(const [u,v]of [[-.84,-1.36],[.84,-1.36],[-.84,1.36],[.84,1.36]]){const q=transformQuarterPoint([u,v],pose);dummy.position.set(q[0],.345,q[1]);dummy.rotation.set(Math.PI/2,0,0);dummy.updateMatrix();wheels.setMatrixAt(index++,dummy.matrix);}}
+  group.userData.occupied=occupied;wheels.name='Guarded / wheels';
+  for(const pose of occupied){for(const [u,v]of [[-.84,-1.36],[.84,-1.36],[-.84,1.36],[.84,1.36]]){const q=transformQuarterPoint([u,v],pose);dummy.position.set(q[0],.345,q[1]);dummy.rotation.set(Math.PI/2,0,0);dummy.updateMatrix();wheels.setMatrixAt(index++,dummy.matrix);}}
   wheels.count=index;wheels.castShadow=true;wheels.computeBoundingSphere();group.add(wheels);group.userData.bays=32;return group;
 }
 function createRailCorridor(){
