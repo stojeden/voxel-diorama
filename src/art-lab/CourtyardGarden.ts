@@ -6,7 +6,7 @@ import type {WindVector} from '../environment/wind';
 
 // Small, opaque strokes. The dark core keeps its mass in backlight. Open
 // fans around it break the silhouette in both the beauty and shadow passes.
-function spray(dense:boolean){
+function spray(dense:boolean,natural=false){
   const rand=createWorldRandom(27).stream(dense?'lime':'grove');
   const positions:number[]=[],colors:number[]=[];
   const core=new THREE.IcosahedronGeometry(dense?.72:.62);
@@ -24,7 +24,12 @@ function spray(dense:boolean){
     const side=new THREE.Vector3(-Math.sin(a),0,Math.cos(a)).applyAxisAngle(dir,rand()*3);
     const tip=dir.clone().multiplyScalar(.79+rand()*.28).addScaledVector(side,(rand()-.5)*.49);
     const w=(dense?.078:.123)*(.72+rand()*.81);
-    const tint=.73+rand()*.94;
+    // Give the upper and lower sprays a different habit without extra faces.
+    if(natural){
+      tip.y+=.16*y-.075+.065*Math.sin(a*3);
+      tip.x+=.09*Math.max(0,y);
+    }
+    const tint=(.73+rand()*.94)*(natural?1+.19*y:1);
     for(const sign of [-1,1]){
       const flank=base.clone().lerp(tip,.57).addScaledVector(side,w*sign);
       flank.y+=.09*rand();
@@ -32,7 +37,9 @@ function spray(dense:boolean){
       colors.push(.34,.48,.52,tint*.87,tint,tint*.83,tint*1.52,tint*1.37,tint*.76);
     }
   }
-  return geometry(positions,colors);
+  const g=geometry(positions,colors);
+  g.userData.coreVertices=p.count;
+  return g;
 }
 
 // Dense only on the short hedge rows. Each shoot has a shaded interior
@@ -129,17 +136,45 @@ function geometry(points:number[],colors:number[]){
   return g;
 }
 
-function tuft(flower:boolean){
+function tuft(flower:boolean,natural:boolean){
   const points:number[]=[],colors:number[]=[];
-  for(let i=0;i<7;i++){
+  for(let i=0;i<(natural?6:7);i++){
     const a=2.4*i,x=Math.cos(a),z=Math.sin(a),s=.16+.045*i;
+    if(natural){
+      const w=.033+.006*(i%4),h=.98-.087*i;
+      const bx=x*s,bz=z*s,reach=s*(1.68+.21*(i%3));
+      const tx=reach*x-z*.18,tz=reach*z+x*.18;
+      const root=[.17,.29,.19],mid=[.64,.85,.51],tip=[1.57,1.44,.95];
+      if(i===0){
+        const mx=bx*.74+tx*.26,mz=bz*.74+tz*.26;
+        const l=[bx-z*w,0,bz+x*w],r=[bx+z*w,0,bz-x*w];
+        const u=[mx-z*w*.7,h*.67,mz+x*w*.7],v=[mx+z*w*.7,h*.67,mz-x*w*.7];
+        points.push(...l,...r,...u,...u,...r,...v,...u,...v,tx,h,tz);
+        colors.push(...root,...root,...mid,...mid,...root,...mid,...mid,...mid,...tip);
+      }else{
+        points.push(bx-z*w,0,bz+x*w,bx+z*w,0,bz-x*w,tx,h,tz);
+        colors.push(...root,...root,...tip);
+      }
+      continue;
+    }
     points.push(x*s-z*.098,0,z*s+x*.098,x*s+z*.098,0,z*s-x*.098,x*s*1.94,.97-.087*i,z*s*1.94);
     colors.push(.23,.36,.33,.31,.44,.32,1.63,1.48,.93);
   }
   if(flower){
     points.push(-.031,0,0,.031,0,0,0,1.26,0,0,0,-.031,0,0,.031,0,1.26,0);
     for(let i=0;i<6;i++)colors.push(.63,.77,.41);
-    for(let i=0;i<6;i++){
+    if(natural){
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4,b=a+Math.PI/4,c=(a+b)*.5;
+        const r=.21+.024*(i%3);
+        if(i%2===0){
+          points.push(0,1.25,0,.089*Math.cos(a),1.26,.089*Math.sin(a),.089*Math.cos(a+Math.PI/2),1.26,.089*Math.sin(a+Math.PI/2));
+          colors.push(4,1.55,.09,4,2,.14,4,2,.14);
+        }
+        points.push(.05*Math.cos(c),1.255,.05*Math.sin(c),r*Math.cos(c-.26),1.29+.03*(i%2),r*Math.sin(c-.26),r*Math.cos(c+.26),1.29,r*Math.sin(c+.26));
+        colors.push(3.3,2.7,2,4,4,6,4,4,6);
+      }
+    }else for(let i=0;i<6;i++){
       const a=i*Math.PI/3,b=a+Math.PI/3;
       points.push(0,1.2,0,.24*Math.cos(a),1.32,.24*Math.sin(a),.24*Math.cos(b),1.32,.24*Math.sin(b));
       colors.push(4,1.5,.09,4,3.8,6,4,3.8,6);
@@ -148,9 +183,9 @@ function tuft(flower:boolean){
   return geometry(points,colors);
 }
 
-export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck){
+export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck,natural=false,coreShadows=false){
   const rand=createWorldRandom(seed).stream('27-verge');
-  const sprays=[spray(false),spray(true)];
+  const sprays=[spray(false),spray(true,natural)];
   const bushes:THREE.InstancedMesh[]=[];
   const leaves=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1,vertexColors:true});
   const restore:(()=>void)[]=[];
@@ -162,6 +197,21 @@ export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck
     const {geometry,material}=o;
     if(allowed&&o.name==='courtyard-hedge'&&o.count)bushes.push(o);
     o.geometry=sprays[!shrub&&geometry.attributes.position.count>60?1:0];
+    if(coreShadows&&o.castShadow){
+      // The core closes the volume. Sub-texel leaf fans remain visible
+      // in colour, but flicker across the shadow grid as the sun moves.
+      const g=o.geometry,{start,count}=g.drawRange;
+      const {onBeforeShadow,onAfterShadow}=o;
+      o.onBeforeShadow=function(...args){
+        onBeforeShadow.apply(this,args);
+        g.setDrawRange(0,g.userData.coreVertices);
+      };
+      o.onAfterShadow=function(...args){
+        g.setDrawRange(start,count);
+        onAfterShadow.apply(this,args);
+      };
+      restore.push(()=>{o.onBeforeShadow=onBeforeShadow;o.onAfterShadow=onAfterShadow;});
+    }
     o.material=leaves;
     o.computeBoundingSphere();
     restore.push(()=>{o.geometry=geometry;o.material=material;o.computeBoundingSphere();});
@@ -170,9 +220,22 @@ export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck
   const detail=bushes.length?nearHedges(root,bushes):null;
   const gust={value:new THREE.Vector3()};
   const stems=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:1,vertexColors:true});
-  stems.customProgramCacheKey=()=>'courtyard-verge';
+  stems.customProgramCacheKey=()=>coreShadows?'courtyard-verge-centroid':'courtyard-verge';
   stems.onBeforeCompile=shader=>{
     shader.uniforms.vergeWind=gust;
+    if(coreShadows){
+      // A blade may cover a single MSAA sample. Interpolating at the pixel
+      // centre outside the triangle extrapolates the bright tip colour.
+      const centroid=(chunk:string)=>chunk.replace('varying vec4 vColor;', 'centroid varying vec4 vColor;');
+      shader.vertexShader=shader.vertexShader.replace('#include <color_pars_vertex>',centroid(THREE.ShaderChunk.color_pars_vertex));
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_pars_fragment>',centroid(THREE.ShaderChunk.color_pars_fragment))
+        .replace('#include <opaque_fragment>',`
+          // Compress bright tips only when individual blades fall below a pixel.
+          float fleck=smoothstep(12.,45.,vViewPosition.z);
+          outgoingLight/=1.+fleck*max(0.,max(outgoingLight.r,outgoingLight.g)-.19)*2.;
+          #include <opaque_fragment>
+        `);
+    }
     shader.vertexShader='uniform vec3 vergeWind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vec3 foot=instanceMatrix[3].xyz;
@@ -197,6 +260,13 @@ export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck
   const islands:number[][]=[];
   if(allowed){
     const sample=createWorldRandom(seed).stream('yard-grass');
+    // Short, irregular groups either side of the garden walk. The same
+    // clearance check covers the tips as well as their fixed wind pivots.
+    const verge=createWorldRandom(seed).stream('garden-walk');
+    if(natural)for(let i=0;i<175;i++){
+      const x=21+verge()*13,z=18+(i%2?1:-1)*(1.36+verge()*.69);
+      if(allowed(x,z,.24))islands.push([x,z,.046+verge()*.082,verge()<.07?1:0,.12]);
+    }
     for(let i=0;i<1580;i++){
       const x=21+sample()*24,z=-14+sample()*40;
       if(!allowed(x,z,.58))continue;
@@ -204,8 +274,8 @@ export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck
       islands.push([x,z,.065+.17*growth,sample()<.1?1:0]);
     }
   }
-  const blades=new THREE.InstancedMesh(tuft(false),stems,clusters*11);
-  const flowers=new THREE.InstancedMesh(tuft(true),stems,clusters*5);
+  const blades=new THREE.InstancedMesh(tuft(false,natural),stems,clusters*11);
+  const flowers=new THREE.InstancedMesh(tuft(true,natural),stems,clusters*5);
   blades.count=flowers.count=0;
   flowers.name='Grove / flowers';
   const scale=new THREE.Vector3(),matrix=new THREE.Matrix4(),color=new THREE.Color();
@@ -235,13 +305,13 @@ export function courtyardGarden(root:THREE.Group,seed:number,allowed?:PlantCheck
     daisies.name='Grove / flowers';
     batches.push(grass,daisies);
     const tones=[0x697f36,0x899939,0x9ca74c,0x567235,0xb6ac52];
-    for(const [cx,cz,height,wild] of islands){
+    for(const [cx,cz,height,wild,radius=.34] of islands){
       const tone=Math.floor(rand()*tones.length);
       for(let i=0;i<11;i++){
-        const a=i*2.4+rand()*.6,r=.34*Math.sqrt(rand());
+        const a=i*2.4+rand()*.6,r=radius*Math.sqrt(rand());
         const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r*.76;
         const bloom=wild&&i<4,mesh=bloom?daisies:grass;
-        const h=height*(1.1-r)*(.6+.54*rand())+(bloom?.07:0),w=.09+.09*rand();
+        const h=height*(1.1-r)*(.6+.54*rand())+(bloom?.07:0),w=radius<.2?.092:.09+.09*rand();
         matrix.makeRotationY(a).scale(scale.set(w,h,w)).setPosition(x,0,z);
         mesh.setMatrixAt(mesh.count,matrix);
         mesh.setColorAt(mesh.count++,color.setHex(bloom?0xa9a67d:tones[i%3?tone:i%tones.length]));

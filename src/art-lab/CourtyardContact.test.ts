@@ -25,3 +25,16 @@ test('only actual car slots and rooted trees contribute contact',()=>{
   }
   bare.dispose();full.dispose();
 });
+
+test('fine shadows retain a soft contact and directional footprint along the fence',()=>{
+  const map=courtyardContact({cars:[],planting:[]},true,undefined,true);
+  const {x,z,depth}=SUNNY_QUARTER.playgrounds[0];
+  const sample=(pz:number,c:number)=>map.image.data![4*(Math.floor((pz+48)*4)*map.image.width+Math.floor((x+96)*4))+c];
+  for(const s of [-1,1]){
+    const edge=z+s*depth/2;
+    expect(sample(edge,0)).toBeGreaterThan(0);
+    expect(sample(edge,1)).toBeGreaterThan(0);
+    expect(sample(edge-s,1)).toBe(0);
+  }
+  map.dispose();
+});

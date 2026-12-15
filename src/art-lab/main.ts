@@ -1,3 +1,6 @@
+import {recessServiceWindows} from './ServiceRecesses';
+import {recessShopWindows} from './ShopRecesses';
+import {bindFacadeSky} from './FacadeSky';
 import {createGardenWalk,walks} from './GardenWalk';
 import {createYardLife} from './SunnyYardLife';
 import {createUmbrellas} from './SunnyUmbrellas';
@@ -41,6 +44,7 @@ import {canPlantSunnyComplete} from './SunnyCompletion';
 import {liftQuarterOrbit,quarterNearPlane} from './QuarterCamera';
 import {createActorsStudy} from './ActorsStudy';
 import type {PersonRole} from './MiniaturePeople';
+import {createGroundBounce} from './GroundBounce';
 import {createSunnyEnvironment,type SunnyMoment} from './SunnyEnvironment';
 import type {WeatherSetting} from '../environment/Weather';
 
@@ -415,7 +419,20 @@ pavilion=isPavilion?createPavilionStudy():null;
 meadow=isMeadow?createMeadowStudy():null;
 ribbon=isRibbon?createRibbonStudy(isBlock21):null;
 const stage=params.get('pilot');
-const lush=isSunnyQuarter&&stage==='6.8';
+const canopyBounce=isSunnyQuarter&&stage==='8.3';
+const windowStudy=stage==='8.2w'||canopyBounce;
+const fineShadows=stage==='8.2e'||windowStudy;
+const treeStudy=stage==='8.2d'||fineShadows;
+const stableSun=isSunnyQuarter&&((stage==='8.2c'||treeStudy)?'district':stage==='8.2b');
+const bounceStudy=!!stableSun||isSunnyQuarter&&stage==='8.2';
+const skyStudy=bounceStudy||isSunnyQuarter&&stage==='8.1';
+const gallery=skyStudy||isSunnyQuarter&&stage==='6.11a';
+const estatePeople=gallery||isSunnyQuarter&&stage==='6.10d';
+const painted=estatePeople||isSunnyQuarter&&stage==='6.10c';
+const schoolDay=painted||isSunnyQuarter&&stage==='6.10b';
+const portraits=estatePeople?'estate':schoolDay||isSunnyQuarter&&stage==='6.10';
+const natural=!!portraits||isSunnyQuarter&&stage==='6.9';
+const lush=natural||isSunnyQuarter&&stage==='6.8';
 const daily=lush||isSunnyQuarter&&stage==='6.7';
 const yardLife=daily||isSunnyQuarter&&stage==='6.6';
 const queue=isSunnyQuarter&&(yardLife||stage==='6.5')&&!(isSunnyReview&&params.get('fastClock')==='1');
@@ -435,10 +452,15 @@ const neighbourhood=housing||(phenomena&&params.get('challenge')==='7');
 const streets=neighbourhood||(phenomena&&params.get('challenge')==='6');
 const apartments=streets||(phenomena&&params.get('challenge')==='5');
 const pilot=isSunnyQuarter&&(stage==='1'||stage==='2'||planted)
-  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'||phenomena,apartments,streets,neighbourhood,housing,estate):undefined;
+  ?createFilmPilot(stage!=='1',planted,planted&&params.get('basement')!=='0',stage==='4'||phenomena,apartments,streets,neighbourhood,housing,estate,fineShadows,windowStudy):undefined;
+if(natural)pilot?.grove?.grass.paint(SUNNY_QUARTER.paths);
 quarter=isSunnyQuarter?createSunnyQuarterStudy(true,pilot,industry,district,publicSpace):isQuarter?createQuarterStudy():null;
-if(civic&&pilot&&quarter)detailServices(quarter.group,pilot,true,renewal);
+if(civic&&pilot&&quarter)detailServices(quarter.group,pilot,true,renewal,gallery);
 if(industry&&pilot&&quarter)detailInfrastructure(quarter.group,pilot,true,district);
+if(windowStudy&&isSunnyQuarter&&quarter){
+  recessServiceWindows(quarter.group);
+  recessShopWindows(quarter.group);
+}
 if(district&&quarter)upgradeTrain(quarter.group.getObjectByName('Sunny / municipal rail station')!,true,residents);
 actors=isActors?createActorsStudy():null;
 if(actors)fitQuarterShadow(sun,new THREE.Box3(new THREE.Vector3(-12,-.2,-5),new THREE.Vector3(13,4,7)));
@@ -475,12 +497,17 @@ function constrainOrbit(){
 }
 if(publicSpace&&sunnyQuarter)sunnyQuarter.group.userData.serviceGround=finishServiceGround(sunnyQuarter.group);
 const rainGear=yardLife&&sunnyQuarter?createUmbrellas(sunnyQuarter.group,sunnyQuarter.getWorldContract(),daily):undefined;
-const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot,phenomena,livingStop,queue,rainGear,lush?canPlantSunnyComplete:undefined):null;
+const groundBounce=bounceStudy&&sunnyQuarter?createGroundBounce(sunnyQuarter.group,canopyBounce?pilot?.grove?.canopy.crownShade:undefined):undefined;
+const sunnyEnvironment=isSunnyQuarter&&quarter?createSunnyEnvironment(scene,renderer,camera,quarter.group,quarter.getBounds(),pilot,phenomena,livingStop,queue,rainGear,lush?canPlantSunnyComplete:undefined,portraits,schoolDay,groundBounce,stableSun):null;
+const facadeSky=skyStudy&&sunnyQuarter?bindFacadeSky(
+  sunnyQuarter.group.getObjectByName('27') as THREE.Group,
+  renderer.getContext().getParameter(WebGL2RenderingContext.MAX_3D_TEXTURE_SIZE),groundBounce,stableSun
+):null;
 const journey=sunnyQuarter&&!(isSunnyReview&&params.get('fastClock')==='1')
-  ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract(),industry,morningRide,livingStop,queue,rainGear):null;
-const neighbours=yardLife&&sunnyQuarter?createYardLife(sunnyQuarter.group,sunnyQuarter.getWorldContract(),daily):null;
+  ?createSunnyJourney(sunnyQuarter.group,sunnyQuarter.getWorldContract(),industry,morningRide,livingStop,queue,rainGear,portraits):null;
+const neighbours=yardLife&&sunnyQuarter?createYardLife(sunnyQuarter.group,sunnyQuarter.getWorldContract(),daily,portraits,schoolDay,painted):null;
 neighbours?.actors.forEach((actor,i)=>rainGear?.moving(actor,i?2:1));
-const gardenWalk=daily&&sunnyQuarter?createGardenWalk(sunnyQuarter.group,sunnyQuarter.getWorldContract()):null;
+const gardenWalk=daily&&sunnyQuarter?createGardenWalk(sunnyQuarter.group,sunnyQuarter.getWorldContract(),portraits):null;
 const readers=daily?sunnyQuarter?.group.getObjectByName('Garden / reading hours'):null;
 if(gardenWalk)rainGear?.moving(gardenWalk.actor,4);
 const umbrellas=rainGear?.finish();
@@ -522,6 +549,7 @@ function frameRide(clock:number,position:THREE.Vector3){
 }
 const lastRider=new THREE.Vector3(),rideDelta=new THREE.Vector3();
 let seekRide:((seconds:number)=>void)|undefined;
+let toggleSky:((compareCanopy:boolean)=>void)|undefined;
 if(sunnyEnvironment){
   Object.assign(debug,{environment:sunnyEnvironment,...(morningRide?{journey}:{}),...(umbrellas?{umbrellas,neighbours,gardenWalk,readers}:{})});
   const tools=document.createElement('section');tools.id='environment-tools';tools.setAttribute('aria-label','Pora dnia i pogoda');
@@ -543,6 +571,25 @@ if(sunnyEnvironment){
       }
     });
   addSelect('Pogoda',[['auto','Automatyczna'],['clear','Pogodnie'],['cloudy','Pochmurno'],['rain','Deszcz'],['snow','Śnieg'],['fog','Mgła']],initialEnvironment.weatherSetting,v=>sunnyEnvironment.setWeather(v as WeatherSetting));
+  if(facadeSky){
+    const modes:[string,string][]=[['0','A · bazowe'],['1','B · wnęki']];
+    if(bounceStudy)modes.push(['2','C · odbicie']);
+    if(canopyBounce)modes.push(['3','D · cień koron']);
+    const select=addSelect('Światło · 27',modes,canopyBounce?'3':bounceStudy?'2':'1',value=>{
+      if(canopyBounce)groundBounce?.setCanopyEnabled(value==='3');
+      facadeSky.setEnabled(value!=='0',value==='2'||value==='3');
+      samples.reset();
+      select.blur();
+    });
+    tools.style.flexWrap='wrap';
+    select.title=(bounceStudy?'Shift+M parter. ':'')+'Przełącz światło klawiszem \\. Shift+V loggie, Shift+N wejście, 0 okna.';
+    if(canopyBounce)select.title+=' Shift+5 wejście 27E, Shift+6 od podwórka. Shift+\\ porównuje C i D.';
+    toggleSky=compareCanopy=>{
+      if(canopyBounce&&compareCanopy)select.value=select.value==='3'?'2':'3';
+      else select.selectedIndex=(select.selectedIndex+1)%modes.length;
+      select.dispatchEvent(new Event('change'));
+    };
+  }
   if(phenomena&&!isSunnyReview){
     const button=document.createElement('button');
     button.id='solar-event';button.textContent='Zaćmienie';
@@ -823,6 +870,20 @@ if(isSunnyQuarter&&(phenomena||params.has('streetview')||params.has('facade')||p
   );
   if(yardLife&&housingTour)views.push([[33.4,2.45,4.1],[35.2,1.12,-2]],[[32.7,2.32,-6.8],[29.05,1.2,-11.65]],[[28.2,1.74,15.2],[31,.95,19]]);
   if(daily&&housingTour)views.push([[28.6,1.44,12.95],[29.8,.99,17.85]]);
+  if(natural&&housingTour)views.push([[30.14,1.16,17.05],[31,1.15,18.86]],[[35.3,1.64,.52],[35.2,1.25,-2]]);
+  if(portraits&&housingTour)views.push([[-16,9,231],[-16,1.3,198]],[[-13,2.1,206.7],[-16,1.15,201.5]]);
+  if(portraits&&housingTour)views.push([[36.38,1.58,-.59],[34.39,1.4,-2]],[[34.06,1.69,-.61],[36.01,1.47,-2]]);
+  if(facadeSky&&housingTour)views.push([[77,13.7,14.6],[71.65,11.85,22.1]],[[74.6,2.1,14.4],[70,2.2,22.1]]);
+  if(bounceStudy&&housingTour)views.push([[78,4.7,10.4],[70.7,3.8,22.2]]);
+  if(treeStudy&&housingTour)views.push([[53,10,85],[61,1,71]]);
+  if(windowStudy&&housingTour)views.push(
+    [[204,16,56],[222,18,24]],[[213,14,34],[222.45,14.9,27]],
+    [[232,12,48],[226,13,22]],[[310,20,131],[300,18,158]],
+  );
+  if(canopyBounce&&housingTour)views.push(
+    [[61,2.1,10],[52.3,2.55,22.5]],[[60,3,44],[53,3.8,31.5]],
+    [[278,96,173],[103,22,159]], // 66: distant school through rain above blocks 5 and 7
+  );
   const orbitLimit=controls.maxPolarAngle;
   const inspect=(index:number)=>{
     // Compare C4 and C5 up close and retain all nine existing weather and travel shortcuts.
@@ -858,11 +919,30 @@ if(isSunnyQuarter&&(phenomena||params.has('streetview')||params.has('facade')||p
   window.addEventListener('keydown',event=>{
     if(event.key==='Escape')following=false;
     if(event.target!==document.body||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(facadeSky&&weatherTour&&housingTour){
+      if(event.code==='Backslash'&&!event.repeat)return toggleSky?.(event.shiftKey);
+      if(event.shiftKey&&event.code==='KeyV')return inspect(56);
+      if(event.shiftKey&&event.code==='KeyN')return inspect(57);
+      if(bounceStudy&&event.shiftKey&&event.code==='KeyM')return inspect(58);
+      if(canopyBounce&&event.shiftKey&&/^Digit[56]$/.test(event.code))return inspect(59+Number(event.code.slice(-1)));
+      if(windowStudy&&event.shiftKey&&/^Digit[1-4]$/.test(event.code))return inspect(59+Number(event.code.slice(-1)));
+      if(treeStudy&&event.shiftKey&&event.code==='Digit9')return inspect(59);
+    }
     if(/^[0-9]$/.test(event.key))inspect(Number(event.key));
     if(streets&&weatherTour){
       if(event.key.toLowerCase()==='b'&&!(yardLife&&event.shiftKey))inspect(10);
       if(event.key.toLowerCase()==='p'&&!(daily&&event.shiftKey))inspect(11);
       if(housingTour){
+        if(portraits&&event.shiftKey&&(event.code==='KeyA'||event.code==='KeyS')){
+          seekRide?.(28800);return inspect(event.code==='KeyA'?54:55);
+        }
+        if(portraits&&event.shiftKey&&event.code==='KeyW'){
+          seekRide?.(9*3600+15*60);return inspect(52);
+        }
+        if(portraits&&event.shiftKey&&event.code==='KeyG')return inspect(53);
+        if(natural&&event.shiftKey&&(event.code==='KeyD'||event.code==='KeyF')){
+          seekRide?.(28800);return inspect(event.code==='KeyD'?50:51);
+        }
         if(daily&&event.shiftKey&&event.code==='KeyP'){
           seekRide?.(walks[0]-7);return inspect(49);
         }
@@ -961,5 +1041,5 @@ if(import.meta.hot)import.meta.hot.dispose(()=>{
   const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
   scene.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const v of Object.values(m))if(v instanceof THREE.Texture)textures.add(v);}}});
   for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
-  sunnyEnvironment?.dispose();composer?.dispose();ao?.dispose();renderer.dispose();renderer.domElement.remove();document.getElementById('environment-tools')?.remove();
+  facadeSky?.dispose();groundBounce?.dispose();sunnyEnvironment?.dispose();composer?.dispose();ao?.dispose();renderer.dispose();renderer.domElement.remove();document.getElementById('environment-tools')?.remove();
 });

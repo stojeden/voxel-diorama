@@ -4,7 +4,7 @@ import {sunnyJourneyPath} from './SunnyJourneyTimeline';
 import type {SunnyAnchor,SunnyWorldContract} from './SunnyWorldContract';
 
 // Neighbours from 21/G and 21/H meet just east of the hero's route from 21/F.
-export function createYardLife(root:THREE.Group,contract:SunnyWorldContract,daily=false){
+export function createYardLife(root:THREE.Group,contract:SunnyWorldContract,daily=false,portraits:import('./Residents').PortraitMode=false,expressive=false,painted=false){
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92});
   const neighbours=[6,7].map((entry,i)=>{
     const door=contract.entrances.find(e=>e.id==='21/entry-'+entry);
@@ -24,7 +24,7 @@ export function createYardLife(root:THREE.Group,contract:SunnyWorldContract,dail
       for(let j=1;j<=n;j++)append(start.x+dx*j/n,start.z+dz*j/n);
     }
     const route=sunnyJourneyPath(points,speed,true);
-    const figure=createQueueFigure(i?4:0,material,true);
+    const figure=createQueueFigure(i?4:0,material,true,false,portraits,painted?'painted':expressive?'conversation':'usual');
     figure.mesh.name='21 / neighbour '+(i?'H':'G');
     root.add(figure.mesh);
     return {route,figure,side,speed,arrival:i?-4:-5.5,departure:i?5:4};
@@ -53,6 +53,18 @@ export function createYardLife(root:THREE.Group,contract:SunnyWorldContract,dail
       figure.mesh.position.set(p.x,p.y,p.z);
       figure.mesh.rotation.y=p.yaw+side*(Math.PI*(turn-reset)+talking*(.09*Math.sin(t*1.6+side)-.12));
       const motion=clamp(Math.min(away,length-away)*2,0,1);
+      if(expressive){
+        // Alternate short phrases and listening gestures. The shopper keeps
+        // his bag and the umbrella always retains the other hand.
+        const weights=figure.mesh.morphTargetInfluences!,ids=figure.mesh.morphTargetDictionary!;
+        const beat=THREE.MathUtils.euclideanModulo(t+(side>0?0:2.1),4.2);
+        const phrase=talking*smoothstep(beat,0,.24)*(1-smoothstep(beat,1.55,1.98));
+        const blink=THREE.MathUtils.euclideanModulo(t+side*.71,side>0?3.12:4.03);
+        weights[ids.blink]=1-smoothstep(Math.abs(blink-.09),.014,.09);
+        weights[ids.speak]=phrase*(.52+.48*Math.sin(beat*17));
+        weights[ids.nod]=talking*smoothstep(beat,2.4,2.7)*(1-smoothstep(beat,2.7,3.04));
+        weights[ids.gesture]=side>0?phrase*(.72+.21*Math.sin(beat*4)):0;
+      }
       figure.pose((t<arrival?progress:2*route.duration-progress)*speed,motion,0,true);
     }
   }

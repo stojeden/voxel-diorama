@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {cellarFace,recessedShell,type Opening} from './WindowRecess';
 import type {FamilyPlan,FamilyPart} from './BuildingFamily';
 import type {RibbonPlan,RibbonPart} from './RibbonBuilding';
 
@@ -42,6 +43,8 @@ export function finishGroundFloor(group:THREE.Group,plan:Plan,lift:number){
       child.material=concrete;
     }else child.position.y+=lift;
   }
+  const cuts:Opening[]=[];
+  const plinth=group.getObjectByName('continuous-plinth') as THREE.Mesh;
   const boxes:{matrix:THREE.Matrix4;color:number}[]=[];
   for(const [i,{edge,along}] of cellarBays(plan).entries()){
     const tx=(edge.to[0]-edge.from[0])/edge.length,tz=(edge.to[1]-edge.from[1])/edge.length;
@@ -52,6 +55,16 @@ export function finishGroundFloor(group:THREE.Group,plan:Plan,lift:number){
       boxes.push({matrix,color});
     };
     const w=i%5===3?.79:.98,y=.78;
+    if(group.userData.recessed){
+      cuts.push({edge,x:along,y:y/plinth.scale.y,w:w+.085,h:.53/plinth.scale.y});
+      box(0,y,cellarFace-.009,w,.43,.018,[0x19252a,0x38454a,0x273337,0x202524][i%4]);
+      for(const side of [-1,1])box(side*(w+.025)/2,y,-.007,.068,.54,.085,0xaaa18d);
+      box(0,y+.24,-.007,w+.066,.067,.088,0x9b927f);
+      box(0,y-.25,.07,w+.18,.08,.24,0xc0b29b);
+      box(0,y,-.015,.039,.44,.043,0x948e7e);
+      if(i%3===0)for(const side of [-1,1])box(side*w*.25,y,.022,.025,.46,.028,0x403e36);
+      continue;
+    }
     box(0,y,.09,w+.12,.54,.055,0x423e37);
     box(0,y,.122,w,.43,.018,[0x19252a,0x38454a,0x273337,0x202524][i%4]);
     for(const side of [-1,1])box(side*(w+.05)/2,y,.145,.05,.48,.095,0xaaa18d);
@@ -61,6 +74,7 @@ export function finishGroundFloor(group:THREE.Group,plan:Plan,lift:number){
     if(i%3===0)for(const side of [-1,1])box(side*w*.25,y,.174,.025,.46,.028,0x403e36);
   }
   if(!boxes.length)return group;
+  if(cuts.length)recessedShell(plinth,plan,cuts,true);
   const mesh=new THREE.InstancedMesh(unit,paint,boxes.length);
   mesh.name='Estate / cellar windows';
   boxes.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new THREE.Color(color));});

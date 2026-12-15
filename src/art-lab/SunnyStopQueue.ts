@@ -39,10 +39,10 @@ function furnish(bus:THREE.Group){
 // Stop-relative poses are expressed in the bus frame at the dock. Once aboard,
 // passengers use the moving frame. The outgoing pedestrian follows the surveyed
 // approach in reverse, all the way to the entrance instead of vanishing at the ramp.
-export function createStopQueue(root:THREE.Group,bus:THREE.Group,walk:readonly SunnyAnchor[],rain?:ReturnType<typeof createUmbrellas>){
+export function createStopQueue(root:THREE.Group,bus:THREE.Group,walk:readonly SunnyAnchor[],rain?:ReturnType<typeof createUmbrellas>,portraits:import('./Residents').PortraitMode=false){
   furnish(bus);
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92});
-  const actors=[2,3,5].map(style=>createQueueFigure(style,material,!!rain));
+  const actors=[2,3,5].map(style=>createQueueFigure(style,material,!!rain,false,portraits));
   actors.forEach(({mesh},i)=>{mesh.name='P0 / passenger '+i;root.add(mesh);});
   // The door threshold is covered by the vehicle, even after it starts moving.
   const outside=[true,true,false];

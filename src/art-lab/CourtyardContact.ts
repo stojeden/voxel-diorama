@@ -11,7 +11,7 @@ export function contactBounds(estate:boolean,services=false){
   return estate?new THREE.Vector4(-96,-48,services?704:512,320):new THREE.Vector4(0,0,128,128);
 }
 interface Yard {cars:readonly QuarterPose[];planting:readonly {x:number;z:number;kind:string}[]}
-export function courtyardContact({cars,planting}:Yard,estate=false,services?:ReturnType<typeof finishServiceGround>){
+export function courtyardContact({cars,planting}:Yard,estate=false,services?:ReturnType<typeof finishServiceGround>,fine=false){
   const bounds=contactBounds(estate,!!services),step=estate?.25:.125;
   const width=bounds.z/step,height=bounds.w/step;
   const pixels=new Uint8Array(width*height*4);
@@ -52,6 +52,16 @@ export function courtyardContact({cars,planting}:Yard,estate=false,services?:Ret
     stamp(p,0,0,.26,.26,.55,.88);
     stamp(p,0,0,.22,.22,.18,1,1);
   }
+  // The pickets are 3.5 cm wide. Integrate their coverage into the
+  // existing low-occluder field, sampled along the moving sun ray.
+  if(fine)for(const p of SUNNY_QUARTER.playgrounds){
+    for(const s of [-1,1]){
+      stamp(p,0,s*p.depth/2,p.width,.1,.36,.41,1);
+      stamp(p,s*p.width/2,0,.1,p.depth,.36,.41,1);
+      stamp(p,0,s*p.depth/2,p.width,.1,.27,.25);
+      stamp(p,s*p.width/2,0,.1,p.depth,.27,.25);
+    }
+  }
   const outlines=getSunnyQuarterFootprints().map(f=>f.points);
   if(services)outlines.push(...services.walls);
   for(const points of outlines){
@@ -91,6 +101,9 @@ export const groundContact=`
 export const slabBounce=`
   float cBaseHeight=max(0.,cPoint.y-1.35);
   float cGrassLight=exp(-cBaseHeight*.125)*cWall;
+  #ifdef GROUND_BOUNCE_27
+    cGrassLight*=1.-transfer27;
+  #endif
   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.29,.215,.085)*
     cGrassLight*cSun.w*(.26+.74*cGap);
   reflectedLight.indirectDiffuse*=1.-.37*exp(-cBaseHeight*3.);
@@ -107,6 +120,11 @@ export const paneContact=`
   float skyAccess=mix(.83,.36+.64*inner,detail);
   reflectedLight.indirectDiffuse*=skyAccess;
   reflectedLight.indirectSpecular*=skyAccess;
+  #ifdef ESTATE_ROOM
+    vec2 across=vec2(dot(cSun.xyz,roomAxis),cSun.y);
+    vec2 jambClearance=.5-sign(across)*cPane;
+    vec2 depth=abs(across)*.27/vCell27.zw/max(.04,dot(cSun.xyz,cNormal));
+  #else
   vec2 jambClearance=.5-sign(cSun.xy)*vec2(-cPane.x,cPane.y);
   #ifdef APARTMENT_REVEAL
     vec2 inset27=(vCell27.z>.9?vec2(.2825):vec2(.02))/vCell27.zw;
@@ -114,6 +132,7 @@ export const paneContact=`
     vec2 inset27=vec2(.10,.13);
   #endif
   vec2 depth=abs(cSun.xy)*inset27/max(.04,cSun.z);
+  #endif
   vec2 beam=smoothstep(depth-widthPx,depth+widthPx,jambClearance);
   reflectedLight.directDiffuse*=mix(1.,beam.x*beam.y,cSun.w*detail);
   float sill=exp(-max(0.,cPane.y+.5)*11.);

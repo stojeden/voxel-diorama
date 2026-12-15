@@ -1,3 +1,4 @@
+import {lawnDetail,paintLawn} from './LawnDetail';
 import {districtGreenery,type PlantCheck} from './DistrictGreenery';
 import * as THREE from 'three';
 import type {WindVector} from '../environment/wind';
@@ -75,12 +76,21 @@ export function createEstateGrass(){
     };
   }
   let soil:THREE.DataTexture|undefined;
+  let ink:THREE.DataTexture|undefined;
+  function paint(paths:Parameters<typeof lawnDetail>[0]){
+    ink?.dispose();
+    ink=lawnDetail(paths);
+  }
   function lawn(material:THREE.MeshStandardMaterial){
     const original=material.onBeforeCompile;
-    material.customProgramCacheKey=()=>soil?'district-ground':'grove-ground';
+    material.customProgramCacheKey=()=>ink?'garden-ground':soil?'district-ground':'grove-ground';
     material.onBeforeCompile=(shader,renderer)=>{
       original.call(material,shader,renderer);
       shader.uniforms.turf=turf;
+      if(ink){
+        shader.uniforms.lawnInk={value:ink};
+        shader.fragmentShader='uniform sampler2D lawnInk;\n'+shader.fragmentShader;
+      }
       if(soil){
         shader.uniforms.soil={value:soil};
         shader.fragmentShader='uniform sampler2D soil;\n'+shader.fragmentShader;
@@ -90,7 +100,7 @@ export function createEstateGrass(){
         float turfPatch=texture2D(turf,lawn*.00032).r;
         vec3 summer=mix(vec3(.64,.83,.94),vec3(1.43,1.21,.86),smoothstep(.2,.8,.68*turfPatch+.32*mid));
         diffuseColor.rgb*=mix(summer,vec3(1.),max(near27,meadow))*(1.-.78*undergrowth);
-      `:carpet(false))+'\n#include <color_fragment>');
+      `+(ink?paintLawn:''):carpet(false))+'\n#include <color_fragment>');
     };
   }
 
@@ -171,5 +181,5 @@ export function createEstateGrass(){
     drops.emissive.setRGB(.21,.32,.38).multiplyScalar(dewLight);
     for(const {mesh,bounds,dew} of patches)mesh.visible=(!dew||dewLight>.005)&&bounds.distanceToPoint(camera)<(dew?22:76);
   }
-  return {turf,mount,lawn,shadeBlades,update,dispose:()=>{turf.value.dispose();soil?.dispose();}};
+  return {turf,mount,lawn,paint,get painted(){return !!ink;},shadeBlades,update,dispose:()=>{turf.value.dispose();soil?.dispose();ink?.dispose();}};
 }

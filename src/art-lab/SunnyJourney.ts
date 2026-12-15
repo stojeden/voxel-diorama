@@ -15,15 +15,15 @@ const turn=(a:number,b:number,t:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a
 /** Ease braking/acceleration without slowing the entire run or bending its path. */
 const easeIn=(u:number)=>u<.15?u*u/(.3*.925):(u-.075)/.925;
 
-export function createSunnyJourney(root:THREE.Group,contract:SunnyWorldContract,longBus=false,smoothTurns=false,livingStop=false,queue=false,rain?:ReturnType<typeof createUmbrellas>){
+export function createSunnyJourney(root:THREE.Group,contract:SunnyWorldContract,longBus=false,smoothTurns=false,livingStop=false,queue=false,rain?:ReturnType<typeof createUmbrellas>,portraits:import('./Residents').PortraitMode=false){
   const points=createSunnyJourneyWalk(contract),walk=sunnyJourneyPath(points,1.05,smoothTurns);
   const bus=createSunnyCityboundBus(longBus),rider=createMiniaturePerson('hero',livingStop);
-  const contact=livingStop?morningPassenger(rider):null;
+  const contact=livingStop?morningPassenger(rider,portraits):null;
   const door=transitBusDoors()[0],boarding=SUNNY_JOURNEY_BUS_BOARDING,seat=SUNNY_JOURNEY_BUS_SEAT;
   bus.update(1,0);
   const curb=bus.group.worldToLocal(new THREE.Vector3().copy(points[points.length-1]));
   const board=sunnyJourneyPath([curb,door,...boarding],.76,smoothTurns);
-  const crowd=queue?createStopQueue(root,bus.group,points,rain):null;
+  const crowd=queue?createStopQueue(root,bus.group,points,rain,portraits):null;
   const hold=crowd?Math.max(0,queueReady-(.85+board.duration+.65)):0;
   const timeline=sunnyJourneyTimeline(walk.duration,board.duration,SUNNY_CITYBOUND_APPROACH_LENGTH/8,(SUNNY_CITYBOUND_DEPARTURE_LENGTH+(longBus?busExtension:0))/8,hold);
   const busStart=8*3600-timeline.approach;

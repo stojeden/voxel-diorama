@@ -1,3 +1,4 @@
+import {schoolGallery,schoolTrim} from './SchoolGallery';
 import * as THREE from 'three';
 import {joinSchoolRoof,schoolCeramics,schoolClock,lessons} from './SchoolRenewal';
 import {schoolDetail,schoolMosaic} from './SchoolDetail';
@@ -135,7 +136,7 @@ function courtPaint(mat:THREE.MeshStandardMaterial){
   };
 }
 
-export function detailServices(root:THREE.Group,pilot:FilmPilot,withSigns=true,renewal=false){
+export function detailServices(root:THREE.Group,pilot:FilmPilot,withSigns=true,renewal=false,gallery=false){
   const grain=pilot.grove!.grass.turf.value;
   const unit=new THREE.BoxGeometry(),paint=new THREE.MeshStandardMaterial({roughness:.83});
   const materials=new Map<THREE.MeshStandardMaterial,THREE.MeshStandardMaterial>();
@@ -152,8 +153,9 @@ export function detailServices(root:THREE.Group,pilot:FilmPilot,withSigns=true,r
     });
     if(renewal&&build===schoolDetail){
       joinSchoolRoof(site);
-      addDetail(site,'Services / '+name,box=>{schoolDetail(box,true);schoolCeramics(box);},unit,paint);
+      addDetail(site,'Services / '+name,box=>{schoolDetail(box,true,gallery);schoolCeramics(box);if(gallery)schoolTrim(box);},unit,paint);
       site.add(schoolClock());
+      if(gallery)site.add(schoolGallery());
     }else addDetail(site,'Services / '+name,build,unit,paint);
     if(build===schoolDetail&&withSigns)site.add(schoolMosaic());
   }

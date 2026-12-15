@@ -7,7 +7,7 @@ import type {SunnyAnchor,SunnyWorldContract} from './SunnyWorldContract';
 export const walks=[7*3600+50*60,12*3600+30*60,18*3600+20*60];
 const {smoothstep,clamp}=THREE.MathUtils;
 
-export function createGardenWalk(root:THREE.Group,world:SunnyWorldContract){
+export function createGardenWalk(root:THREE.Group,world:SunnyWorldContract,portraits:import('./Residents').PortraitMode=false){
   const anchors:SunnyAnchor[]=[];
   function append(x:number,z:number){
     const floor=world.navigation.surfaceAt(x,z);
@@ -24,7 +24,7 @@ export function createGardenWalk(root:THREE.Group,world:SunnyWorldContract){
     if(i<=4)stop+=len;
   }
   const path=sunnyJourneyPath(anchors,1,true);
-  const walker=createQueueFigure(2,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92}),true,true);
+  const walker=createQueueFigure(2,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92}),true,true,portraits);
   const {dog,animate}=gardenDog(),hand=new THREE.Vector3();
   const actor=walker.mesh;
   const glance=actor.morphTargetDictionary!.glance;
@@ -63,7 +63,7 @@ export function createGardenWalk(root:THREE.Group,world:SunnyWorldContract){
     const shake=wet*smoothstep(t,-1.7,-1.25)*(1-smoothstep(t,-.6,-.15))*Math.sin(24*t);
     const sniff=pause*(1-wet)*(evening?.5-.45*Math.cos(2*t):.9+.09*Math.sin(t*5));
     const weights=actor.morphTargetInfluences!;
-    hand.set(-.222,.814*.93-.028*(weights[0]+weights[1]),.099+.13*(weights[1]-weights[0]));
+    hand.set(-.222*(portraits?.94:1),.814*.93-.028*(weights[0]+weights[1]),.099+.13*(weights[1]-weights[0]));
     actor.updateMatrix();dog.updateMatrix();
     hand.applyMatrix4(actor.matrix).sub(dog.position).applyQuaternion(inverse.copy(dog.quaternion).invert());
     animate(t,noon?path.duration-d:d,motion,sniff,shake,hand);

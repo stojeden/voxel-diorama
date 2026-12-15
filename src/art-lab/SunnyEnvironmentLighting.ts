@@ -3,6 +3,8 @@ import type {DayNightHooks} from '../environment/DayNightCycle';
 import {WINDOW_COHORT_COUNT,type ScheduledWindowMaterial} from '../environment/CityRhythm';
 import {SUNNY_QUARTER} from './SunnyQuarterLayout';
 import {canPlantSunnyComplete,SUNNY_CITYBOUND_STOP} from './SunnyCompletion';
+import {facadeFields,litRoomVertex,litRoom} from './ApartmentFacade';
+import {insetPane} from './WindowRecess';
 import {familyParts,getFamilyPlan} from './BuildingFamily';
 import {ribbonParts,getRibbonPlan} from './RibbonBuilding';
 import {TRANSIT} from './TransitStudy';
@@ -140,14 +142,26 @@ export function createSunnyEnvironmentLighting(root:THREE.Group,cinematic=false,
       const along=((p.x-edge.from[0])*(edge.to[0]-edge.from[0])+(p.z-edge.from[1])*(edge.to[1]-edge.from[1]))/edge.length;
       if(building.kind==='family'&&plan.openings.some(o=>o.kind==='stair'&&o.edgeId===p.edgeId&&Math.abs(o.y-p.y)<.05&&Math.abs(o.along-along)<.05))continue;
       const cohort=(Number(building.id)*17+home*7)%WINDOW_COHORT_COUNT;
-      const lift=p.d/2+.004;
-      windowMatrices[cohort].push(buildingMatrix.clone().multiply(matrix(p.x+edge.normal[0]*lift,p.y,p.z+edge.normal[1]*lift,p.w,p.h,1,Math.atan2(edge.normal[0],edge.normal[1]))));
+      // Appended bays already store the final position. Original parts
+      // retain their source index so household clocks never change.
+      const pane=model?.userData.recessed&&index<originalCount&&
+        !(building.id==='27'&&p.edgeId==='rear-0')?insetPane(p,edge):p;
+      const lift=pane.d/2+.004;
+      windowMatrices[cohort].push(buildingMatrix.clone().multiply(matrix(pane.x+edge.normal[0]*lift,pane.y,pane.z+edge.normal[1]*lift,p.w,p.h,1,Math.atan2(edge.normal[0],edge.normal[1]))));
     }
   }
+  const furnished=cinematic&&root.getObjectByName('27')?.userData.recessed;
   for(let cohort=0;cohort<WINDOW_COHORT_COUNT;cohort++){
     const litColor=new THREE.Color([0xf0c78e,0xeacb9c,0xf2d8a7,0xd8d3ae,0xe9ba7d][cohort]),darkColor=new THREE.Color(0x527a7d);
     const material=own(new THREE.MeshStandardMaterial({color:darkColor,emissive:litColor,emissiveIntensity:0,roughness:.55,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
     if(cinematic){material.transparent=true;material.depthWrite=false;}
+    if(furnished){
+      material.customProgramCacheKey=()=>'lit-apartment';
+      material.onBeforeCompile=shader=>{
+        shader.vertexShader=facadeFields+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+litRoomVertex);
+        shader.fragmentShader=facadeFields+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+litRoom);
+      };
+    }
     const mesh=instances(`Sunny / residential window cohort ${cohort}`,plane,material,windowMatrices[cohort]);mesh.visible=false;windowMeshes.push(mesh);
     windowGlowMaterials.push({material,cohort,litColor,darkColor,activity:0});
   }

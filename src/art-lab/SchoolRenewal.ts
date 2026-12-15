@@ -107,7 +107,8 @@ export const lessons=`
   float variant=schoolPane.z;
   float aa=max(.012,fwidth(pane.x));
   float drape=(1.-smoothstep(.09,.09+aa,pane.x)) + smoothstep(.83+.08*variant,.83+.08*variant+aa,pane.x);
-  float folds=.74+.25*cos(85.*pane.x);
+  // Fade the pleats as the screen footprint approaches half a period.
+  float folds=.74+.25*cos(85.*pane.x)*(1.-smoothstep(.017,.037,aa));
   float blind=smoothstep(.82-.29*variant,.82-.29*variant+aa,pane.y)*step(.57,variant);
   float board=(1.-smoothstep(.26,.26+aa,abs(back.x-.49)))*(1.-smoothstep(.19,.19+aa,abs(back.y-.51)));
   float lamp=(1.-smoothstep(.017,.017+aa,abs(back.y-.81)))*(1.-smoothstep(.27,.27+aa,abs(back.x-.52)));

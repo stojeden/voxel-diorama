@@ -27,7 +27,7 @@ export function fitParapet(plan:RibbonPlan,span:number,box:Box){
   }
 }
 
-export function fitWindow(box:Box,x:number,y:number,w:number,h:number,stair:boolean,r:number){
+export function fitWindow(box:Box,x:number,y:number,w:number,h:number,stair:boolean,r:number,stairSill=true){
   const d=stair?.24:.1375;
   const frame=stair?0xc1bd9b:r<.12?0x937059:r>.74?0xf9eed6:0xd9d3bb;
   for(const s of [-1,1]){
@@ -37,7 +37,7 @@ export function fitWindow(box:Box,x:number,y:number,w:number,h:number,stair:bool
   box(x+(stair?0:.105),y,.067,h-.12,d,d+.083,frame);
   if(stair||r<.28)box(x,y+h*.23,w-.12,.048,d,d+.074,frame);
   if(stair){
-    box(x,y-h/2-.06,w+.18,.09,.22,.39,0xd4c4a4);
+    if(stairSill)box(x,y-h/2-.06,w+.18,.09,.22,.39,0xd4c4a4);
     return;
   }
   // The rolled front edge of the metal sill casts a narrow second shadow.
@@ -67,10 +67,20 @@ export function fitWindow(box:Box,x:number,y:number,w:number,h:number,stair:bool
 
 // Local coordinates are interpolated per box, independent of camera or district origin.
 export const facadeVertex=`
-  vec3 size27=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
+  #ifdef ESTATE_ROOM
+    vec3 widthVector=mat3(modelMatrix)*instanceMatrix[0].xyz;
+    roomAxis=normalize(widthVector);
+    vec3 size27=vec3(length(widthVector),instanceMatrix[1].y,instanceMatrix[2].z);
+  #else
+    vec3 size27=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
+  #endif
   vWall27=(instanceMatrix*vec4(position,1.)).xyz;
   vCell27=vec4(position.xy,size27.xy);
-  vHome27=fract(sin(dot(instanceMatrix[3].xy,vec2(12.9898,78.233)))*4375.5453);
+  #ifdef ESTATE_ROOM
+    vHome27=fract(dot((modelMatrix*instanceMatrix[3]).xyz,vec3(.317,.461,.269)));
+  #else
+    vHome27=fract(sin(dot(instanceMatrix[3].xy,vec2(12.9898,78.233)))*4375.5453);
+  #endif
 `;
 export const facadeFields='varying vec3 vWall27; varying vec4 vCell27; varying float vHome27;\n';
 
@@ -98,14 +108,8 @@ export const renderPlaster=`
   outgoingLight*=mix(vec3(1.),plaster27,face27)*(1.-.46*cavity27);
 `;
 
-// A ray crosses a shallow curtain layer, then hits the side, ceiling or back
-// of a room. Only visible glass fragments pay for this. Night cohorts remain
-// separate geometry just outside the original glazing.
-export const renderRoom=`
-  vec2 pane27=vec2(-cPane.x,cPane.y)*vCell27.zw;
-  vec2 ray27=-cView.xy/max(.12,cView.z);
-  float home27=vHome27;
-  float day27=smoothstep(-.06,.22,cSun.y);
+// The scheduled light and the daylight pass look through the same fabrics.
+const furnishings=`
   vec2 span27=vec2(1.48+.38*home27,1.34);
   vec2 hit27=(span27-sign(ray27)*pane27)/max(abs(ray27),vec2(.001));
   float travel27=min(min(hit27.x,hit27.y),2.85);
@@ -133,6 +137,51 @@ export const renderRoom=`
   inside27=mix(inside27,textile27*(.75+.24*fold27),lace27*.91);
   float blind27=smoothstep(.64-home27*.89,.68-home27*.89,cloth27.y)*step(.81,home27);
   inside27=mix(inside27,vec3(.57,.45,.28),blind27);
+`;
+
+export const litRoomVertex=`
+  mat4 paneWorld=modelMatrix*instanceMatrix;
+  vec3 ray=cameraPosition-paneWorld[3].xyz;
+  vec3 axis=normalize(paneWorld[0].xyz);
+  vec3 facing=normalize(paneWorld[2].xyz);
+  // Light plane is 4 mm outside a 35 mm pane.
+  vHome27=fract(dot(paneWorld[3].xyz-.0215*facing,vec3(.317,.461,.269)));
+  vCell27=vec4(position.xy, length(paneWorld[0].xyz),length(paneWorld[1].xyz));
+  vWall27=vec3(dot(ray,axis),ray.y,dot(ray,facing));
+`;
+export const litRoom=`
+  vec2 pane27=vCell27.xy*vCell27.zw;
+  vec2 ray27=-vWall27.xy/max(.12,vWall27.z);
+  float home27=vHome27;
+  ${furnishings}
+  // Keep the average glow at street distance and filter the folds away.
+  float pixels27=max(fwidth(pane27.x),fwidth(pane27.y));
+  float detail27=1.-smoothstep(.055,.24,pixels27);
+  float warmth27=.68+.34*home27;
+  float soft27=.51+.54*smoothstep(-.86,.42,pane27.y);
+  float lampGlow27=shade27*1.1*(1.-lace27);
+  float shadeLight27=mix(soft27*(1.-.52*cabinet27)+lampGlow27,.48+.21*fold27,lace27);
+  shadeLight27=mix(shadeLight27,.30,blind27);
+  totalEmissiveRadiance*=warmth27*mix(.86,shadeLight27*(1.-.83*stem27),detail27);
+`;
+
+// A ray crosses a shallow curtain layer, then hits the side, ceiling or back
+// of a room. Only visible glass fragments pay for this. Night cohorts remain
+// separate geometry just outside the original glazing.
+export const renderRoom=`
+  #ifdef ESTATE_ROOM
+    // Express the room in the outward-facing basis of the night plane,
+    // also on edges whose construction order runs the other way.
+    vec3 paneAxis=vec3(cNormal.z,0.,-cNormal.x);
+    vec2 pane27=vec2(dot(paneAxis,roomAxis)*cPane.x,cPane.y)*vCell27.zw;
+    vec2 ray27=-vec2(dot(cView,paneAxis),cView.y)/max(.12,dot(cView,cNormal));
+  #else
+    vec2 pane27=vec2(-cPane.x,cPane.y)*vCell27.zw;
+    vec2 ray27=-cView.xy/max(.12,cView.z);
+  #endif
+  float home27=vHome27;
+  float day27=smoothstep(-.06,.22,cSun.y);
+${furnishings}
   float sky27=smoothstep(-.19,.28,cReflection.y+.08*(home27-.5));
   vec3 reflection27=mix(vec3(.055,.105,.114),vec3(.21,.41,.69),sky27);
   float cloud27=texture2D(cNoise,cReflection.xy*.049+cWind*.00008).r;

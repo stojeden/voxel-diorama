@@ -3,7 +3,7 @@ import {SCHOOL,schoolParts} from './SchoolStudy';
 import type {Box} from './ServiceDetail';
 
 // The original openings own the glass. Add reveals around them, including side walls.
-export function schoolDetail(box:Box,renewal=false){
+export function schoolDetail(box:Box,renewal=false,gallery=false){
   const bone=0xe6d6ad,teal=0x326462,brick=0xad5838,zinc=0x666456;
   for(const p of schoolParts()){
     if(!p.name.endsWith('-sill'))continue;
@@ -14,7 +14,9 @@ export function schoolDetail(box:Box,renewal=false){
     const put=(u:number,v:number,t:number,w:number,h:number,d:number,c:number)=>
       box(p.x+(side?sign*t:u),p.y+v,p.z+(side?u:sign*t),side?d:w,h,side?w:d,c);
     for(const s of [-1,1])put(s*(span/2+.065),height/2+.12,.045,.125,height+.2,.21,bone);
-    put(0,.12+height*.73,.113,span,.06,.062,teal);
+    // Seat the transom just proud of the two vertical bars. Flush faces
+    // previously shared the same outer plane at each crossing.
+    put(0,.12+height*.73,.127,span,.06,.062,teal);
     put(0,.12+height+.083,.046,span+.28,.125,.246,zinc);
     put(0,-.015,.145,span+.33,.075,.088,brick);
     if(p.name.startsWith('gym')||p.name.startsWith('stair'))
@@ -60,7 +62,7 @@ export function schoolDetail(box:Box,renewal=false){
   }
   box(-10.96,1.765,-7.89,2.14,1.51,.19,teal);
   box(-10.96,1.765,-7.778,1.97,1.37,.057,0x986842);
-  for(let i=0;i<8;i++){
+  if(!gallery)for(let i=0;i<8;i++){
     const x=-11.66+i%4*.469,y=1.48+Math.floor(i/4)*.59+.043*Math.sin(i*3);
     box(x,y,-7.734,.373,.493,.033,[bone,0xaec9c5,0xf6d893][i%3]);
     for(let j=0;j<3;j++)box(x,y+.105-j*.088,-7.71,j===2?.158:.26,.023,.02,j?zinc:brick);
@@ -89,6 +91,22 @@ export function schoolDetail(box:Box,renewal=false){
     box(x,.302,z,2.16,.5,.75,0xa3957f);
     box(x,.553,z,2.24,.104,.84,bone);
     box(x,.659,z,2.05,.21,.681,0x536331);
+    if(gallery){
+      // Alternating geraniums and marigolds, bundled with the existing trim.
+      box(x,.731,z,2.095,.055,.7,0x443928);
+      for(let j=0;j<26;j++){
+        const a=j*2.4+x,u=x-.94+j*.075,v=z+.21*Math.sin(a);
+        const h=.14+.127*(.5+.5*Math.cos(a*4));
+        box(u,.743+h/2,v,.022,h,.021,0x41512a);
+        for(let k=0;k<3;k++){
+          const b=a+k*2.1;
+          box(u+.068*Math.cos(b),.798+.026*k,v+.068*Math.sin(b),.185,.052,.109,[0x485c24,0x6a8134,0x829344][k],-b);
+        }
+        const color=j%5===0?0xf4d899:x>5?0xda5529:0xe79124;
+        for(let k=0;k<3;k++)box(u,.741+h+.016*k,v,.153-.026*k,.039,.083,color,a+k);
+      }
+      continue;
+    }
     for(let j=0;j<14;j++){
       const u=x-.93+j*.142,v=z+.21*Math.sin(j*2);
       box(u,.79,v,.159,.24,.188,0x77873d,j);

@@ -119,7 +119,9 @@ export function createSunnyQuarterServices(withSigns=true){
   const greenery=createGreenery({trees:SUNNY_SERVICE_TREES,clusters:[],patchCentres:[],hedges:[],canPlant:canPlantSunnyServices});group.add(greenery.group);
   const people=batchSunnyServicePeople(createScalePeople([
     {x:-43,z:181,heading:Math.PI,floorY:.045},{x:-41,z:188,heading:0,floorY:.045},
-    {x:-8,z:181.5,heading:Math.PI,floorY:.045},{x:-17,z:210,heading:0,floorY:.045},{x:-11,z:196,heading:Math.PI/2,floorY:.045},
+    {x:-8,z:181.5,heading:Math.PI,floorY:.045},
+    // Keep the gate and playing surface clear, even before residents are dressed.
+    {x:-33,z:211,heading:0,floorY:.045},{x:-11,z:186,heading:Math.PI/2,floorY:.045},
     {x:220,z:228.35,heading:Math.PI,floorY:.045},{x:223,z:228,heading:0,floorY:3.72},
     {x:247.8,z:230,heading:Math.PI/2,floorY:.045},{x:227.7,z:223.1,heading:0,floorY:.12},
   ]));people.name='Sunny services / people';people.userData.count=9;group.add(people);

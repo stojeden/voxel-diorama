@@ -1,9 +1,11 @@
+import {createSchoolLesson} from './SchoolLesson';
 import {setSchoolTime} from './SchoolRenewal';
 import type {createUmbrellas} from './SunnyUmbrellas';
 import {dressResidents} from './Residents';
 import {courtyardGarden} from './CourtyardGarden';
 import {airWeight,estateAir} from './EstateAir';
 import {courtyardContact} from './CourtyardContact';
+import {courtyardEdges} from './CourtyardEdges';
 import {bindCourtyardSun} from './CourtyardSun';
 import {estateHorizon} from './EstateHorizon';
 import {createFilmDay} from './FilmDay';
@@ -29,7 +31,7 @@ import {createSunnyWorldLandmarks} from './SunnyWorldLandmarks';
 import {createSunnyEnvironmentLighting} from './SunnyEnvironmentLighting';
 import {bindSunnyEnvironmentSurfaces} from './SunnyEnvironmentSurfaces';
 import {createMiniatureBird} from './MiniatureBird';
-import {fitQuarterShadow} from './QuarterShadow';
+import {type ShadowStudy,fitQuarterShadow,createShadowGrid,filterFacadeCasters} from './QuarterShadow';
 import type {Clock01,Degrees,Radians,SolarPhase01} from '../units';
 import type {RainbowAtmosphere} from '../environment/RainbowAtmosphere';
 import {parseSunnyEnvironmentPreset,SUNNY_DAY_SECONDS,SUNNY_MORNING_SECONDS,SUNNY_MOMENT_PHASES as PHASES,type SunnyMoment} from './SunnyEnvironmentPreset';
@@ -38,9 +40,10 @@ import {DAY_SECONDS} from '../world/WorldLayout';
 export type {SunnyMoment} from './SunnyEnvironmentPreset';
 
 /** Adapter, not a second simulation. All controllers are the original product controllers. */
-export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3,pilot?:import('./FilmPilot').FilmPilot,phenomena=false,livingStop=false,queue=false,umbrellas?:ReturnType<typeof createUmbrellas>,gardenSpace?:import('./DistrictGreenery').PlantCheck){
+export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,root:THREE.Group,bounds:THREE.Box3,pilot?:import('./FilmPilot').FilmPilot,phenomena=false,livingStop=false,queue=false,umbrellas?:ReturnType<typeof createUmbrellas>,gardenSpace?:import('./DistrictGreenery').PlantCheck,portraits:import('./Residents').PortraitMode=false,schoolDay=false,groundBounce?:ReturnType<typeof import('./GroundBounce').createGroundBounce>,stableSun:ShadowStudy=false){
   const landmarks=createSunnyWorldLandmarks(root),b=landmarks.bounds;
-  const seed=normalizeSeed(new URLSearchParams(location.search).get('seed'));
+  const params=new URLSearchParams(location.search);
+  const seed=normalizeSeed(params.get('seed'));
   const random=createWorldRandom(seed),windUniforms={uTime:{value:0},uWind:{value:0},uWindDir:{value:new THREE.Vector2(1,0)}};
   const fog=new THREE.FogExp2(0xb7cad6,.003);
   const overcastFog=new THREE.Color(0xb5bdc4);
@@ -48,18 +51,23 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   renderer.toneMapping=THREE.NoToneMapping;
   const lights=createSunnyEnvironmentLighting(root,pilot?.cinematic,pilot?.neighbourhood);root.add(lights.group);
   const estate=!!pilot?.grove?.canopy.estate;
-  const challenge=estate?'7.6':phenomena?new URLSearchParams(location.search).get('challenge'):null;
+  const challenge=estate?'7.6':phenomena?params.get('challenge'):null;
   const apartments=challenge==='5'||challenge==='6'||challenge==='7'||challenge==='7.1'||challenge==='7.2'||challenge==='7.3'||challenge==='7.4'||challenge==='7.5'||challenge==='7.6';
   const dial=root.getObjectByName('School / clock')?.userData.dial?.value as THREE.Vector2|undefined;
-  const residents=phenomena&&(challenge==='7.5'||challenge==='7.6')?dressResidents(root,livingStop,queue,umbrellas):null;
-  const garden=(challenge==='4'||apartments)&&pilot?.grove?courtyardGarden(root,seed,gardenSpace):null;
+  const residents=phenomena&&(challenge==='7.5'||challenge==='7.6')?dressResidents(root,livingStop,queue,umbrellas,portraits):null;
+  const lesson=schoolDay?createSchoolLesson(root,portraits):null;
+  const fineShadows=pilot?.fineShadows??false;
+  const garden=(challenge==='4'||apartments)&&pilot?.grove?courtyardGarden(root,seed,gardenSpace,pilot.grove.grass.painted,fineShadows):null;
   const surfaces=bindSunnyEnvironmentSurfaces(root,phenomena?pilot?.grove?.grass.turf.value:undefined);
   const atmosphere=challenge==='3'||!!garden;
   const airState=atmosphere?new THREE.Vector3():undefined;
   const contact=(challenge==='2'||atmosphere)&&pilot?.grove
-    ?courtyardContact({cars:root.userData.cars,planting:root.userData.planting},estate,root.userData.serviceGround):undefined;
+    ?courtyardContact({cars:root.userData.cars,planting:root.userData.planting},estate,root.userData.serviceGround,fineShadows):undefined;
+  const planar=stableSun==='district';
+  const grid=stableSun?createShadowGrid(planar):undefined;
+  const restoreCasters=grid?filterFacadeCasters(root,fineShadows):undefined;
   const study=pilot?.grove&&(challenge==='1'||challenge==='2'||atmosphere)
-    ?bindCourtyardSun(root,pilot.grove.grass.turf.value,contact,airState,!!garden,apartments):null;
+    ?bindCourtyardSun(root,pilot.grove.grass.turf.value,contact,airState,!!garden,apartments,stableSun,fineShadows?'garden':params.get('pilot')==='8.2d'):null;
   const nightShop=root.getObjectByName('B3 / ĆMA do osadzenia');
   const shopLight=nightShop?.userData.nightLight as THREE.PointLight|undefined;
   const shopLamp=nightShop?.userData.lampMaterial as THREE.MeshStandardMaterial|undefined;
@@ -95,14 +103,14 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   if(phenomena)dayNight.setDiffuseCorona();
   let keyLight:THREE.DirectionalLight;
   dayNight.camera=camera;
+  const shadowFocus=new THREE.Vector3();
   dayNight.setShadowAdapter(light=>{
     keyLight=light;
     const penumbra=light.shadow.radius;
-    fitQuarterShadow(light,bounds);
+    fitQuarterShadow(light,bounds,3,grid,shadowFocus);
     light.shadow.radius=penumbra;
   },2048);
   const schedule=new EclipseSchedule(i=>random.sample('eclipse-schedule',i));
-  const params=new URLSearchParams(location.search);
   const fastReview=params.get('review')==='1'&&params.get('fastClock')==='1';
   const experience=new ExperienceDirector({daySeconds:fastReview?DAY_SECONDS:SUNNY_DAY_SECONDS,initialDayPhase:PHASES.dawn as SolarPhase01,random:random.stream('experience'),onNewDay:()=>schedule.beginNextDay()});
   let declination=declinationForDayOfYear(172),previousTime=0 as Clock01;
@@ -146,7 +154,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
   bloom.selection.set([...dayNight.getBloomObjects(),lights.hooks.streetGlowMesh,lights.hooks.stationGlowMesh,...lights.windowMeshes]);
   const bloomPass=new EffectPass(camera,bloom);composer.addPass(bloomPass);
   const grade=new CinematicGradeEffect();
-  const final=new EffectPass(camera,new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC}),grade,new SMAAEffect({preset:SMAAPreset.HIGH}));final.dithering=true;composer.addPass(final);
+  const final=new EffectPass(camera,new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC}),grade,planar?courtyardEdges():new SMAAEffect({preset:SMAAPreset.HIGH}));final.dithering=true;composer.addPass(final);
   let rainbow:RainbowAtmosphere|null=null,rainbowPass:EffectPass|null=null,rainbowLoading:Promise<void>|null=null,rainbowError:string|null=null,disposed=false,warmFrames=0;
   let waterView:number|null=null;
   const ensureRainbow=()=>rainbowLoading??=import('../environment/RainbowAtmosphere').then(({RainbowAtmosphere})=>{
@@ -230,8 +238,11 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       fog.density=Math.min(weatherFogDensity,.011)*Math.min(1,110/Math.max(1,distance));
       haze.value=THREE.MathUtils.smoothstep(weatherFogDensity,.004,.018);
       dayNight.setMoonPhase(state.moonPhase,state.moonIllumination);dayNight.setAuroraStrength(state.auroraEnabled&&weather.isClearNight()?.85:0);dayNight.setStormFlash(weather.getStormFlash());
+      shadowFocus.copy(focus);
       dayNight.setShadowFocus(focus,95);dayNight.setCameraFocusDistance(distance);
       const light=dayNight.update(state.t01,delta,weather.getCloudCover(),declination,0,weather.getCloudCover());lastNight=light.night;
+      // Meet the daylight controller's .05 shadow cutoff at zero contrast.
+      if(grid)keyLight.shadow.intensity=THREE.MathUtils.smoothstep(light.directSun,.05,.14);
       fog.color.lerp(overcastFog,.55*haze.value*(1-light.night));
       lights.update(light.night,focus);surfaces.update(weather.getSnowCover(),frame.elapsedSimulation,weather.getWindVector(),weather.getWetness(),weather.getRainIntensity(),(1-light.night)*(1-light.eclipse));
       if(shopLight)shopLight.intensity=3+light.night*11;
@@ -251,13 +262,17 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       const artAdaptation=THREE.MathUtils.lerp(1,adaptation,.18+.32*light.night);
       renderer.toneMappingExposure=sceneExposure(light.night,light.golden,.74-.35*light.night,light.eclipse,highSun,artAdaptation);
       scene.environmentIntensity*=(.42+.58*highSun)*(1-.7*light.night);
-      grade.parameters.time.value=frame.elapsedSimulation;grade.parameters.golden.value=light.golden;grade.parameters.night.value=light.eclipse>.001?Math.min(light.night,.25):light.night;
+      // Keep the grain on the film plane. Re-seeding it every frame
+      // produces visible scintillation in the darkest grass and petals.
+      grade.parameters.time.value=fineShadows?0:frame.elapsedSimulation;
+      grade.parameters.golden.value=light.golden;grade.parameters.night.value=light.eclipse>.001?Math.min(light.night,.25):light.night;
       sunDirectionAt(state.t01,declination,sunDirection);pilot?.update(sunDirection,light.directSun);
       study?.update(sunDirection,weather.getCloudCover(),light.eclipse,frame.elapsedSimulation);
       if(film){
         renderer.toneMappingExposure*=film(keyLight,sunDirection,weather.getCloudCover(),light.eclipse,light.night,frame.elapsedSimulation,distance);
         grade.parameters.golden.value*=.48;
       }
+      groundBounce?.update(state.t01,declination,keyLight);
       if(air){
         const weight=airWeight(sunDirection.y,weather.getCloudCover(),light.eclipse);
         air.update(weight,frame.elapsedSimulation,level==='low');
@@ -267,6 +282,7 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       horizon?.time.set(frame.elapsedSimulation,light.night,light.golden*(1-weather.getCloudCover()));
       if(dial)setSchoolTime(dial,state.t01*SUNNY_DAY_SECONDS);
       if(residents){residents.value=frame.elapsedSimulation;residents.arrival.value=state.t01*SUNNY_DAY_SECONDS-28800;}
+      lesson?.update(state.t01*SUNNY_DAY_SECONDS,weather.getKind(),weather.getRainIntensity(),weather.getWetness(),weather.getSnowCover());
       garden?.update(frame.elapsedSimulation,wind,camera.position);
       pilot?.grove?.update(frame.elapsedSimulation,wind,weather.getSnowCover(),camera.position,pilot.sun.value);
       sunColorAt(state.t01,declination,sunColor);camera.updateWorldMatrix(true,false);
@@ -282,6 +298,6 @@ export function createSunnyEnvironment(scene:THREE.Scene,renderer:THREE.WebGLRen
       bloomPass.enabled=profile.bloom&&bloom.intensity>0;
     },
     render(dt:number){composer.render(dt);},
-    dispose(){disposed=true;horizon?.dispose();weather.dispose();dayNight.dispose();birds.dispose();balloon.dispose();smoke.dispose();lights.dispose();study?.dispose();contact?.dispose();air?.dispose();surfaces.dispose();garden?.dispose();pilot?.grove?.dispose();composer.dispose();if(oldSmoke)oldSmoke.visible=true;},
+    dispose(){disposed=true;restoreCasters?.();horizon?.dispose();weather.dispose();dayNight.dispose();birds.dispose();balloon.dispose();smoke.dispose();lights.dispose();study?.dispose();contact?.dispose();air?.dispose();surfaces.dispose();garden?.dispose();pilot?.grove?.dispose();composer.dispose();if(oldSmoke)oldSmoke.visible=true;},
   };
 }

@@ -39,6 +39,21 @@ export function createCanopy(estate=false){
     for(const p of root.userData.planting)if(p.kind==='shrub')stamp(p.x,p.z,p.radius+.38,3,142);
     texture.needsUpdate=true;
   }
+  // Read the same texel centres as LinearFilter, independently of camera
+  // distance and the animated leaf transforms. Alpha is ground contact only.
+  function layer(u:number,v:number,channel:number){
+    if(u<0||v<0||u>=width-1||v>=height-1)return 0;
+    const i=Math.floor(u),j=Math.floor(v),dx=u-i,dz=v-j;
+    const a=4*(i+j*width)+channel,b=a+4*width;
+    return ((1-dz)*((1-dx)*pixels[a]+dx*pixels[a+4])
+      +dz*((1-dx)*pixels[b]+dx*pixels[b+4]))/255;
+  }
+  // Slope is horizontal displacement per metre along the rising sun ray.
+  // Max avoids counting the same tree twice where height slices overlap.
+  function crownShade(x:number,z:number,sx:number,sz:number){
+    const u=(x-x0)/step-.5,v=(z-z0)/step-.5,dx=sx/step,dz=sz/step;
+    return Math.max(layer(u+5*dx,v+5*dz,0),layer(u+9.5*dx,v+9.5*dz,1),layer(u+15*dx,v+15*dz,2));
+  }
   function shade(material:THREE.MeshStandardMaterial,cinematic=false){
     const original=material.onBeforeCompile,key=material.customProgramCacheKey();
     material.customProgramCacheKey=()=>key+'-understory';
@@ -76,5 +91,5 @@ export function createCanopy(estate=false){
         #include <opaque_fragment>`);
     };
   }
-  return {estate,capture,shade,dispose:()=>texture.dispose()};
+  return {estate,capture,crownShade,shade,dispose:()=>texture.dispose()};
 }

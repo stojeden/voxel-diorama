@@ -22,8 +22,8 @@ test('pilot keeps wind pivots and restores original foliage on removal',()=>{
   expect(root.children).toEqual([pivot]);
 });
 
-test('both batches leave the shortcut and paved areas open',()=>{
-  const root=new THREE.Group(),garden=courtyardGarden(root,20260722,canPlantSunnyQuarter);
+test.each([false,true])('planting leaves the shortcut and paving open, natural=%s',natural=>{
+  const root=new THREE.Group(),garden=courtyardGarden(root,20260722,canPlantSunnyQuarter,natural);
   const patches=quarterPavingPatches(SUNNY_QUARTER).map(({points,id})=>{
     const box=new THREE.Box2();
     for(const [x,z] of points)box.expandByPoint(new THREE.Vector2(x,z));
@@ -34,6 +34,7 @@ test('both batches leave the shortcut and paved areas open',()=>{
   expect(batches).toHaveLength(4);
   for(const batch of batches){
     expect(batch.count).toBeGreaterThan(0);
+    expect(batch.geometry.attributes.position.count).toBe(batch.geometry.attributes.color.count);
     let yard=0;
     for(let i=0;i<batch.count;i++){
       batch.getMatrixAt(i,matrix);
@@ -69,4 +70,36 @@ test('privet detail follows the camera and leaves the original bushes intact',()
   expect(source.count).toBe(2);
   garden.dispose();
   expect(root.children).toEqual([source]);
+});
+
+test('the shadow pass uses the closed core, restoring the full spray for every colour pass',()=>{
+  const root=new THREE.Group(),pivot=new THREE.Group();
+  pivot.position.set(53,4,73);
+  const crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(),new THREE.MeshStandardMaterial(),1);
+  crown.name='tree-crown';crown.castShadow=true;root.add(pivot);pivot.add(crown);
+  const {onBeforeShadow,onAfterShadow}=crown;
+  const garden=courtyardGarden(root,42,undefined,true,true);
+  const range=crown.geometry.drawRange,full={...range};
+  const args=[] as unknown as Parameters<typeof crown.onBeforeShadow>;
+  crown.onBeforeShadow(...args);
+  expect(range.count).toBe(60);
+  expect(crown.geometry.attributes.position.count).toBeGreaterThan(range.count);
+  crown.onAfterShadow(...args);
+  expect(range).toEqual(full);
+  garden.dispose();
+  expect(crown.onBeforeShadow).toBe(onBeforeShadow);
+  expect(crown.onAfterShadow).toBe(onAfterShadow);
+});
+
+test('grass interpolates the covered MSAA sample in both shader stages and keeps close highlights',()=>{
+  const root=new THREE.Group(),garden=courtyardGarden(root,42,undefined,true,true);
+  const blade=root.getObjectByName('27 / verge')!.children[0] as THREE.InstancedMesh;
+  const mat=blade.material as THREE.MeshStandardMaterial;
+  const shader={...THREE.ShaderLib.standard,uniforms:{}} as Parameters<typeof mat.onBeforeCompile>[0];
+  mat.onBeforeCompile(shader,{} as THREE.WebGLRenderer);
+  for(const source of [shader.vertexShader,shader.fragmentShader])
+    expect(source).toContain('centroid varying vec4 vColor;');
+  expect(shader.fragmentShader).toContain('smoothstep(12.,45.,vViewPosition.z)');
+  expect(shader.fragmentShader).toContain('#include <opaque_fragment>');
+  garden.dispose();
 });

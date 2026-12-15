@@ -10,7 +10,7 @@ import type {RibbonPlan} from './RibbonBuilding';
 // A single directional sample shared by masonry, glazing, leaves and turf.
 export const pilotTrees=[{x:49.8,z:58.8,h:10.8,r:1.55},{x:68,z:71,h:5.8,r:1.6}];
 
-export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant,cinematic=false,apartments=false,streets=false,neighbourhood=false,housing=false,estate=false){
+export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant,cinematic=false,apartments=false,streets=false,neighbourhood=false,housing=false,estate=false,fineShadows=false,windowStudy=false){
   const drift={value:new THREE.Vector2()};
   const grove=plant||cinematic?createGrove(estate):undefined;
   const sun={value:new THREE.Vector4()};
@@ -105,7 +105,7 @@ export function createFilmPilot(extend=false,plant=false,raisedGroundFloor=plant
     });
   }
   const facade=(group:THREE.Group,plan:RibbonPlan)=>buildFacade(group,plan,light,raisedGroundFloor?.12:.7,apartments);
-  return {cinematic,neighbourhood,drift,raisedGroundFloor,grove,sun,fittings:extend?createEstateFacades(sun,neighbourhood?grove?.grass.turf.value:undefined,housing?facade:undefined):undefined,dressYard,facade,
+  return {fineShadows,cinematic,neighbourhood,drift,raisedGroundFloor,grove,sun,fittings:extend?createEstateFacades(sun,neighbourhood?grove?.grass.turf.value:undefined,housing?facade:undefined,fineShadows,windowStudy):undefined,dressYard,facade,
     update(direction:THREE.Vector3,direct:number){
       sun.value.set(direction.x,direction.y,direction.z,THREE.MathUtils.clamp(direct,0,1));
     }};

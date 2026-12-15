@@ -1,3 +1,4 @@
+import type {ShadowStudy} from './QuarterShadow';
 import {facadeFields,facadeVertex,renderRoom,renderPlaster} from './ApartmentFacade';
 import {aerialPerspective} from './EstateAir';
 import {groundContact,paneContact,slabBounce} from './CourtyardContact';
@@ -43,6 +44,11 @@ const illuminate=`
   reflectedLight.directSpecular*=mix(1.,.14+1.65*cGap,cSun.w);
   vec3 cSky=vec3(.57,.71,.96)*(.83+.29*cOpen);
   vec3 cGround=vec3(.31,.18,.075)*cWall*(.32+.68*cGap);
+  #ifdef GROUND_BOUNCE_27
+    float transfer27=(1.-smoothstep(11.,19.5,skyLocal.y))*(1.-smoothstep(80.,160.,length(vViewPosition)))
+      *smoothstep(-.02,.04,abs(skyLocal.z)-skyHalf);
+    cGround*=1.-transfer27;
+  #endif
   reflectedLight.indirectDiffuse*=mix(vec3(1.),cSky+cGround,cSun.w);
   // Sunlit upper floors return warm diffuse light even at grazing incidence.
   reflectedLight.indirectDiffuse+=cSun.w*cOpen*cWall*diffuseColor.rgb*
@@ -85,19 +91,25 @@ const illuminate=`
 `;
 
 /** C1 / C2. Wrap the final weather materials once, preserving existing program keys. */
-export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact?:THREE.DataTexture,air?:THREE.Vector3,garden=false,apartments=false){
+export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact?:THREE.DataTexture,air?:THREE.Vector3,garden=false,apartments=false,stable:ShadowStudy=false,treeStudy:boolean|'garden'=false){
   const sun={value:new THREE.Vector4()},wind={value:new THREE.Vector2()};
   const undo=new Map<THREE.MeshStandardMaterial,()=>void>();
-  function bind(mat:THREE.Material,kind:'LEAVES'|'PANE'|'SLAB'|'GROUND'|'VERGE'|'LAWN'|''){
+  function bind(mat:THREE.Material,kind:'LEAVES'|'PANE'|'SLAB'|'GROUND'|'VERGE'|'LAWN'|'PLANT'|'',room=false){
 
     if(!(mat instanceof THREE.MeshStandardMaterial)||undo.has(mat))return;
     const compile=mat.onBeforeCompile,key=mat.customProgramCacheKey;
     const base=key.call(mat);
     const local=contact&&(kind==='GROUND'||kind==='LAWN')?groundContact:contact&&kind==='SLAB'?slabBounce:contact&&kind==='PANE'?paneContact:'';
+    const foliage=treeStudy&&stable==='district'&&(kind==='LAWN'||kind==='GROUND'||kind==='LEAVES'||(treeStudy==='garden'&&(kind==='VERGE'||kind==='PLANT')));
     const finish=apartments&&(kind==='SLAB'||kind==='PANE');
-    mat.customProgramCacheKey=()=>base+'|courtyard-sun|'+kind+(local?'|contact':'')+(air?'|air':'')+(finish?'|homes':'');
+    mat.customProgramCacheKey=()=>base+(room?'|oriented-room':'')+(foliage?'|foliage':'')+(stable==='district'?'|district-pcf':stable?'|stable-pcf':'')+'|courtyard-sun|'+kind+(local?'|contact':'')+(air?'|air':'')+(finish?'|homes':'');
     mat.onBeforeCompile=(shader,renderer)=>{
       compile.call(mat,shader,renderer);
+      if(stable){
+        const district=stable==='district';
+        shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',foliage?foliagePCF:district?districtPCF:stablePCF);
+        if(district)shader.vertexShader=shader.vertexShader.replace('#include <shadowmap_vertex>',districtVertex);
+      }
       // Keep P5 texture and glass variables. Crossfade the original stylised
       // lighting out as the common direct and indirect terms take over.
       shader.fragmentShader=shader.fragmentShader.replace(courtyardLight,`
@@ -127,6 +139,11 @@ export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact
         shader.fragmentShader='#define APARTMENT_REVEAL\n'+facadeFields+shader.fragmentShader.replace('#include <opaque_fragment>',
           (kind==='PANE'?renderRoom:renderPlaster)+'\n#include <opaque_fragment>');
       }
+      if(room){
+        const fields='#define ESTATE_ROOM\nvarying vec3 roomAxis;\n';
+        shader.vertexShader=fields+shader.vertexShader;
+        shader.fragmentShader=fields+shader.fragmentShader;
+      }
       if(air){
         shader.uniforms.cAir={value:air};
         shader.fragmentShader='uniform vec3 cAir;\n'+shader.fragmentShader
@@ -145,8 +162,10 @@ export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact
       else if(garden&&o.name==='Quarter / continuous ground')bind(o.material,'LAWN');
       else if(contact&&(o.name==='Quarter / continuous ground'||o.parent?.name==='Quarter / disjoint paving'))bind(o.material,'GROUND');
       else if(o.name==='tree-crown')bind(o.material,'LEAVES');
+      else if(o.userData.roomPanes)bind(o.material,'PANE',true);
       else if(o.name==='27 / glass')bind(o.material,'PANE');
       else if(o.name==='27 / prefab')bind(o.material,'SLAB');
+      else if(treeStudy==='garden'&&/^(Grove \/ |Jarzębina \/ |tree-branches$|Garden \/ privet$|courtyard-hedge$)/.test(o.name))bind(o.material,'PLANT');
       else bind(o.material,'');
     }
   });
@@ -158,3 +177,79 @@ export function bindCourtyardSun(root:THREE.Object3D,noise:THREE.Texture,contact
     dispose(){undo.forEach(restore=>restore());undo.clear();},
   };
 }
+
+// Keep the filter aligned to the light instead of rotating the sampling disk
+// with screen coordinates. Four bilinear taps form a separable tent.
+const disk=/float radius = shadowRadius \* texelSize\.x;[\s\S]*?\) \* 0\.2;/;
+const stablePCF=THREE.ShaderChunk.shadowmap_pars_fragment.replace(disk,
+  `vec2 delta = .52 * shadowRadius * texelSize;
+    shadow = .25 * (
+      texture( shadowMap, vec3( shadowCoord.xy + delta, shadowCoord.z ) ) +
+      texture( shadowMap, vec3( shadowCoord.xy - delta, shadowCoord.z ) ) +
+      texture( shadowMap, vec3( shadowCoord.xy + vec2(delta.x,-delta.y), shadowCoord.z ) ) +
+      texture( shadowMap, vec3( shadowCoord.xy - vec2(delta.x,-delta.y), shadowCoord.z ) )
+    );`
+);
+
+// Offset distant receivers far enough to avoid treating shallow trim as
+// an intermittent occluder. Retain the close-up contact at street level.
+const districtVertex=THREE.ShaderChunk.shadowmap_vertex.replace(
+  'directionalLightShadows[ i ].shadowNormalBias',
+  'directionalLightShadows[ i ].shadowNormalBias * (1. + 1.65 * smoothstep(18., 62., length(mvPosition.xyz)))'
+);
+
+// Separable 1-3-4-3-1 filter. Distribute each weight across two texels
+// using the fractional position, then pack the six weights into three
+// bilinear taps on each axis. A changing subtexel phase preserves energy.
+const districtPCF=THREE.ShaderChunk.shadowmap_pars_fragment.replace(disk,`
+    vec2 p = shadowCoord.xy * shadowMapSize - .5;
+    vec2 f = fract(p);
+    // Low sun stretches small depth errors. Move weight to the filter
+    // shoulders. Stretching sample offsets instead causes a jump when
+    // fract(p) wraps from one texel to the next.
+    float overcast=max(1.27*(1.-smoothstep(.15,.55,cSun.y)),clamp(.5*(shadowRadius-1.),0.,1.));
+    float outerTap=1.+overcast;
+    float innerTap=3.-.5*overcast;
+    float centreTap=4.-overcast;
+    vec2 w0 = outerTap+innerTap*(1.-f);
+    float w1 = centreTap+innerTap;
+    vec2 w2 = outerTap+innerTap*f;
+    vec2 a = -1.-outerTap*(1.-f)/w0-f;
+    vec2 b = (innerTap+(centreTap-innerTap)*f)/w1-f;
+    vec2 c = 2.+outerTap*f/w2-f;
+    vec2 d = texelSize;
+    shadow = (
+      w0.x*w0.y*texture( shadowMap, vec3(shadowCoord.xy+vec2(a.x,a.y)*d,shadowCoord.z) ) +
+      w0.x*w1*texture( shadowMap, vec3(shadowCoord.xy+vec2(a.x,b.y)*d,shadowCoord.z) ) +
+      w0.x*w2.y*texture( shadowMap, vec3(shadowCoord.xy+vec2(a.x,c.y)*d,shadowCoord.z) ) +
+      w1*w0.y*texture( shadowMap, vec3(shadowCoord.xy+vec2(b.x,a.y)*d,shadowCoord.z) ) +
+      w1*w1*texture( shadowMap, vec3(shadowCoord.xy+vec2(b.x,b.y)*d,shadowCoord.z) ) +
+      w1*w2.y*texture( shadowMap, vec3(shadowCoord.xy+vec2(b.x,c.y)*d,shadowCoord.z) ) +
+      w2.x*w0.y*texture( shadowMap, vec3(shadowCoord.xy+vec2(c.x,a.y)*d,shadowCoord.z) ) +
+      w2.x*w1*texture( shadowMap, vec3(shadowCoord.xy+vec2(c.x,b.y)*d,shadowCoord.z) ) +
+      w2.x*w2.y*texture( shadowMap, vec3(shadowCoord.xy+vec2(c.x,c.y)*d,shadowCoord.z) )
+    )/144.;
+`);
+
+// Thin leaf clusters can cross a whole depth texel between frames. Filter
+// visibility, keeping the colour pass and the wind-deformed silhouettes intact.
+// At clear sky use a separable 1-3-5-6-5-3-1 kernel. Pair the eight phase-
+// shifted weights per axis into four hardware bilinear shadow comparisons.
+const foliagePCF=THREE.ShaderChunk.shadowmap_pars_fragment.replace(disk,`
+    vec2 phase=fract(shadowCoord.xy*shadowMapSize-.5);
+    float cover=max(1.32*(1.-smoothstep(.15,.55,cSun.y)),clamp(.5*(shadowRadius-1.),0.,1.));
+    float k0=1.+cover,k1=3.+.5*cover,k2=5.-cover,k3=6.-cover;
+    vec2 w0=k0+k1*(1.-phase);
+    vec2 w1=k2+k3+(k1-k3)*phase;
+    vec2 w2=k2+k1+(k3-k1)*phase;
+    vec2 w3=k0+k1*phase;
+    vec2 d0=-2.-k0*(1.-phase)/w0-phase;
+    vec2 d1=-1.+(k3+(k2-k3)*phase)/w1-phase;
+    vec2 d2= 1.+(k1+(k2-k1)*phase)/w2-phase;
+    vec2 d3= 3.+k0*phase/w3-phase;
+    shadow = (
+      ${[0,1,2,3].flatMap(i=>[0,1,2,3].map(j=>
+        `w${i}.x*w${j}.y*texture(shadowMap,vec3(shadowCoord.xy+texelSize*vec2(d${i}.x,d${j}.y),shadowCoord.z))`
+      )).join(' +\n      ')}
+    )/576.;
+`);

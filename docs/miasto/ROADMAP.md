@@ -1,6 +1,6 @@
 # Etapy wizualne — od próbki do całego Słonecznego
 
-Stan 14.12.2026. Każdy etap kończy się pokazem i pauzą do wyraźnej decyzji Piotra. Numery dotyczą grafiki, nie listopadowego planu zachowań. Kolejność zatwierdzona; rozwiązania techniczne poniżej są propozycjami do sprawdzenia.
+Stan 15.12.2026. Każdy etap kończy się pokazem i pauzą do wyraźnej decyzji Piotra. Numery dotyczą grafiki, nie listopadowego planu zachowań. Kolejność zatwierdzona; rozwiązania techniczne poniżej są propozycjami do sprawdzenia.
 
 ## P0 · Stabilizacja — wykonane
 
@@ -52,7 +52,7 @@ P6.6 · spotkanie sąsiadów, czytelnicy na ławkach i parasole zależne od desz
 
 P6.7 · trzy spacery z psem, harmonogram spotkań i czytania, zachowanie psa w deszczu. Piotr zlecił kontynuację.
 
-P6.8 · dolny limit kamery, trawa i kwiaty przy alejce, szczegółowe liście pobliskich krzewów. Piotr zlecił zabezpieczenie wersji i dalszą pracę.
+P6.8 · dolny limit kamery, trawa i kwiaty przy alejce, szczegółowe liście pobliskich krzewów. Punkt kontrolny `3ac8568` na GitHubie.
 
 Rozprowadzić styl, zweryfikować 27 bloków, usługi i obrzeża, obie jakości, zachowania i koszt na docelowych urządzeniach. Oddzielić regresje od starszych braków parytetu. Odbiór osiedla nie jest zgodą na publikację.
 
@@ -62,11 +62,30 @@ Propozycja z 14.12.2026. Kolejność i szacunki służą planowaniu. Każdy etap
 
 ### Domknięcie P6
 
-- P6.9 — trawniki i runo, kontakt z chodnikami, kwiaty, przegląd koron i kosztu zieleni.
-- P6.10 — sylwetki, twarze, dłonie, chód, siadanie, kontakt z przedmiotami i ubiór mieszkańców.
-- P6.11 — szkoła, zaplecza usług, dachy, elewacje boczne, obchód 27 bloków i obrzeży.
+- P6.9 — trawniki i runo, kontakt z chodnikami, kwiaty i korekta liści. Piotr zlecił kontynuację.
+- P6.10 — sylwetki, twarze, dłonie, chód, siadanie, kontakt z przedmiotami i ubiór mieszkańców. Piotr zlecił kontynuację.
+- P6.10b — WF zależny od czasu i pogody, pusta płyta poza lekcjami, gesty i mimika rozmówców przy bloku 21.
+- P6.10c — alternatywny styl postaci, pilotaż na dwóch sąsiadach zaakceptowany.
+- P6.10d — malowane postacie na osiedlu, uczniowie, pasażerowie, chwyty i postawa. Piotr zlecił kontynuację.
+- P6.11a — szkoła, sztafeta na sali gimnastycznej i wystawa prac uczniów. Piotr zaakceptował etap 14.12.2026.
+- P6.11b — zaplecza usług. Potem dachy, elewacje boczne, obchód 27 bloków i obrzeży.
 - P6.12 — ślady życia na balkonach, przy wejściach i na podwórkach. Zachować wolne przejścia.
 - P6.13 — odbiór na tle trzech konceptów. Panorama i poziom człowieka w ruchu, cykl dobowy, deszcz, wysychanie i zima. Zamknięcie kierunku wizualnego 2.0.
+
+### C8 · Filmowe światło
+
+**Global Illumination Lab** · kierunek zatwierdzony 14.12.2026 przed premierą. Audyt wykonany. Piotr zlecił przejście do pierwszej próby. P6.11b pozostaje w planie.
+
+1. Audyt w Chrome objął [konfigurator Jacka](https://tylko-sideboard-studio-jm-26.ablesloth2048.chatgpt.site/) w ruchu i po zatrzymaniu. Przy obrocie gradienty pozostawały stabilne, a po zmianie światła widoczna była faza przejściowa. Parametry ze zrzutu pozostają deklaracjami. Autor opisuje WebGL 2, własne shadery GLSL ES 3.0, BVH, progresywne śledzenie promieni na GPU z jednym odbiciem rozproszonym, atlas irradiancji 1024 × 1024 i do 128 próbek. To parametry referencji, bez decyzji o ich przeniesieniu.
+2. Po porównaniu z wizualizacją 03 zostajemy przy Three.js. Ocenić koszt aktualizacji światła w skali dzielnicy. Rozważyć uproszczoną geometrię statyczną dla BVH, lokalne atlasy światła odbitego, próbkowanie dla ludzi i pojazdów oraz aktualizacje przy zmianach słońca i pogody. Unikać podwajania obecnych symulowanych odbić.
+3. [C8.1 · dostęp światła nieba na bloku 27](HANDOVER.md) — zaakceptowane 14.12.2026.
+4. [C8.2 · jedno odbicie](HANDOVER.md) — zaakceptowane z uwagą o mruganiu podczas ruchu światła. Porównano B i C w jednej karcie, w słońcu, o zmierzchu, w nocy, przy zmianie pogody i podczas ruchu. Wyniki CPU, GPU, pamięć map i liczba wywołań w HANDOVER.
+5. [C8.2b · stabilizacja ruchu cieni](HANDOVER.md) — punkt odniesienia dla C8.2c. Ograniczono skoki na bloku 27 i podwórku. Pozostaje migotanie odległych detali przy pełnym cyklu.
+6. [C8.2c · szeroki kadr i krawędzie](HANDOVER.md) — punkt odniesienia dla poprawki cieni drzew. Poprawiono stabilność cieni i okien. Zweryfikować przy niskim słońcu po 18:40.
+7. [C8.2d · cienie drzew](HANDOVER.md) — punkt odniesienia dla C8.2e.
+8. [C8.2e · stabilizacja elewacji, rabat i cieni pod drzewami](HANDOVER.md) — zaakceptowane przez Piotra.
+9. C8.2w · [wnęki według tylnej ściany bloku 27](ART_DIRECTION.md#okna-osadzone-w-elewacji--15122026) — 27 adresów, usługi i infrastruktura w [pilocie zaakceptowanym przez Piotra](HANDOVER.md). Przy następnym rozszerzeniu kontrolować koszt GPU podczas obrotu nad osiedlem.
+10. [C8.3 · wpływ cienia koron na światło odbite od gruntu przy 27](HANDOVER.md) — Piotr zaakceptował 15.12.2026 wraz z poprawkami deszczu, okien szkoły i cieni. Kadry kontrolne 66, 15 i 1 oraz pomiary opisano w HANDOVER. Rozszerzenie poza blok 27 wymaga osobnej decyzji. Przerwa do sygnału Piotra.
 
 ### P7 · publiczne Preview
 
@@ -78,20 +97,44 @@ Propozycja z 14.12.2026. Kolejność i szacunki służą planowaniu. Każdy etap
 6. Chrome, Safari, Firefox i Edge, macOS i Windows, fizyczne urządzenia iOS, iPadOS i Android. Odnotować nieprzetestowane konfiguracje.
 7. Po odrębnej zgodzie równoległa publikacja Preview z zachowaniem obecnej dioramy. Adres do ustalenia.
 
-### P8 · funkcje pierwowzoru
+### P8 · domknięcie świata 3D i smaczki pierwowzoru
 
-Wykorzystać [listopadowy plan parytetu](../superpowers/plans/2026-11-05-miasto-wizja-i-parytet.md). Najpierw rejestr funkcji z warunkiem uruchomienia, stanem obu wersji i dowodem z ruchu. Następnie osobno odebrać autobus w obu kierunkach z dojściami i powrotem, kolej z peronem i portalami, listonosza z psem, UFO z krową i rolnikiem, kradzież w sklepiku, sezonowego wędkarza i przyrodę, Cyberpunk i pozostałe tryby. Na końcu powtórzyć pełny cykl środowiska i wydarzenia w Low i High.
+Przed pierwszą sceną literacką Piotr odbiera kompletne Słoneczne w ruchu. Punktem odniesienia jest działająca stara diorama oraz [listopadowy plan parytetu](../superpowers/plans/2026-11-05-miasto-wizja-i-parytet.md). Dla każdego zdarzenia zapisać warunek uruchomienia, miejsce, przebieg, zakończenie, stan obu wersji i dowód z działającej sceny. Obejrzeć także drobiazgi spoza listy i dopisać je do rejestru.
 
-### P9 · Miasto 2.0
+- [ ] Autobus w obu kierunkach, droga z klatki na przystanek, wymiana pasażerów i powrót.
+- [ ] Kolej miejska, peron, pasażerowie i przejazd całego składu przez portale.
+- [ ] UFO nad łąką, pasąca się krowa, porwanie, reakcja rolnika i powrót spokoju.
+- [ ] Wędkarz nad jeziorem. Przy otwartej wodzie stoi na brzegu, po zamarznięciu siedzi na stołku przy przeręblu. Sprawdzić wędkę, żyłkę i kontakt z wodą w obu wariantach.
+- [ ] Listonosz doręcza przesyłki, pies go goni, po pościgu trasa trwa dalej.
+- [ ] Kradzież w sklepiku i powrót do codzienności.
+- [ ] Ptaki, balon, pozostałe zwierzęta, drobne interakcje, Cyberpunk i inne tryby ze spisu.
+- [ ] Świt, dzień, zmierzch i noc, zmiany pogody, mokrość, tęcza, lód, śnieg, wiatr, dym, chmury i zaćmienie. Odbiór w ruchu na Low i High.
 
-Testy długotrwałe, pamięć, wznowienie karty, zmiana rozmiaru, odzyskanie kontekstu i regresje. Autorski obchód osiedla. Dokumentacja, changelog, archiwum pierwszej dioramy, test pakietu i wycofania. Po osobnej zgodzie publikacja oraz sprawdzenie wydania. Proponowana archiwalna wersja Classic.
+Te zdarzenia pozostają częścią swobodnie oglądanego świata. Ich odkrywanie nie wymaga otwierania scen literackich.
+
+### P8L · sceny literackie przed premierą
+
+**Po odbiorze P6–P8, przed pełnym wydaniem 2.0.** Preview z P7 może pokazać samo osiedle. Pierwsze wejścia w sceny z książki należą do zakresu pełnej premiery. [Kierunek wizualny i pomysły](ART_DIRECTION.md#sceny-literackie--pixel-art-3d).
+
+1. Wspólnie z Piotrem wybrać fragmenty rękopisu, warunki odkrycia scen i muzykę. Ustalić dla każdej sceny sposób wejścia, dostępność przy ponownej wizycie i zachowanie zegara miasta.
+2. Przygotować jedną pełną próbę przejścia. Proponowany kadr to wieczorne kliknięcie bloku 21, wnętrze mieszkania bohatera przy klatce F, księżyc, muzyka i powrót pod blok. Odbiór stylu w ruchu przed rozwijaniem kolejnych scen.
+3. Drugi pomysł to spotkanie bohatera ze studentką na przystanku, odegrane na czarnym tle z muzyką i cytatem z książki. Do decyzji autora pozostaje, czy wejście następuje w chwili spotkania, czy po działaniu czytelnika.
+4. Sprawdzić wejście, wyjście w trakcie, zakończenie i ponowne wejście myszą i dotykiem. Po powrocie zachować kadr, sterowanie, pogodę i uzgodnioną ciągłość czasu. Sprawdzić, czy muzyka się nie nakłada i czy wielokrotne przejścia nie zwiększają stale zużycia pamięci. Jedna instancja dioramy.
+5. Piotr odbiera na działającej wersji pierwszy zestaw scen, muzykę, teksty i powrót do eksploracji. Liczba scen do uzgodnienia po próbie.
+
+### P9 · Miasto 2.0 i samodzielny hosting
+
+- **Odbiór wydania.** Testy długotrwałe, pamięć, wznowienie karty, zmiana rozmiaru, odzyskanie kontekstu i regresje. Autorski obchód osiedla wraz z wydarzeniami P8 i wejściami P8L.
+- **Przygotowanie hostingu.** Docelowo aplikacja działa na zwykłym hostingu niezależnie od GitHub Pages i automatyzacji GitHub Actions. Przygotować samodzielny pakiet strony z zasobami scen, muzyką i tekstami. Na docelowym serwerze sprawdzić HTTPS, ścieżki, ładowanie zasobów, odświeżanie i możliwość przywrócenia poprzedniej wersji.
+- **Przełączenie.** Po osobnej zgodzie Piotra opublikować sprawdzony pakiet i potwierdzić działanie publicznego adresu. Zachować archiwum pierwszej dioramy. Wersja Classic pozostaje propozycją.
+- **Repozytorium.** Piotr planuje docelowo ustawić repozytorium GitHub jako prywatne. Najpierw potwierdzić niezależne działanie hostingu i ustalić los dotychczasowych linków. Zmiana widoczności i wyłączenie dawnej publikacji wymagają osobnej decyzji. Obecny wpis opisuje plan.
 
 ### Po premierze
 
 - P10 / 2.1 — ciągłe podróże mieszkańców, sklepy, szkoła, spacery, reakcje na pogodę, światła i życie w oknach. Ruch i parkowanie od jednej ulicy.
-- P11 / 2.2 — miejsca i sceny bohatera z 21/F oraz studentki wyłącznie na podstawie rękopisu i decyzji autora.
+- P11 / 2.2 — rozszerzenie zestawu P8L o kolejne miejsca i sceny wybrane przez autora na podstawie rękopisu.
 - P12 / 3.0 — po potwierdzeniu zapasu wydajności Osiedle Zielone na północy, transport i ładowanie sektorów. Zachować południową łąkę.
 - P13 — centrum i dalsze dzielnice zgodne z geografią powieści.
-- P14 — przestrzenny dźwięk zależny od czasu, pogody i położenia. AR pozostaje zamrożone.
+- P14 — przestrzenny dźwięk całego osiedla zależny od czasu, pogody i położenia. Muzyka scen literackich wchodzi wcześniej, w P8L. AR pozostaje zamrożone.
 
-Szacunek od P6.8 przy dotychczasowym tempie to 9–13 iteracji do Preview i 20–30 łącznie do 2.0. Zaktualizować po audycie wydajności i spisie braków parytetu.
+Wstępny szacunek od P6.8 do Preview wynosił 9–13 iteracji. Poprzedni szacunek pełnej premiery nie obejmował P8L i samodzielnego hostingu. Zaktualizować go po audycie wydajności, rejestrze funkcji, pierwszej próbie sceny literackiej i wyborze hostingu.

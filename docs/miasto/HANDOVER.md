@@ -1,7 +1,177 @@
 # Miasto — start kolejnego wątku
 
-14 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
-**Piotr zaakceptował P0–P5 i challenge wizualny do C7.6 włącznie. Piotr zlecił zabezpieczenie P6.1–P6.8 na gałęzi roboczej, aktualizację planu i P6.9. [Plan do premiery i po niej](ROADMAP.md#plan-wydań).**
+15 grudnia 2026 · Osiedle Słoneczne · gałąź `codex/miasto-art-lab`.
+**Piotr zaakceptował wszystkie dotychczasowe zmiany, w tym C8.3 i poprawki stabilności obrazu. Prace wstrzymane do kolejnego sygnału Piotra. [Plan do premiery i po niej](ROADMAP.md#plan-wydań).**
+
+## Decyzja autora · 14.12.2026
+
+Najpierw domknąć osiedle 3D, łącznie z [wydarzeniami starej dioramy](ROADMAP.md#p8--domknięcie-świata-3d-i-smaczki-pierwowzoru), szczególnie UFO i wędkarzem nad jeziorem. Dopiero po tym odbiorze przygotować [P8L](ROADMAP.md#p8l--sceny-literackie-przed-premierą), czyli pierwsze [sceny pixel art 3D](ART_DIRECTION.md#sceny-literackie--pixel-art-3d) z muzyką, tekstem i powrotem do miasta. Piotr potwierdził spotkanie bohatera ze studentką na przystanku. P8L wchodzi przed pełną premierą 2.0. P11 rozszerza ten zestaw. Docelowo osobny hosting i prywatne repozytorium GitHub. To plan, bez zgody na migrację, zmianę widoczności lub publikację. Po P6.9 Piotr zlecił dalszą pracę nad mieszkańcami.
+
+## C8.3 · poprawki stabilności obrazu · 15.12.2026 · zaakceptowane przez Piotra
+
+W tej samej karcie sprawdzić [deszcz nad blokami 5 i 7](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=8.3&scene=66&clock=21:00:00), [szkołę w ruchu](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.3&scene=15&clock=08:00:00) i [podwórko o zachodzie](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.3&scene=1&clock=18:48:00). Kadr 66 dostępny przez URL. Zakres odbicia od koron nadal tylko przy 27.
+
+- Czarne kreski na tle deszczu i mgły pochodziły ze szkoły. Przy odejmowaniu wnęk stykające się bryły dzieliły ścianę na fragmenty o zerowej grubości. Po poprawce School / cream ma 185 zamiast 1129 instancji. Oddzielono też płaszczyzny poprzeczek i słupków, a drobne fałdy zasłon wygasają z odległością.
+- Przy niskim słońcu przesunięto część wag filtra cieni na zewnątrz. Zostało 9 lub 16 próbek, zależnie od materiału. Przy ruchu kamery trawa używa interpolacji centroid i łagodniejszego kontrastu jasnych końcówek w oddali. Ostatni przebieg wygładza lokalne ekstrema na cienkich krawędziach z użyciem tych samych sąsiednich pikseli. Nie dodano tekstur ani przebiegów. Nie mierzono osobno czasu GPU poprawek.
+- Chrome 1080 × 675, DPR 1, 18 klatek na próbę. Po naprawie geometrii porównano obraz przed filtrowaniem i po nim. Liczono średnią liczbę pikseli na trójkę klatek ze zmianą kanału R o ponad 5/255 i natychmiastowym powrotem o ponad 5/255. Zegar od 18:48 co 16 s przy nieruchomej kamerze dał 127,7 → 56,5 na podwórku i 76,9 → 31,2 na blokach. O 08:00 przy zatrzymanym czasie i przesuwie bocznym o 2 mm na klatkę przy szkole było 583,8 → 462,0, a o 4 mm na podwórku 9551,5 → 5968,1. To wskaźnik obejmujący też naturalny ruch krawędzi. Nadal możliwe migotanie cienkich detali, zwłaszcza w oddali. TypeScript, 462 testy Art Lab w 80 plikach i git diff --check przeszły.
+
+## C8.3 · cień koron w świetle odbitym przy 27 · 15.12.2026 · zaakceptowane przez Piotra
+
+[Wejście 27E o 16:30](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.3&scene=64&clock=16:30:00). W jednej karcie po kliknięciu sceny użyj Shift+\ lub menu „Światło · 27”, żeby porównać C (zatwierdzone odbicie) i D (z cieniem koron, domyślne w 8.3). Patrz na tynk nad żółtymi kwiatami i obok daszku. Shift+5 przywraca kadr 64, Shift+6 pokazuje podwórko (65, warto ustawić 12:15). Sam \ nadal przełącza wszystkie warianty. Do nieruchomej pary dopisz &freeze=1. Dotychczasowy pilot 8.2w jest dostępny z trzema ustawieniami A/B/C.
+
+Dla bloku 27 GroundBounce odczytuje na CPU istniejącą mapę Canopy, utworzoną po nasadzeniach. W nasłonecznionych komórkach gruntu próbkuje biliniowo trzy wysokości koron w kierunku słońca (5, 9,5 i 15 m). Maksimum ogranicza podwójne tłumienie jednej korony. Maska wagi światła ma nadal jeden bajt na komórkę. Waga zmniejsza jednocześnie RGB odbicia i wkład śniegu. Bez nowych tekstur, przebiegów, zmian shaderów i dodatkowej mapy cieni. Dwie mapy 64 × 40 nadal zajmują łącznie 20 KiB danych GPU. C/D odświeża obie przy zmianie ustawienia, a ruch kamery pozostawia je w pamięci. Podczas płynnego upływu czasu wymienia się jedna mapa na kwadrans.
+
+Ograniczenia. Korony są uśrednione w przestrzeni, bez przenoszenia drgań liści na tynk. Przy niskim słońcu nachylenie promienia ograniczono jak w shaderze trawy. Pominięto pnie, krzewy i pojazdy. Efekt pozostaje lokalny i zależy od godziny. W kadrze 58 o 07:30 różnicy nie było. Bez decyzji Piotra nie rozszerzać na inne adresy i nie usuwać poprzednich wersji.
+
+Chrome High, 1080 × 675, DPR 1, seed 20260722. W kadrze 64 o 16:30 przy zatrzymanym czasie C i D dały po 1144 wywołania, 6 987 981 trójkątów i 48 tekstur. Największa różnica obrazu to 12/255 w kanale. Przy krokach 16:29:59 → 16:30:00 → 16:30:01 kanał czerwony na wycinku ściany (360,116)–(515,236) zmienił się o najwyżej 1/255. W nocy i w pełnym deszczu pary identyczne, w zimowym południu różnica do 1/255. Sprawdzono zmianę kamery przy działającym zegarze, skróty i powrót do 8.2w.
+
+Osobna próba z przyspieszonym zegarem od 16:15, po jednym przebiegu C/D, 114 i 115 próbek GPU. Mediana GPU 15,63 → 17,46 ms, p95 25,03 → 27,96 ms. CPU p95 6,6 → 6,8 ms, odstęp klatek p95 16,8 → 17,0 ms. Powtórka D/C na świeżej stronie, 115 i 114 próbek. GPU p50 15,77 → 17,22 ms, p95 23,94 → 25,60 ms, CPU p95 6,2 → 6,3 ms, odstęp klatek p95 17,5 → 17,3 ms. Oba razy wolniejszy był drugi przebieg. Ten sam program GPU i liczba wywołań. Pierwszą parę poprzedzały próby pogody i ruchu kamery. Brak podstaw, by przypisać różnicę samemu D. Mediana obliczenia jednej mapy na CPU po rozgrzaniu w osobnym pomiarze 1,0 → 1,1 ms (46 kolejnych kwadransów na wariant, bez przesyłania do GPU). TypeScript, 34 testy w 7 plikach i git diff --check przeszły.
+
+## C8.2w · okna całego Słonecznego · 15.12.2026 · zaakceptowane przez Piotra
+
+C8.2w jest zatwierdzonym punktem odniesienia. Z usuwaniem poprzednich wariantów czekamy do zakończenia przełączenia całego podglądu.
+
+Piotr zaakceptował C8.2e i poprosił o przeniesienie wzorca z tylnej ściany 27 na całe osiedle. [Otwórz blok 19 o 16:30](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.2w&scene=60&clock=16:30:00). Jedna karta. Shift+1–4 otwierają ujęcia 60–63. Kolejno narożnik, zbliżenie, widok od balkonów i kolejna elewacja. Klawisz 0 pokazuje wzorzec, 1 podwórko, Shift+9 jarzębinę. Warto obejrzeć też zbliżenie o 21:30. Widoki 60–63 należą do pilota 8.2w. Do porównań z 8.2e w tej samej karcie można użyć wspólnych kadrów 1, 15, 17 i 56. A/B/C nadal steruje badaniem światła przy 27.
+
+- 27 adresów. W osadzonych modułach 12 872 szyby łącznie z klatkami, przeszkleniami balkonów, loggiami i uzupełnieniami. Osobno 366 okien piwnic. Liczby pomijają oryginalny moduł tylnej ściany 27 i drzwi wejściowe. Wnęki w tynku mają 26,5 lub 27,5 cm do szkła. Pierwotna geometria tylnej ściany 27 pozostaje wzorcem.
+- WindowRecess wycina otwory w pionowych odcinkach ścian. Dachy, skosy i obrys pochodzą z oryginalnej bryły. Powtarzalne moduły współdzielą geometrię. Mapa cienia używa zamkniętego obrysu, a drobne elementy odrzucane przez filtr C8.2e są pomijane już przy wysyłaniu instancji. Cień ościeży na szkle jest przybliżony w shaderze. Pokoje opierają się na paralaksie. W nocy zachowano grupy mieszkań, harmonogramy i wspólne zapalanie par balkonowych. Na płaszczyznach światła widać firanki, rolety i lampy.
+- Szkoła, ciepłownia, zaplecze wieży i stacja mają wnęki w pełnych ścianach. Witryny pawilonu, Ćmy, supermarketu, obu spożywczych i okienko kasy osadzono w istniejących otworach. Zachowano wejścia, łącznik szkoły i świetliki. Testy obejmują m.in. drzwi klubu, przesłonę przychodni i wyposażenie sklepów.
+
+Chrome High 1585 × 992, DPR 1, seed 20260722. Po jednym obrocie ze zbliżeniem na wersję przy działającym zegarze od 17:00, po 186 próbek GPU. Końcowy kadr w obu próbach ma 1543 wywołania i 55 tekstur. Liczba trójkątów 8 757 409 → 8 107 617, geometrii 388 → 389. GPU p50 30,90 → 33,85 ms, p95 40,48 → 44,36 ms. CPU p95 9,3 → 9,8 ms. Odstęp klatek p95 17,7 → 18,3 ms. Mniej pracy w przebiegu cieni nie zrównoważyło kosztu szczegółów w tym pomiarze. 21 unikalnych geometrii ścian i cokołów zajmuje 5 030 696 bajtów w tablicach atrybutów i indeksów. To rozmiar tych buforów, nie przyrost pamięci całej sceny.
+
+Sprawdzono TypeScript, 457 testów Art Lab, git diff --check, start z URL, Shift+1–4, deszcz i zimę ze śniegiem na Low. Test promieni sprawdza każdą nową wnękę mieszkalną i piwniczną. Kontrola migotania w Chrome 960 × 600, 20 klatek, ręczny krok 16 s przy zatrzymanej animacji, próg 5/255 jak w C8.2e. Na bloku 19 o 16:30 wynik 0,33 → 0,33, na podwórku o 18:48 wynik 124,67 → 117,44. To pomiar dwóch ujęć, nie gwarancja stabilności każdej krawędzi w ruchu. Odbiór C8.2w zakończony.
+
+## C8.2e · migotanie na elewacjach i pod kwiatami · 15.12.2026 · zaakceptowane przez Piotra
+
+[Podwórko o 18:48](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.2e&scene=1&clock=18:48:00). Obejrzeć dwa bloki po prawej i ogrodzenie placu zabaw. Shift+9 pod jarzębiną, 0 tylna ściana 27, 1 powrót na podwórko. Sprawdzić „Pełną dobę”. Do porównań zmieniać pilot=8.2d / 8.2e w tej samej karcie. A/B/C nadal dotyczy światła odbitego i nieba na bloku 27.
+
+- EstateFacades przekazuje do shadera skierowane końce odcinka ściany. Dla detali i szyb oblicza, czy promień w stronę słońca mija dach lub narożnik. Działa również na obróconych i załamanych skrzydłach. Blok 27 zachowuje dotychczasowe obliczenie. To lokalny test pojedynczej ściany. Cienie sąsiednich brył nadal pochodzą z mapy osiedla.
+- CourtyardGarden zachowuje wszystkie kępy i wiatr. Do mapy cieni trafiają zamknięte rdzenie zamiast wachlarzy pojedynczych liści. QuarterShadow pomija cienkie łodygi, obrzeża, pręty i płytkie detale. CourtyardContact przybliża ażurowy płot w dotychczasowej mapie kontaktu. Brak osobnych cieni pojedynczych sztachet. CourtyardSun rozszerza filtr 16 odczytów na gałęzie i rośliny rabat. Ziarno filmowe zachowuje stałą pozycję na ekranie, aby nie iskrzyło w ciemnej trawie.
+- Sprawdzono alternatywne kotwiczenie siatki na gruncie. Pogorszyło część kadrów o niskim słońcu. Został poprzedni punkt odniesienia.
+
+Chrome High, 960 × 600, DPR 1, lato, clear, seed 20260722. Działały zegar „Pełna doba”, wiatr i animacja. W kontrolowanym porównaniu krok aktualizacji środowiska ustawiono na 1/60 s w narzędziu pomiarowym, co przesuwało zegar o 16 s na klatkę. Dla trzech kolejnych klatek liczymy piksele, w których kanał czerwony zmienia się o ponad 5/255 i wraca o ponad 5/255. Średnia dla N−2 trójek. Wskaźnik obejmuje także prawdziwy ruch, szczególnie trawy, i zmianę ziarna. Nie zestawiać wprost z zamrożonym światem C8.2d.
+
+| Ujęcie | Start | Klatki | 8.2d | 8.2e |
+| --- | --- | ---: | ---: | ---: |
+| 59, jarzębina | 08:00 | 30 | 154,5 | 32,3 |
+| Rabata, kamera (62,4,75), cel (66,0.3,71) | 08:00 | 30 | 150,5 | 55,0 |
+| 1, podwórko | 18:48 | 30 | 703,9 | 164,0 |
+| Bloki, kamera (183,22,92), cel (220,18,30) | 18:48 | 20 | 217,0 | 62,8 |
+| 0, okna 27 | 08:00 | 20 | 14,4 | 0,4 |
+| 0, okna 27 | 18:48 | 20 | 68,3 | 0 |
+
+W kontrolnej próbie bez wiatru i animowanego ziarna, 1 o 17:00 przy kroku 16 s, 20 klatek, wskaźnik spadł ze 171,6 do 40,8. Przy działającym świecie i ostrzejszym progu 22/255 zbliżenie rabaty pozostało na poziomie 7,6 → 7,5. Pozostały pojedyncze zmiany na poruszających się źdźbłach, krawędziach koron i cieniach przy podstawie dalekiego bloku o zachodzie. Zweryfikować podczas odbioru.
+
+Osobny obrót ze zbliżeniem, od 17:00 z działającym zegarem bez wymuszenia kroku, Chrome High 1585 × 992, DPR 1. Jeden przejazd na wersję, 186 próbek GPU na wersję. GPU p50 34,03 → 33,96 ms, p95 44,05 → 42,77 ms. CPU p95 9,0 → 9,9 ms, odstęp klatek p95 17,7 → 17,6 ms. Końcowe wywołania 1547 → 1543, trójkąty 8 997 975 → 8 757 409, geometrie 348 → 388, tekstury 55 w obu. Dane odcinków to 983 800 bajtów w buforach instancji oraz kopia CPU, dodatkowo geometrie jednostkowych prostopadłościanów. Bez drugiej mapy cieni. Brak podstaw do wniosku o przyspieszeniu. Sprawdzono też deszcz, zimę na Low, zwykły start i Shift+9. TypeScript, 452 testy Art Lab, git diff --check przeszły.
+
+Kontynuacja w C8.2w powyżej.
+
+## C8.2d · cienie drzew · 15.12.2026 · punkt odniesienia dla C8.2e
+
+[Pod jarzębiną](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.2d&scene=59&clock=08:00:00). Shift+9 kadr 59, 1 szeroki plan, 0 wzorzec wnęk. Sprawdzić „Pełną dobę”. W pilocie trawniki, nawierzchnie i materiał koron używają 16 odczytów PCF zamiast 9. Pozostałe materiały zachowują filtr C8.2c. Korony, wiatr i rozmiar mapy bez zmian. Uproszczenie koron w przebiegu cieni pogorszyło zbliżenie i zostało odrzucone.
+
+Chrome High, 960 × 600, clear, lato, krok 16 s przy zatrzymanym świecie. W tej próbie dla drobnych drgań użyto czulszego progu 5/255 na kanale czerwonym zamiast wcześniejszego 10/255. Nie porównywać wprost z tabelą C8.2c. Średnia liczba pikseli ze zmianami o przeciwnym znaku w kolejnych klatkach C8.2c → C8.2d. Zbliżenie o 8:00 (24 klatki) 23,2 → 6,6. Przy kroku 1 s w tym kadrze oba warianty dały zero. W szerokim kadrze o 18:48 (19 klatek) 672 → 505, nadal możliwe drżenie w przyspieszonej dobie. Wskaźnik obejmuje także ruch innych cieni.
+
+Pojedynczy obrót kamery z pełną dobą, 1585 × 992, DPR 1. Na końcu obu przejazdów 1462 wywołania, 8 877 107 trójkątów. Klatka p50 16,7 ms w obu. CPU p95 11,2 → 12,4 ms. Mediany GPU 33,0 → 26,6 ms, p95 72,6 → 34,2 ms przy różnej liczbie próbek i innych godzinach końcowych. Zbyt duży rozrzut, żeby przypisać zmianę wydajności filtrowi. TypeScript, 24 testy w sześciu plikach i git diff --check przeszły.
+
+Piotr wskazał osadzenie okien jak na tylnej ścianie bloku 27 jako kierunek dla pozostałych adresów. Wpisane w ART_DIRECTION i ROADMAP. Bez rozszerzania geometrii i bez uruchamiania C8.3.
+
+## C8.2c · stabilizacja szerokiego kadru · 15.12.2026 · punkt odniesienia dla C8.2d
+
+[Podwórko o 8:00](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.2c&scene=1&clock=08:00:00). Włącz „Pełna doba” i sprawdź też niskie słońce około 18:48, Shift+V loggie i 0 tylną elewację. Do porównania w tej samej karcie zmień pilot na 8.2b. A/B/C nadal wybiera materiały. Piotr zlecił usunięcie pozostałego migotania przed C8.3.
+
+QuarterShadow stabilizuje kierunek siatki mapy względem gruntu. Przy niskim słońcu ogranicza rozciągnięcie do 4×. Rozmiar mapy bez zmian. CourtyardSun stosuje dziewięć odczytów PCF zamiast czterech. Miękkość przy chmurach zależy od rozkładu wag, odsunięcie punktu próbkowania rośnie z odległością od kamery. FacadeSky uwzględnia teraz obie strony 27 w B/C. W próbie kontrolnej z wyłączonymi cieniami nadal mrugały okna. W pilocie CourtyardEdges zastępuje SMAA łagodnym wygładzaniem wzdłuż krawędzi w ostatnim przebiegu, przy zachowanym MSAA 4×. Możliwe ostrzejsze krawędzie na cienkich liniach. Brak historii obrazu i dodatkowej mapy cieni.
+
+Chrome High, DPR 1, 960 × 600, clear, lato, seed=20260722, scena 1. Porównanie pilotów 8.2b → 8.2c w C przy nieruchomej kamerze i zatrzymanej animacji świata. Wskaźnik to średnia liczba pikseli na przejście, gdzie kanał czerwony zmienia się o ponad 10/255 i w następnej klatce o ponad 10/255 w przeciwnym kierunku. Pierwsze przejście liczone jako zero. Wskaźnik obejmuje także rzeczywisty ruch drobnych cieni.
+
+| Start | Krok zegara | Klatki | 8.2b | 8.2c |
+| --- | ---: | ---: | ---: | ---: |
+| 08:00 | 1 s | 30 | 35,5 | 0 |
+| 08:00 | 16 s | 30 | 878 | 3,3 |
+| 17:00 | 16 s | 18 | 2537 | 26 |
+| 18:48 | 16 s | 24 | 2236 | 114 |
+
+O 18:48 nadal widać drobne zmiany w zieleni i na nawierzchniach. Sprawdzone również loggie, deszcz i śnieg. Przejazd z przyspieszoną dobą, Chrome High 1585 × 992, DPR 1. GPU 232/230 próbek, mediana 26,38 → 22,78 ms, p95 28,60 → 31,37 ms. CPU p95 9,3 → 8,2 ms, klatka p95 25,9 → 25,2 ms. Na końcu 1437 → 1435 wywołań. Jeden przejazd na wersję przy nieco innych końcowych godzinach, bez wniosku o przyspieszeniu. Pomiar przed ostatnią zmianą wag dla zachmurzenia.
+
+Po końcowym dostrojeniu półcieni powtórzono serię o 8:00 z krokiem 16 s. Pogodnie 3,3, pochmurno 0. Przejście w deszcz podczas obrotu kamery bez błędów konsoli. TypeScript, 452 testy i git diff --check przeszły. C8.3 czeka na decyzję Piotra.
+
+## C8.2b · stabilizacja cieni w ruchu · 15.12.2026 · punkt odniesienia dla C8.2c
+
+[Loggie o 7:21](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.2b&scene=56&clock=07:21:00). Zacznij od C, włącz „Pełna doba” i obracaj kamerę. W tej samej karcie porównaj z pilot=8.2. A/B/C nadal porównują materiały, zmiana pilota porównuje stabilizację. Shift+M parter, 0 tylna ściana, 1 szeroki kadr. Pozostałe etapy zachowują poprzednie światło.
+
+W C8.2 występowały niemal identyczne skoki na loggiach w B i C. W C8.2b przy zmianie kąta słońca QuarterShadow zachowuje położenie oglądanego punktu względem siatki mapy cieni, z dokładnością do całego teksela. Oblicza oba rzuty dla bieżącego celu kamery, zachowując pokrycie osiedla. CourtyardSun stosuje stały filtr PCF na materiałach objętych badaniem. Po aktualizacji Three.js zweryfikować podmianę fragmentu shadowmap_pars_fragment. Detale okuć płytsze niż 58 cm i węższe lub niższe niż 29 cm pomijamy w mapie cieni kierunkowych dwóch grup instancji. Nadal widać ich geometrię. Kontrast cienia maleje przed wyłączeniem słońca. W B i C dodatkowo ograniczamy przecieki światła na froncie 27, sprawdzając, czy promień mija dach albo szczyt bloku. Złoty brzeg loggii gaśnie wcześniej.
+
+Chrome High, 960 × 600, clear, lato, seed=20260722, 30 klatek na serię z zamrożonym ruchem, przesunięcie zegara o 1 s. Średnia liczba pikseli, których kanał czerwony zmienił się o ponad 20/255 względem poprzedniej klatki w C8.2 → C8.2b. Kadr 56 o 7:30 7710 → 0, parter 2803 → 0, tył 27 o 8:00 587 → 12, podwórko 729 → 92. Przy kroku 16 s podwórko 2792 → 1336, szybkie odwrócenia zmian o ponad 10/255 w obu kierunkach 3023 → 870. To wskaźnik zmian, obejmuje też właściwy ruch cieni. Pozostało migotanie w szerokim kadrze, szczególnie przy przyspieszonej dobie. Sprawdzić również przy innych kątach i adresach przed skalowaniem.
+
+Ruch kamery i przyspieszony zegar od 7:21, Chrome High 1585 × 992, DPR 1. Jeden przejazd na wersję po 224 próbki GPU. Mediana GPU 19,21 → 15,98 ms, CPU p95 6,2 → 6,3 ms, klatka p95 18,7 → 17,8 ms. Na końcu 1180 wywołań i 7 976 489 trójkątów w obu wersjach. Bez dodatkowej mapy. Różne końcowe czasy symulacji, bez wniosku o przyspieszeniu. TypeScript, 450 testów Art Lab i DayNightCycle.warmup oraz git diff --check przeszły. C8.3 czeka na decyzję Piotra.
+
+## C8.2 · jedno odbicie na bloku 27 · zaakceptowane z uwagą o migotaniu
+
+[Parter o 7:30](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=8.2&scene=58&clock=07:30:00). W jednej karcie wybierz „Światło · 27”. A przywraca oryginał, B pokazuje zaakceptowane C8.1, C dodaje odbicie. Po kliknięciu sceny klawisz `\` przełącza kolejno A/B/C. Shift+M parter, Shift+N wejście, Shift+V loggie, 0 strona podwórka. Dopisz &freeze=1 do porównania w tej samej chwili. Warto też sprawdzić clock=17:00:00.
+
+GroundBounce.ts próbuje 256 kierunków na punkt pionowej ściany. Dwa pasy po 18 m obejmują trawnik, chodnik i jezdnię. Kolory nawierzchni pochodzą z planu, trawnik ma wspólne albedo. Obrysy i wysokości budynków wyznaczają cień na gruncie. Dwie mapy RGBA8 po 64 × 40 zajmują łącznie 20 KiB danych GPU i tyle samo w kopiach CPU. Dodatkowe bufory CPU przechowują kolory, maskę oraz kierunki. Mapy dla sąsiednich kwadransów czasu świata są interpolowane co klatkę. Przy przejściu granicy wymieniana jest jedna mapa. Moc i kolor słońca, mokra nawierzchnia oraz śnieg reagują w shaderze. FacadeSky.ts dodatkowo przybliża odbicie tynku na prostopadłych powierzchniach wnęk. C wygasza wcześniejsze ocieplenie od gruntu w zakresie nowego odbicia. Szyby pozostają bez zmian.
+
+Ograniczenia pilota. Odbicie gruntu zanika między 11 a 19,5 m wysokości. Brak lokalnych cieni koron i pojazdów w obliczeniu odbicia, próbek koloru poszczególnych płyt elewacji i wielokrotnych odbić. Zmiany położenia cienia w ciągu kwadransa są przybliżone. Przełączanie A/B/C w pilocie zachowuje zasoby i aktualizacje map w tle. Samodzielne pilot=8.1 nie tworzy map odbicia.
+
+Chrome High 1585 × 992, DPR 1, 07:30, pogodnie, kadr 58, freeze=1. Obrót w obie strony B/C/C/B, 219–220 próbek GPU na przebieg, EXT_disjoint_timer_query_webgl2. Mediany GPU 18,98 / 18,54 / 18,44 / 17,88 ms, p95 GPU 25,70 / 23,72 / 23,97 / 23,23 ms. Klatka p95 17,4 / 17,5 / 17,5 / 17,6 ms, CPU p95 6,7 / 6,4 / 6,4 / 6,1 ms. Przy końcu każdego przejazdu 1172 wywołania i 8 024 937 trójkątów. Rozrzut nie pozwala wyodrębnić kosztu shadera C. Osobna próba z aktywnym zegarem i zmianami czasu dała 5,9 i 2,3 ms na pierwsze dwie mapy, następnie 0,8–1,3 ms na mapę CPU, bez przesyłania na GPU.
+
+Sprawdzone pary poranne, południe, 17:00, zmierzch, noc, deszcz, przejazdy o zmierzchu i przy narastaniu opadu. Na fragmencie tynku przy przejściu 07:29:59 → 07:30:00 → 07:30:01 różnice do 1 poziomu na kanał. W nocy i pełnym deszczu zamrożone pary B/C identyczne. TypeScript i 439 testów Art Lab przeszły. Po odbiorze proponowane C8.3, osobna próba wpływu koron drzew na światło odbite na tym samym fragmencie. Bez rozszerzania na inne adresy przed decyzją Piotra. P6.11b pozostaje w planie.
+
+## C8.1 · dostęp światła nieba · zaakceptowane 14.12.2026
+
+[Loggie 27 w deszczu](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=8.1&scene=56&clock=08:00:00). W jednej karcie przełączaj „Światło · 27” (A bazowe, B wnęki) albo po kliknięciu sceny użyj klawisza `\`. Shift+V loggie (56), Shift+N wejście 27 C (57), 0 tylne okna, 1 podwórko. Dla par zamrożonych kadrów dodaj freeze=1. P6.11a nadal działa oddzielnie.
+
+Po audycie konfiguratora Jacka Piotr zlecił próbę przy bloku 27. FacadeSky wyznacza lokalne przesłonięcie nieba z dwóch grup brył przy starcie. R8 480 × 384 × 23 przy pełnej rozdzielczości, ok. 4,04 MiB surowych danych, osobna kopia CPU. Jeden odczyt na fragment objętych materiałów. B tłumi rozproszoną składową pośrednią i wygasa nocą oraz w oddali. Szyby, cienie bezpośrednie i pozostałe adresy zachowują dotychczasowe materiały. A przywraca oryginały, ale mapa B pozostaje w pamięci. Przy niskim słońcu w obu wariantach widać schodki na wewnętrznych ściankach loggii. Sprawdzić osobno mapę cienia kierunkowego przed rozszerzeniem. Nie powielać objętości na całe miasto.
+
+Chrome High 1585 × 992, DPR 1, scena 56, 08:00, deszcz, freeze=1. Po 180 próbek A → B, 434 wywołania, 4 580 492 trójkąty, mediana 16,8 → 16,7 ms, p95 17,9 → 18,1 ms, CPU p95 5,1 → 5,0 ms. TypeScript i 34 testy obszaru elewacji oraz podwórka przeszły. P6.11b w planie.
+
+W ruchu, obrót od kadru 56 w obu kierunkach, 4 przebiegi A/B/B/A. EXT_disjoint_timer_query_webgl2 wokół wywołania renderowania, 219–220 próbek na przebieg. Mediany GPU kolejno 11,63 / 13,21 / 13,18 / 11,01 ms, p95 15,74 / 14,70 / 14,17 / 12,40 ms. CPU p95 4,5–4,6 ms, klatka p95 18,1–18,4 ms. Przy bliskiej kamerze spodziewać się kosztu GPU mimo podobnego czasu klatki. Przed skalowaniem sprawdzić tańsze próbkowanie i współdzielenie danych między modułami. To pomiar lokalny jednej karty, bez izolacji poszczególnych przebiegów shadera. Od otwarcia strony do co najmniej 5 klatek w ostatniej próbie 4,82 s, bez osobnego pomiaru startu P6.11a.
+
+## P6.11a · szkoła · zaakceptowana 14.12.2026
+
+[Wejście](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.11a&scene=15&clock=08:00:00). Shift+W boisko z lekcją, Shift+L zegar i prace na klatce. Porównanie pilot=6.10d, jedna karta. Cztery ceramiczne panele sztafety, osiem motywów rysunków w gablocie i oknach, parapety i kwiaty. Jeden atlas 1024 × 512. Zachowane zachowanie WF-u. Zaplecza usług pozostają w P6.11b.
+
+Chrome High, scene=15, 08:00, pogodnie, 1585 × 992, DPR 1, po 180 próbek przed końcowym przesunięciem kartek między szprosami. P6.10d → P6.11a wywołania 1486 → 1488, trójkąty 7 860 041 → 7 893 709, geometrie 306 → 307, tekstury 50 → 51, mediana 16,7 ms, p95 17,4 → 17,3 ms, CPU p95 7,3 → 8,3 ms. Bez pomiaru GPU. Sprawdzono boisko również w deszczu na Low. TypeScript i 20 testów szkoły oraz detali usług zaliczone.
+
+## P6.10d · mieszkańcy, uczniowie i pasażerowie · Piotr zlecił kontynuację
+
+[Ławka o ósmej](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.10d&scene=50&clock=08:00:00). Jedna karta. Shift+F rozmowa, Shift+A i Shift+S portrety, Shift+P spacer z psem, Shift+J pasażer, Shift+G boisko (sucho, 09:15). Wariant porównawczy 6.10c.
+
+Po akceptacji P6.10c wspólny styl obejmuje sześć wariantów mieszkańców, grupy na przystanku i peronie, dzieci oraz nauczyciela. Pasażer z 21/F zachowuje ruchomy szkielet, ma osobny portret i zaokrąglone palce. Chwyty dłoni w pozostałych modelach są wbudowane w pozy. Brak symulacji kontaktu palców z rekwizytami. Po odbiorze P6.11.
+
+Chrome High, scene=50, 08:00, pogodnie, 1585 × 992, DPR 1, po 180 próbek. P6.10c → P6.10d wywołania 1706 → 1685, trójkąty 8 707 045 → 8 917 719, geometrie 342, tekstury 74, mediana 16,7 ms, p95 18,2 → 16,9 ms, CPU p95 8,6 → 9,6 ms. Jedno porównanie nieruchomego kadru, bez pomiaru GPU i pamięci w bajtach. Sprawdzono też deszcz na Low. TypeScript i 433 testy Art Lab przeszły.
+
+## P6.10c · malowane postacie · kierunek zatwierdzony
+
+[Spotkanie przy bloku 21](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.10c&scene=51&clock=07:59:56). Shift+F pokazuje rozmowę, Shift+A i Shift+S ustawiają pojedyncze portrety. Wariant porównawczy pilot=6.10b. Do porównań ustawić freeze=1 i clock=08:00:00. W obu wersjach trzymać jedną kartę.
+
+Piotr chce odejść od efektu plastikowych figurek. Tylko para sąsiadów z 21/G i 21/H otrzymała próbny krój i paletę. EstatePortrait modeluje profil twarzy, powieki, włosy, płaszcze i skórzane torby. Zachowane animacje rozmowy i chwyty parasoli. To sąsiedzi, nie kanoniczna scena spotkania ze studentką. Rozszerzenie stylu opisano w P6.10d.
+
+Chrome High, scene=51, godz. 08:00, pogodnie, 1585 × 992, DPR 1, 180 próbek. P6.10b → P6.10c wywołania 941 → 941, trójkąty 6 226 303 → 6 239 491, p95 16,8 → 16,9 ms, CPU p95 5,7 → 5,5 ms. Krótka próba dwóch modeli, bez pomiaru GPU. Obejrzano portrety, gesty, odchodzenie i deszcz na Low. TypeScript i 9 testów mieszkańców oraz parasoli zaliczone.
+
+## P6.10b · boisko i rozmowa sąsiadów
+
+[WF o 09:15](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=clear&pilot=6.10b&scene=52&clock=09:15:00). Shift+W ustawia 09:15 i widok boiska, Shift+G zbliża kamerę bez zmiany zegara. Skróty nie wymuszają pogody. Shift+F prowadzi do rozmowy przy 21/G i 21/H. Tam działają mruganie, ruch ust, skinienia i gest wolnej ręki. Pozostałe postacie zachowują animacje P6.10.
+
+Dwie stałe pozy w SunnyQuarterServices przeniesiono z płyty i wejścia na chodniki we wszystkich wersjach Słonecznego. W pilot=6.10b dodano ruchową rozgrzewkę sześciu uczniów i nauczyciela. Robocze codzienne okna 09:00–09:45 i 11:00–11:45 bez kalendarza tygodniowego. Deszcz, opady śniegu, mokrość powyżej 0,15 lub pokrywa śnieżna powyżej 0,01 wyłączają zajęcia. Grupa pojawia się i znika bez przejścia przez furtkę. Pierwsza wersja obejmuje obieg boiska, bez gry zespołowej.
+
+TypeScript i 428 testów Art Lab zaliczone. Chrome High 1585 × 992, DPR 1, scene=52, pogodnie, 09:15, zatrzymany czas, 180 próbek. 1481 wywołań, 7 528 905 trójkątów, p95 17,5 ms, CPU p95 8,5 ms. Przy 10:00 w tym samym kadrze 1446 wywołań. Bez pomiaru GPU. Obejrzano deszcz, suchą płytę, przerwę, zbliżenie WF i rozmowę pod parasolami w Low. Następny etap po odbiorze to P6.11.
+
+## P6.10 · mieszkańcy
+
+[Czytelnik w deszczu](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=6.10&scene=50&clock=08:00:00). Shift+D ustawia ławkę, Shift+F spotkanie sąsiadów z bloku 21 o 08:00. Obie kamery działają również z pilot=6.9. Shift+P powtarza spacer z psem, Shift+J przenosi do kursu. P6.9 i P6.10 są lokalne. GitHub kończy się na 3ac8568.
+
+Residents, MorningPassenger i Tailoring. Zmienione sylwetki, twarze, oprawki, włosy, kaszkiety, chód, buty, dłonie i kontakt z rekwizytami. Profilowane ubrania ze zgięciami na rękawach i spodniach, faktura tkanin przypisana do pozy spoczynkowej. Zachowano sześć rodzin ubiorów, osobny model pasażera i uproszczone dłonie. Brak mimiki i pełnej sezonowej wymiany ubrań. Dalsza praca po decyzji Piotra.
+
+Chrome High, scene=50, freeze=1, 08:00, pogodnie, 1585 × 992, DPR 1, 180 próbek. P6.9 → P6.10 wywołania 1706 → 1706, trójkąty 8 376 225 → 8 702 649, geometrie 336 → 342, tekstury 74 → 74, p95 17,4 → 17,6 ms, CPU p95 9,8 → 9,4 ms. To próba pojedynczego kadru, bez pomiaru GPU. Sprawdzone również Low, parasole, gazeta, sąsiedzi, smycz i ruch pasażera. TypeScript i 424 testy Art Lab zaliczone.
+
+## P6.9 · trawniki i obrzeża alejek
+
+P6.1–P6.8 i plan wydań zabezpieczone na GitHubie w `3ac8568` na gałęzi roboczej. 420 testów Art Lab przed zapisem. Bez merge i deployu.
+
+[Spacer P6.9](http://127.0.0.1:4190/art-lab.html?study=sunny-quarter&seed=20260722&moment=morning&weather=rain&pilot=6.9&scene=49&clock=07:49:54). Porównanie z pilot=6.8. LawnDetail dodaje dwukanałową teksturę RG 512 × 512. Smugi źdźbeł na całym podłożu gasną w odległości 8–32 m. Ślady wydeptania obejmują centralny obszar 128 × 128 m, dodatkowe kępy rosną przy wschodniej ławce. Zmienione kwiaty, smuklejsze źdźbła i subtelna asymetria gęstych grup liści. Przy maksymalnym zbliżeniu wciąż widać uproszczenia geometrii.
+
+Chrome High, scene=48, freeze=1, 07:50, pogodnie, 1585 × 992, DPR 1, 180 próbek. P6.8 → P6.9 wywołania 1641 → 1641, trójkąty 9 089 913 → 9 183 451, tekstury 72 → 73, p95 17,5 → 17,4 ms, CPU p95 9,6 → 8,9 ms. Krótka próba bez pomiaru GPU. Sprawdzone High, Low z deszczem, poziom gruntu i wejścia do bloku 21. TypeScript i 12 testów zieleni oraz kamery zaliczone.
 
 ## P6.8 · z poziomu trawy · punkt kontrolny
 
@@ -149,7 +319,7 @@ Piotrowi podoba się obecny kierunek. Po C7.4 Piotr poprosił o zmianę graffiti
 
 ## Prompt do wklejenia
 
-> Kontynuujemy Miasto w /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Sprawdź stan worktree i ostatni commit. Przeczytaj docs/miasto/HANDOVER.md oraz trzy powiązane dokumenty i obejrzyj trzy PNG z references. P0–P5 i C1–C7.6 zaakceptowane. Bazą jest pilot=5&challenge=7.6. P6.8 jest lokalnie w pilot=6.8&weather=rain&scene=49&clock=07:49:54, porównuj z pilot=6.7 na wspólnych kamerach. Zaczekaj na mój odbiór przed dalszą pracą. Poprawki mieszkańców zostają na kolejne iteracje. Jedna instancja dioramy, tryb Średni, oszczędzaj limit. Bez merge, push i deployu bez mojego nowego polecenia.
+> Kontynuujemy Miasto w /Users/piotr/.codex/worktrees/city-scalability/voxel-diorama na codex/miasto-art-lab. Sprawdź stan worktree i ostatni commit. Przeczytaj docs/miasto/HANDOVER.md oraz trzy powiązane dokumenty i obejrzyj trzy PNG z references. P0–P5 i C1–C7.6 zaakceptowane. Bazą jest pilot=5&challenge=7.6. P6.10c jest lokalnie w pilot=6.10c&weather=clear&scene=51&clock=08:00:00, porównuj z pilot=6.10b na wspólnych kamerach. Zaczekaj na mój odbiór przed dalszą pracą. Poprawki mieszkańców zostają na kolejne iteracje. Jedna instancja dioramy, tryb Średni, oszczędzaj limit. Bez merge, push i deployu bez mojego nowego polecenia.
 
 ## Wcześniejsze etapy i skróty
 
@@ -187,6 +357,6 @@ Miasto wyrasta z „Kropli Rosy i Ostatniego Państwa”. Widz może przystaną�
 
 Zachowaj układ U4: wysokie łamańce inspirowane Ratajami (parter + 11 pięter), niższe wyjątki i narożniki, dziedzińce, szkołę, pawilon, sklepik, Ćmę przy 24, RTV, ciepłownię, supermarket i pętlę za nim. Auta mogą wjechać między bloki; autobus pozostaje przy głównej ulicy. Jedna stacja kolejki. Łąka za blokami, bajorko i większe jezioro to dwa miejsca.
 
-Poranny kurs 21/F do miasta około 08:00 działa w czasie świata. Nie oznacza to kompletnej wymiany pasażerów. **Listopadowe P0 parytetu i P1 symulacji to osobny plan.** Nie uznawaj za ukończone na podstawie istnienia modeli: kolejki z portalami, pełnych podróży, listonosza z psem, UFO i krowy z rolnikiem, kradzieży w sklepie, sezonowego wędkarza, Cyberpunku ani pozostałych funkcji pierwowzoru. Osobno wrócą rytmy mieszkańców, parkowanie i ruch uliczny, później ewentualnie Zielone i centrum. AR zamrożone, dźwięk na końcu.
+Poranny kurs 21/F do miasta około 08:00 działa w czasie świata. Nie oznacza to kompletnej wymiany pasażerów. **Listopadowe P0 parytetu i P1 symulacji to osobny plan.** Nie uznawaj za ukończone na podstawie istnienia modeli: kolejki z portalami, pełnych podróży, listonosza z psem, UFO i krowy z rolnikiem, kradzieży w sklepie, sezonowego wędkarza, Cyberpunku ani pozostałych funkcji pierwowzoru. Osobno wrócą rytmy mieszkańców, parkowanie i ruch uliczny, później ewentualnie Zielone i centrum. AR zamrożone. Muzyka scen w P8L, przestrzenny dźwięk osiedla na końcu.
 
 Źródła: [plan U4](../superpowers/specs/2026-11-02-sloneczne-plac-u4.md), [transport U3](../superpowers/specs/2026-11-02-sloneczne-transport-u3.md), [wizja i parytet](../superpowers/plans/2026-11-05-miasto-wizja-i-parytet.md), [historia Art Lab](../../src/art-lab/README.md). Historyczne pomiary dotyczą opisanych tam próbek.

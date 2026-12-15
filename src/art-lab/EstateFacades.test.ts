@@ -85,3 +85,25 @@ test('new glazing participates in the existing lighting rig',()=>{
   }
   rig.dispose();
 });
+
+test.each(sample)('oriented shadow edges follow the exterior of $id, including mitres',b=>{
+  const build=createEstateFacades({value:new THREE.Vector4()},undefined,undefined,true)(b.id);
+  const group=b.kind==='ribbon'?createRibbonBuilding(b.variant,undefined,build):createFamilyBuilding(b.variant,build);
+  const plan=b.kind==='ribbon'?getRibbonPlan(b.variant):getFamilyPlan(b.variant);
+  for(const name of ['Estate / fittings','Estate / glass']){
+    const mesh=group.getObjectByName(name) as THREE.InstancedMesh;
+    const attr=mesh.geometry.getAttribute('wallEdge');
+    expect(attr.count).toBe(mesh.count);
+    const seen=new Set<string>();
+    for(let i=0;i<mesh.count;i++){
+      const u=attr.getX(i)/256,v=attr.getY(i)/256,x=attr.getZ(i)/256,z=attr.getW(i)/256;
+      if(u===x&&v===z)continue;
+      const edge=plan.edges.find(e=>
+        Math.hypot((u+x)-(e.from[0]+e.to[0]),(v+z)-(e.from[1]+e.to[1]))<.01&&
+        (z-v)*e.normal[0]-(x-u)*e.normal[1]>e.length-.01);
+      if(!edge)throw Error('Incorrect orientation at '+i);
+      seen.add(edge.id);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  }
+});
